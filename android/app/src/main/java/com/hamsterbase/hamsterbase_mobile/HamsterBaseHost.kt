@@ -1,0 +1,280 @@
+package com.hamsterbase.hamsterbase_mobile
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.util.Base64
+import android.view.WindowManager
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResult
+import androidx.core.graphics.Insets
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
+import com.getcapacitor.annotation.CapacitorPlugin
+import java.io.Closeable
+import java.io.DataInputStream
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.UUID
+import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+private const val PART_BYTES = 192 * 1024
+
+@CapacitorPlugin(name = "HamsterBaseHost")
+class HamsterBaseHost : Plugin() {
+    private val handles = ConcurrentHashMap<String, Closeable>()
+    private val workers = object : ThreadPoolExecutor(6, 6, 0, TimeUnit.MILLISECONDS, LinkedBlockingQueue()) {
+        override fun terminated() {
+            handles.values.forEach { runCatching { it.close() } }
+            handles.clear()
+        }
+    }
+    private val files by lazy { PrivateFiles(context.filesDir) }
+    private val http by lazy { NativeHttp(files) }
+    private val legacyData by lazy { LegacyDataExporter(context) }
+    private val legacyWorker = Executors.newSingleThreadExecutor()
+    private val legacyOperationBusy = AtomicBoolean(false)
+    private val legacyExportCancelled = AtomicBoolean(false)
+    private val host get() = activity as MainActivity
+
+    override fun load() {
+        host.onSystemBarInsetsChange = { insets ->
+            notifyListeners("systemBarInsetsChange", systemBarInsetsJson(insets))
+        }
+        activity.onBackPressedDispatcher.addCallback(activity, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (hasListeners("back")) notifyListeners("back", JSObject())
+                else activity.moveTaskToBack(true)
+            }
+        })
+    }
+
+    @PluginMethod fun info(call: PluginCall) {
+        host.runOnUiThread {
+            val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            call.resolve(JSObject()
+                .put("debug", debug)
+                .put("systemBarInsets", systemBarInsetsJson(host.systemBarInsets)))
+        }
+    }
+
+    @PluginMethod fun setSystemBarsAppearance(call: PluginCall) {
+        val lightBackground = call.getBoolean("lightBackground") ?: false
+        host.runOnUiThread {
+            host.setSystemBarsAppearance(lightBackground)
+            call.resolve()
+        }
+    }
+
+    private fun systemBarInsetsJson(insets: Insets): JSObject {
+        val density = host.resources.displayMetrics.density.toDouble()
+        return JSObject()
+            .put("top", insets.top / density)
+            .put("right", insets.right / density)
+            .put("bottom", insets.bottom / density)
+            .put("left", insets.left / density)
+    }
+
+    private fun run(call: PluginCall, action: () -> JSObject) {
+        workers.execute {
+            try { call.resolve(action()) }
+            catch (error: Exception) { call.reject(error.message ?: "Private file operation failed", "IO", error) }
+        }
+    }
+
+    @PluginMethod fun readFile(call: PluginCall) = run(call) {
+        val previous = call.getString("handle")
+        val id = previous ?: UUID.randomUUID().toString()
+        val stream = if (previous != null) handles[id] as? FileInputStream ?: error("Closed handle")
+        else files.input(files.resolve(call.getString("path")!!)) ?: return@run JSObject()
+        try {
+            // 同一描述符上的连续读取，在文件被原子替换后仍然读取原版本。
+            val remaining = stream.channel.size() - stream.channel.position()
+            val part = ByteArray(minOf(remaining, PART_BYTES.toLong()).toInt())
+            DataInputStream(stream).readFully(part)
+            val result = JSObject().put("size", remaining).put("data", Base64.encodeToString(part, Base64.NO_WRAP))
+            if (remaining > part.size) {
+                handles[id] = stream
+                result.put("handle", id)
+            } else {
+                handles.remove(id)
+                stream.close()
+            }
+            result
+        } catch (error: Exception) {
+            handles.remove(id)
+            stream.close()
+            throw error
+        }
+    }
+
+    @PluginMethod fun writeFile(call: PluginCall) = run(call) {
+        val previous = call.getString("handle")
+        val id = previous ?: UUID.randomUUID().toString()
+        val data = call.getString("data")!!
+        require(data.length <= PART_BYTES / 3 * 4)
+        val bytes = Base64.decode(data, Base64.DEFAULT)
+        val stream = if (previous != null) handles[id] as? FileOutputStream ?: error("Closed handle")
+        else files.output(files.resolve(call.getString("path")!!))
+        try {
+            stream.write(bytes)
+            if (call.getBoolean("last") == true) {
+                handles.remove(id)
+                stream.close()
+                JSObject()
+            } else {
+                handles[id] = stream
+                JSObject().put("handle", id)
+            }
+        } catch (error: Exception) {
+            handles.remove(id)
+            stream.close()
+            throw error
+        }
+    }
+
+    @PluginMethod fun closeFile(call: PluginCall) = run(call) {
+        handles.remove(call.getString("handle"))?.close()
+        JSObject()
+    }
+    @PluginMethod fun rename(call: PluginCall) = run(call) {
+        files.rename(files.resolve(call.getString("source")!!), files.resolve(call.getString("destination")!!))
+        JSObject()
+    }
+    @PluginMethod fun remove(call: PluginCall) = run(call) {
+        files.remove(files.resolve(call.getString("path")!!))
+        JSObject()
+    }
+    @PluginMethod fun readdir(call: PluginCall) = run(call) {
+        val entries = JSArray()
+        files.children(files.resolve(call.getString("path")!!)).forEach { (child, dir) ->
+            entries.put(JSObject().put("name", child.name).put("kind", if (dir) "directory" else "file"))
+        }
+        JSObject().put("entries", entries)
+    }
+    @PluginMethod fun size(call: PluginCall) = run(call) {
+        JSObject().put("bytes", files.size(files.resolve(call.getString("path")!!)))
+    }
+    @PluginMethod fun removeTree(call: PluginCall) = run(call) {
+        val path = call.getString("path")!!
+        require('/' in path)
+        files.removeTree(files.resolve(path))
+        JSObject()
+    }
+    @PluginMethod fun cleanTemporaryFiles(call: PluginCall) = run(call) {
+        files.cleanTemporaryFiles()
+        JSObject()
+    }
+
+    @PluginMethod fun detectLegacyData(call: PluginCall) = run(call) {
+        JSObject().put("exists", legacyData.hasLegacyData())
+    }
+
+    @PluginMethod fun exportLegacyData(call: PluginCall) {
+        activity.runOnUiThread {
+            if (!legacyOperationBusy.compareAndSet(false, true)) {
+                call.reject("A legacy data operation is already in progress")
+                return@runOnUiThread
+            }
+            legacyExportCancelled.set(false)
+            try {
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_TITLE, call.getString("suggestedName") ?: "hamsterbase-legacy-data.zip")
+                }
+                startActivityForResult(call, intent, "handleLegacyExportDestination")
+            } catch (error: Exception) {
+                legacyOperationBusy.set(false)
+                call.reject("Cannot open the document picker", error)
+            }
+        }
+    }
+
+    @ActivityCallback
+    private fun handleLegacyExportDestination(call: PluginCall?, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            legacyOperationBusy.set(false)
+            call?.resolve(JSObject().put("status", "cancelled"))
+            return
+        }
+        // 系统可能在选择文件期间回收了原 Activity。旧请求不再有页面接收进度。
+        if (call == null || !legacyOperationBusy.get()) legacyExportCancelled.set(true)
+        val window = activity.window
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        legacyWorker.execute {
+            try {
+                val response = try {
+                    legacyData.export(uri, legacyExportCancelled) { notifyListeners("legacyExportProgress", it) }
+                } finally {
+                    activity.runOnUiThread { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+                    legacyOperationBusy.set(false)
+                }
+                call?.resolve(response)
+            } catch (_: CancellationException) {
+                call?.resolve(JSObject().put("status", "cancelled"))
+            } catch (error: Exception) {
+                call?.reject(error.message ?: "Cannot export legacy data", "IO", error)
+            }
+        }
+    }
+
+    @PluginMethod fun cancelLegacyDataExport(call: PluginCall) {
+        legacyExportCancelled.set(true)
+        call.resolve()
+    }
+
+    @PluginMethod fun deleteLegacyData(call: PluginCall) {
+        if (!legacyOperationBusy.compareAndSet(false, true)) {
+            call.reject("A legacy data operation is already in progress")
+            return
+        }
+        legacyWorker.execute {
+            try {
+                legacyData.delete()
+                call.resolve(JSObject())
+            } catch (error: Exception) {
+                call.reject(error.message ?: "Cannot delete legacy data", "IO", error)
+            } finally {
+                legacyOperationBusy.set(false)
+            }
+        }
+    }
+
+    @PluginMethod fun request(call: PluginCall) = http.request(call)
+    @PluginMethod fun abort(call: PluginCall) { http.abort(call.getString("id")!!); call.resolve() }
+
+    @PluginMethod fun openExternal(call: PluginCall) {
+        try {
+            val uri = Uri.parse(call.getString("url"))
+            require(uri.scheme in setOf("https", "http") && !uri.host.isNullOrEmpty())
+            activity.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+            call.resolve()
+        } catch (error: Exception) { call.reject("Cannot open browser", error) }
+    }
+
+    @PluginMethod fun minimize(call: PluginCall) {
+        activity.runOnUiThread { activity.moveTaskToBack(true); call.resolve() }
+    }
+
+    override fun handleOnResume() { notifyListeners("activeChange", JSObject().put("active", true)) }
+    override fun handleOnPause() { notifyListeners("activeChange", JSObject().put("active", false)) }
+    override fun handleOnDestroy() {
+        legacyExportCancelled.set(true)
+        legacyWorker.shutdown()
+        http.close()
+        workers.shutdownNow()
+    }
+}

@@ -1,0 +1,81 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+def releaseVersion = providers.gradleProperty('hamsterbaseVersion').getOrElse('2026.12.0200')
+if (!(releaseVersion ==~ /\d{4}\.\d{2}\.\d{4}/)) {
+    throw new GradleException('hamsterbaseVersion 必须使用 YYYY.MM.DDNN 格式。')
+}
+def releaseVersionCode = releaseVersion.replace('.', '').toLong()
+if (releaseVersionCode <= 1500 || releaseVersionCode > 2100000000L) {
+    throw new GradleException('Android versionCode 必须大于旧版的 1500，且不能超过 2100000000。')
+}
+
+def releaseSigning = [
+    'hamsterbaseSigningStoreFile',
+    'hamsterbaseSigningStorePassword',
+    'hamsterbaseSigningKeyAlias',
+    'hamsterbaseSigningKeyPassword',
+].collectEntries { name -> [(name): providers.gradleProperty(name).orNull] }
+def missingSigning = releaseSigning.findAll { name, value -> !value }.keySet()
+
+android {
+    namespace = "com.hamsterbase.hamsterbase_mobile"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.hamsterbase.hamsterbase_mobile"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode releaseVersionCode.intValue()
+        versionName releaseVersion
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (missingSigning.isEmpty()) {
+                storeFile rootProject.file(releaseSigning.hamsterbaseSigningStoreFile)
+                storePassword releaseSigning.hamsterbaseSigningStorePassword
+                keyAlias releaseSigning.hamsterbaseSigningKeyAlias
+                keyPassword releaseSigning.hamsterbaseSigningKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (!missingSigning.isEmpty()) {
+            throw new GradleException("缺少 Android 发布签名配置：${missingSigning.join('、')}。见 docs/android-library.md。")
+        }
+    }
+}

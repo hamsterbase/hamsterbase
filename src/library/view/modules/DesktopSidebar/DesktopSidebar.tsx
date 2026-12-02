@@ -1,0 +1,133 @@
+import { SmartViewNavigation } from './components/SmartViewNavigation/SmartViewNavigation';
+import { IconButton, Menu } from '@hamsterbase/ui';
+import type { ReactNode } from 'react';
+import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
+import { useMenu } from '@/library/view/shared/hooks/useMenu';
+import { Link, useLinkClickHandler, useLocation } from 'react-router';
+import {
+  DESKTOP_WEBPAGES_PATH,
+  DESKTOP_SETTINGS_THEME_PATH,
+  desktopWebpageListPath,
+  getDesktopWebpageScope,
+} from '@/library/services/desktop-routes/desktopRoutes';
+import { localize } from '@/base/locales/nls';
+import { ChevronDown, LibraryBig, Files, Inbox, Search, Star, Upload } from 'lucide-react';
+import { IKeybindingService } from '@hamsterbase/foundation/keybinding';
+import { useService } from '@/base/react/useService';
+import { TOGGLE_SEARCH_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
+import { useDesktopUploadDialog } from '@/library/view/overlays/DesktopUploadDialog/useDesktopUploadDialog';
+import { useDesktopSearchDialog } from '@/library/view/overlays/DesktopSearchDialog/useDesktopSearchDialog';
+import { useWebpageState } from '@/library/view/shared/hooks/useWebpageState';
+import { useLibraryState } from '@/library/view/shared/hooks/useLibraryState';
+import { cx } from '@/base/styles/cx';
+import { primarySidebarStyles } from '@/library/view/modules/DesktopSidebar/styles/primarySidebarStyles';
+import { sidebarStyles } from '@/library/view/modules/DesktopSidebar/styles/sidebarStyles';
+import { menuStyles } from '@/library/view/shared/styles/menuStyles';
+import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
+
+/** 主导航模块：资料库菜单、同步、搜索、上传与筛选入口。 */
+export function DesktopSidebar({ syncButton }: { syncButton: ReactNode }) {
+  const { webpageState } = useWebpageState();
+  const { libraryState } = useLibraryState();
+  const libraryName = libraryState.current?.name || localize('library.title');
+  const openUploadDialog = useDesktopUploadDialog();
+  const openSearchDialog = useDesktopSearchDialog();
+  const searchShortcut = useService(IKeybindingService)
+    .lookupKeybinding(TOGGLE_SEARCH_COMMAND_ID)
+    ?.getLabel();
+  const searchLabel = localize('search.title');
+  const location = useLocation();
+  const openSettings = useLinkClickHandler<HTMLAnchorElement>(DESKTOP_SETTINGS_THEME_PATH, {
+    state: { returnTo: `${location.pathname}${location.search}${location.hash}` },
+  });
+  const libraryMenu = useMenu(desktopMenus.library, { openSettings });
+  const scope = getDesktopWebpageScope(location.search);
+  const filter = scope.kind === 'builtin' ? scope.filter : undefined;
+  const inWebpages = location.pathname.startsWith(DESKTOP_WEBPAGES_PATH);
+  const filters = [
+    { id: 'all', label: 'library.allPages', icon: Files, count: webpageState.items.length },
+    {
+      id: 'unread',
+      label: 'library.unread',
+      icon: Inbox,
+      count: undefined,
+    },
+    {
+      id: 'favorites',
+      label: 'library.favorites',
+      icon: Star,
+      count: webpageState.items.filter((item) => item.isFavorite).length,
+    },
+  ] as const;
+  return (
+    <div className={primarySidebarStyles.ResizableInner}>
+      <div className={primarySidebarStyles.Import}>
+        <Menu aria-label={libraryName} className={menuStyles.Library} items={libraryMenu}>
+          <button
+            type="button"
+            data-testid="desktop-library-menu"
+            className={primarySidebarStyles.LibraryMenuTrigger}
+            title={libraryName}
+          >
+            <LibraryBig
+              aria-hidden
+              className={primarySidebarStyles.LibraryIcon}
+              strokeWidth={1.5}
+            />
+            <span className={primarySidebarStyles.LibraryName}>{libraryName}</span>
+            <ChevronDown
+              aria-hidden
+              className={primarySidebarStyles.LibraryChevron}
+              strokeWidth={2}
+            />
+          </button>
+        </Menu>
+        <div className={primarySidebarStyles.HeaderActions}>
+          {syncButton}
+          <IconButton
+            variant="ghost"
+            aria-label={searchLabel}
+            title={searchShortcut ? `${searchLabel} ${searchShortcut}` : searchLabel}
+            data-testid={desktopTestIds.searchOpen}
+            onClick={openSearchDialog}
+          >
+            <Search aria-hidden size={14} strokeWidth={1.5} />
+          </IconButton>
+          <button
+            type="button"
+            className={primarySidebarStyles.HeaderButton}
+            aria-label={localize('library.upload')}
+            title={localize('library.upload')}
+            data-testid={desktopTestIds.uploadOpen}
+            onClick={openUploadDialog}
+          >
+            <Upload aria-hidden size={16} strokeWidth={1.5} />
+          </button>
+        </div>
+      </div>
+      <nav className={primarySidebarStyles.Navigation}>
+        {filters.map((item) => (
+          <Link
+            key={item.id}
+            to={desktopWebpageListPath(item.id)}
+            aria-current={inWebpages && filter === item.id ? 'page' : undefined}
+            data-testid={item.id === 'all' ? desktopTestIds.sidebarWebpages : undefined}
+            className={cx(
+              sidebarStyles.NavItem,
+              inWebpages && filter === item.id
+                ? sidebarStyles.NavItemActive
+                : sidebarStyles.NavItemRest,
+            )}
+          >
+            <item.icon aria-hidden size={16} strokeWidth={1.5} />
+            <span className={sidebarStyles.NavLabel}>{localize(item.label)}</span>
+            {item.count !== undefined && (
+              <span className={sidebarStyles.NavCount}>{item.count}</span>
+            )}
+          </Link>
+        ))}
+        <SmartViewNavigation />
+      </nav>
+    </div>
+  );
+}

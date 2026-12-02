@@ -1,0 +1,31 @@
+const rule = {
+  parse: ({ content, url }) => {
+    const body = content.query('div.Section1')?.clone();
+    const heading = body?.query(':scope > p.centerbold');
+    const title = heading?.text().replace(/\s+/g, ' ').trim();
+    if (!body || !title) return null;
+    const byline = body
+      .queryAll(':scope > p.MsoNormal')
+      .find((item) => /<[^>]+\bat\b[^>]+>/.test(item.text()));
+    const name = byline?.text().split('<')[0].trim();
+    heading.remove();
+    byline?.remove();
+    for (const paragraph of body.queryAll('p.body, p.MsoNormal')) {
+      if (
+        !paragraph.text().trim() &&
+        !paragraph.query('img, svg, video, audio, iframe, object, embed')
+      )
+        paragraph.remove();
+    }
+    return {
+      article: {
+        title,
+        pageUrl: url,
+        content: { html: body },
+        ...(name ? { author: { name } } : {}),
+      },
+    };
+  },
+};
+
+export { rule };

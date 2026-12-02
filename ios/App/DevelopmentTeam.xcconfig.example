@@ -1,0 +1,2 @@
+// 复制为同目录的 DevelopmentTeam.xcconfig，填入自己的 Apple Developer Team ID（10 位字母数字）。
+DEVELOPMENT_TEAM = ABCDE12345

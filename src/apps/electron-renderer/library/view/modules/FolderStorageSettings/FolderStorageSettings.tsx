@@ -1,0 +1,79 @@
+import { localize } from '@/base/locales/nls';
+import { errorMessage } from '@/base/utils/error';
+import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
+import { S3StorageSettings } from '@/library/view/shared/components/S3StorageSettings/S3StorageSettings';
+import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { useWatchEvent } from '@/base/react/useWatchEvent';
+import { useService } from '@/base/react/useService';
+import { IRecentFolderActions } from '@/apps/electron-renderer/services/folder-selection/folderSelectionService';
+import { IFolderStorageService } from '../../../services/folder-storage/folderStorageService';
+import { folderSyncLabel } from '@/core/folderSyncLabel';
+
+export function FolderStorageSettings() {
+  const folder = useService(IFolderStorageService);
+  const actions = useService(IRecentFolderActions);
+  useWatchEvent(folder.onDidChange);
+  const toast = useDesktopToast();
+  const action = (operation: () => Promise<unknown>) =>
+    void operation().catch((cause) => toast({ message: errorMessage(cause), variant: 'error' }));
+  const syncStatusItem: SettingsItem = {
+    id: 'folder-status',
+    type: 'custom',
+    title: localize('folder.status'),
+    description: folderSyncLabel(folder.syncState, folder.info.backgroundDownload),
+    control: (
+      <Button size="sm" variant="secondary" onClick={() => action(() => folder.sync())}>
+        {localize(folder.syncState.status === 'error' ? 'common.retry' : 'folder.syncNow')}
+      </Button>
+    ),
+  };
+  const localItems: SettingsItem[] = [
+    {
+      id: 'storage-type',
+      type: 'label',
+      title: localize('settings.libraryStorageType'),
+      variant: 'strong',
+      value: localize(folder.info.syncTarget ? 'folder.sync' : 'folder.local'),
+    },
+    {
+      id: 'folder',
+      type: 'custom',
+      title: localize('folder.position'),
+      description: folder.info.folder,
+      control: (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => action(() => actions.reveal(folder.info.folder))}
+        >
+          {localize('folder.reveal')}
+        </Button>
+      ),
+    },
+    ...(!folder.info.syncTarget && folder.syncState.status === 'error' ? [syncStatusItem] : []),
+  ];
+  const s3ExtraItems: SettingsItem[] = [
+    {
+      id: 'folder-background-download',
+      type: 'switch',
+      title: localize('folder.backgroundDownload'),
+      description: localize('folder.backgroundDownloadHint'),
+      checked: folder.info.backgroundDownload,
+      onChange: (enabled) => action(() => folder.setBackgroundDownload(enabled)),
+    },
+    syncStatusItem,
+  ];
+  return (
+    <>
+      <SettingsGroup title={localize('folder.storageGroup')} items={localItems} />
+      {folder.info.syncTarget ? (
+        <S3StorageSettings
+          config={folder.info.syncTarget}
+          connectionQr={() => folder.connectionQr()}
+          showStorageType={false}
+          extraItems={s3ExtraItems}
+        />
+      ) : null}
+    </>
+  );
+}

@@ -1,0 +1,405 @@
+import { writePrivateFile } from './folderFiles';
+import { recoveryFileName, recoveryFileText } from '@/base/recoveryFile';
+import { localize } from '@/base/locales/nls';
+import { errorMessage } from '@/base/utils/error';
+import type { LibraryDocuments } from '@/services/synapse/common/libraryDocuments';
+import { updateLibraryMenus } from './libraryMenus';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  clipboard,
+  dialog,
+  shell,
+  type IpcMainInvokeEvent,
+} from 'electron';
+import { once } from 'node:events';
+import path from 'node:path';
+import type { FolderCreation, FolderWindowTarget, RecentFolder } from '@/core/folderLibrary';
+import {
+  ELECTRON_PACKAGED_ARGUMENT,
+  type ElectronFolderCommands,
+  type FolderChange,
+} from '@/electron/common/electronBridge';
+import {
+  createFolderLibrary,
+  inspectFolder,
+  prepareS3Folder,
+  validateEmptyFolder,
+  validateTargetFolder,
+} from './folderConfig';
+import type { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
+import { openDesktopFolderLibrary } from './folderLibrary';
+import type { ChooseDirectory } from '@/platform/file-dialog/common/fileDialog';
+import { LibraryRegistry } from './libraryRegistry';
+
+type Picker = Extract<FolderWindowTarget, { kind: 'picker' }>;
+const documentMethods = {
+  entries: true,
+  entry: true,
+  readWebpage: true,
+  importWebpage: true,
+  edit: true,
+  readWebpageInfo: true,
+  snapshot: true,
+  fixSummary: true,
+  sync: true,
+  readTranslationConfig: true,
+  saveTranslationConfig: true,
+  views: true,
+  editView: true,
+} satisfies Record<keyof LibraryDocuments, true>;
+interface Session {
+  window: BrowserWindow;
+  target: FolderWindowTarget;
+  library?: FolderLibrary;
+}
+
+export class LibraryWindows {
+  private readonly sessions = new Map<number, Session>();
+  private readonly failures = new Map<string, string>();
+  private opening: Promise<unknown> = Promise.resolve();
+  private quitting = false;
+  private quitReady = false;
+  constructor(
+    private readonly registry: LibraryRegistry,
+    private readonly url: URL,
+    private readonly chooseDirectory: ChooseDirectory<BrowserWindow>,
+  ) {}
+
+  private recent(): RecentFolder[] {
+    return this.registry.recent.map((entry) => ({
+      scope: entry.scope,
+      folder: entry.folder,
+      name: entry.name,
+      synced: entry.synced,
+      open: !!this.byFolder(entry.folder),
+      error: this.failures.get(entry.folder),
+    }));
+  }
+  private byFolder(folder: string) {
+    return [...this.sessions.values()].find((session) => session.library?.folder === folder);
+  }
+  private pickerSession() {
+    return [...this.sessions.values()].find((session) => session.target.kind === 'picker');
+  }
+  private focus(s: Session) {
+    if (s.window.isMinimized()) s.window.restore();
+    s.window.show();
+    s.window.focus();
+  }
+  private notify(change: FolderChange, session?: Session) {
+    for (const item of session ? [session] : this.sessions.values())
+      if (!item.window.isDestroyed()) item.window.webContents.send('hb:changed', change);
+  }
+  private update() {
+    this.notify('libraries');
+    this.menus();
+    void this.registry.save().catch(console.error);
+  }
+  private menus() {
+    updateLibraryMenus(
+      this.recent(),
+      (page) => this.picker({ page }),
+      (folder) => this.openRecent(folder),
+    );
+  }
+
+  private async make(target: FolderWindowTarget, library?: FolderLibrary) {
+    const picker = target.kind === 'picker';
+    const window = new BrowserWindow({
+      title: library?.info.name ?? 'HamsterBase',
+      width: picker ? 860 : 1200,
+      height: picker ? 700 : 800,
+      minWidth: picker ? 640 : 600,
+      minHeight: 470,
+      resizable: !picker,
+      show: false,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        preload: path.join(app.getAppPath(), 'dist-electron', 'preload.cjs'),
+        additionalArguments: app.isPackaged ? [ELECTRON_PACKAGED_ARGUMENT] : [],
+      },
+    });
+    const contents = window.webContents;
+    const session: Session = { window, target, library };
+    const id = contents.id;
+    this.sessions.set(id, session);
+    contents.on('will-navigate', (event) => {
+      if (!this.trusted(event.url)) event.preventDefault();
+    });
+    contents.setWindowOpenHandler(({ url }) => {
+      const target = URL.parse(url);
+      if (target?.protocol === 'https:' || target?.protocol === 'http:')
+        void shell.openExternal(target.href).catch(console.error);
+      return { action: 'deny' };
+    });
+    if (library) {
+      window.on('focus', () => {
+        void inspectFolder(library.folder)
+          .then((source) => {
+            if (source.scope !== library.scope)
+              throw new Error(localize('folder.error.markerMismatch'));
+          })
+          .catch((error) => {
+            if (!window.isDestroyed() && !this.quitting) void this.unavailable(session, error);
+          });
+        const entry = this.registry.get(library.folder);
+        if (entry && !this.quitting) {
+          entry.lastUsed = Date.now();
+          this.update();
+        }
+      });
+    } else {
+      window.on('focus', () => {
+        if (!this.quitting) void this.checkRecentFolders();
+      });
+    }
+    window.on('closed', () => {
+      this.sessions.delete(id);
+      void library?.close();
+      if (!this.quitting) this.update();
+    });
+    window.once('ready-to-show', () => {
+      if (!window.isDestroyed()) window.show();
+    });
+    try {
+      await window.loadURL(this.url.href);
+    } catch (error) {
+      if (!window.isDestroyed()) window.destroy();
+      throw error;
+    }
+    return session;
+  }
+  private async unavailable(session: Session, error: unknown) {
+    const lib = session.library!;
+    this.failures.set(lib.folder, errorMessage(error));
+    session.window.close();
+    await this.picker();
+    this.update();
+  }
+  async picker(options: Partial<Picker> = {}) {
+    const existing = this.pickerSession();
+    const target: Picker = { kind: 'picker', ...options };
+    if (existing) {
+      if (Object.keys(options).length) {
+        existing.target = target;
+        this.notify('target', existing);
+      }
+      this.focus(existing);
+      return;
+    }
+    await this.make(target);
+    void this.checkRecentFolders();
+  }
+  private async checkRecentFolders() {
+    for (const entry of this.registry.recent) {
+      if (this.byFolder(entry.folder)) continue;
+      try {
+        const source = await inspectFolder(entry.folder);
+        if (source.scope !== entry.scope) throw new Error(localize('folder.error.markerMismatch'));
+        this.failures.delete(entry.folder);
+      } catch (error) {
+        if (this.registry.get(entry.folder)?.scope === entry.scope)
+          this.failures.set(entry.folder, (error as Error).message);
+      }
+    }
+    this.notify('libraries');
+  }
+  private async openFolder(folder: string, expected?: string, fromPicker = false) {
+    const operation = this.opening
+      .catch(() => undefined)
+      .then(async () => {
+        const source = await inspectFolder(folder);
+        if (expected && expected !== source.scope)
+          throw new Error(localize('folder.error.markerMismatch'));
+        const known = this.byFolder(source.folder);
+        if (!known) {
+          const library = await openDesktopFolderLibrary(
+            source,
+            app.getPath('userData'),
+            (documents) => {
+              const session = this.byFolder(source.folder);
+              if (!session) return;
+              session.target = { ...session.target, kind: 'library', library: library.info };
+              this.notify(documents ? { documents } : 'sync', session);
+            },
+          );
+          this.registry.register(library.info);
+          await this.make({ kind: 'library', library: library.info }, library);
+          library.schedule();
+        }
+        this.failures.delete(source.folder);
+        const picker = fromPicker ? this.pickerSession()?.window : undefined;
+        if (picker) {
+          // 选库窗口关闭时系统会重新分配焦点，等它关闭后再激活目标库。
+          const closed = once(picker, 'closed');
+          picker.close();
+          await closed;
+        }
+        if (known && !this.quitting && !known.window.isDestroyed()) this.focus(known);
+        this.update();
+      });
+    this.opening = operation;
+    return operation;
+  }
+  private async openRecent(folder: string, fromPicker = false) {
+    const entry = this.registry.get(folder);
+    if (!entry) throw new Error(localize('folder.error.unknownLibrary'));
+    try {
+      await this.openFolder(entry.folder, entry.scope, fromPicker);
+    } catch (error) {
+      this.failures.set(folder, (error as Error).message);
+      const session = this.byFolder(folder);
+      if (session) session.window.close();
+      await this.picker();
+      this.update();
+    }
+  }
+  async openExternal(folder: string) {
+    try {
+      await this.openFolder(folder, undefined, true);
+    } catch (error) {
+      await this.picker({ error: (error as Error).message });
+    }
+  }
+  private async pick(session: Session) {
+    const folder = await this.chooseDirectory(session.window);
+    if (!folder) return;
+    await this.openFolder(folder, undefined, true);
+  }
+  private trusted(value: string) {
+    const url = URL.parse(value);
+    return url?.protocol === this.url.protocol && url.host === this.url.host;
+  }
+  private sender(event: IpcMainInvokeEvent) {
+    const session = this.sessions.get(event.sender.id);
+    if (
+      !session ||
+      !event.senderFrame ||
+      event.senderFrame !== event.sender.mainFrame ||
+      !this.trusted(event.senderFrame.url)
+    )
+      throw new Error(localize('folder.error.windowDenied'));
+    return session;
+  }
+  private manager(s: Session): ElectronFolderCommands {
+    const picker = () => {
+      if (s.target.kind !== 'picker') throw new Error(localize('folder.error.pickerRequired'));
+      return s.target;
+    };
+    const library = () => {
+      if (!s.library) throw new Error(localize('folder.error.libraryClosed'));
+      return s.library;
+    };
+    const exportRecoveryFile = async (phrase: string) => {
+      const result = await dialog.showSaveDialog(s.window, { defaultPath: recoveryFileName });
+      if (!result.canceled && result.filePath)
+        await writePrivateFile(result.filePath, recoveryFileText(phrase));
+    };
+    return {
+      target: async () => s.target,
+      list: async () => this.recent(),
+      chooseFolder: async () => {
+        const target = picker();
+        const directory = await this.chooseDirectory(s.window, { allowCreate: true });
+        if (!directory) return;
+        const folder = await validateEmptyFolder(directory);
+        s.target = { ...target, selectedFolder: folder };
+        return folder;
+      },
+      validateFolder: (name) => validateTargetFolder(picker().selectedFolder, name),
+      prepareS3: (connection) => {
+        picker();
+        return prepareS3Folder(connection);
+      },
+      exportPreparedRecoveryFile: (phrase) => {
+        picker();
+        return exportRecoveryFile(phrase);
+      },
+      create: async (options: FolderCreation) => {
+        const target = picker();
+        const folder = await createFolderLibrary(target.selectedFolder, options);
+        await this.openFolder(folder, undefined, true);
+      },
+      open: (folder) => this.openRecent(folder, true),
+      pickExisting: () => this.pick(s),
+      forget: async (folder) => {
+        picker();
+        if (this.byFolder(folder)) throw new Error(localize('folder.error.closeWindow'));
+        this.registry.forget(folder);
+        this.failures.delete(folder);
+        this.update();
+      },
+      picker: (page) => this.picker({ page }),
+      close: async () => s.window.close(),
+      reveal: async (registeredFolder) => {
+        const folder = registeredFolder
+          ? this.registry.get(registeredFolder)?.folder
+          : library().folder;
+        if (folder) shell.showItemInFolder(folder);
+      },
+      setBackgroundDownload: (enabled) => library().setBackgroundDownload(enabled),
+      syncState: async () => library().syncState,
+      sync: () => library().sync(),
+      cacheBytes: () => library().cacheBytes(),
+      connectionQr: async () => library().connectionQr(),
+    };
+  }
+
+  async start() {
+    ipcMain.handle('hb:clipboard-write', (event, text: string) => {
+      this.sender(event);
+      clipboard.writeText(text);
+    });
+    ipcMain.handle('hb:folders', (event, method: string, ...args: unknown[]) => {
+      const operations = this.manager(this.sender(event));
+      if (!Object.hasOwn(operations, method))
+        throw new Error(localize('folder.error.unknownOperation'));
+      return Reflect.apply(operations[method as keyof ElectronFolderCommands], operations, args);
+    });
+    ipcMain.handle('hb:documents', (event, method: string, ...args: unknown[]) => {
+      const session = this.sender(event);
+      const operations = session.library?.documents;
+      if (!operations || !Object.hasOwn(documentMethods, method))
+        throw new Error(localize('folder.error.documentDenied'));
+      return Reflect.apply(operations[method as keyof typeof operations], operations, args);
+    });
+    app.on('before-quit', (event) => {
+      if (this.quitReady) return;
+      event.preventDefault();
+      if (this.quitting) return;
+      this.quitting = true;
+      void this.registry
+        .save()
+        .catch(console.error)
+        .finally(() => {
+          this.quitReady = true;
+          app.quit();
+        });
+    });
+    app.on('activate', () => {
+      if (!this.sessions.size) void this.openLastUsed();
+    });
+    this.menus();
+    const interrupted = this.registry.state.starting;
+    this.registry.state.starting = true;
+    await this.registry.save();
+    if (interrupted || this.registry.loadError || process.argv.includes('--library-picker')) {
+      await this.picker({
+        error:
+          this.registry.loadError ??
+          (interrupted ? localize('folder.error.startupInterrupted') : undefined),
+      });
+    } else await this.openLastUsed();
+    this.registry.state.starting = false;
+    await this.registry.save();
+  }
+  private async openLastUsed() {
+    const recent = this.registry.recent[0];
+    if (recent) await this.openRecent(recent.folder);
+    else await this.picker();
+  }
+}

@@ -1,0 +1,54 @@
+import type { ClipboardService } from '@/platform/clipboard/common/clipboardService';
+import type {
+  FolderCreation,
+  FolderWindowTarget,
+  FolderSyncState,
+  RecentFolder,
+} from '@/core/folderLibrary';
+import type { S3ConnectionConfig } from '@/core/storageConnection';
+import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type {
+  DocumentChangeScope,
+  LibraryDocuments,
+} from '@/services/synapse/common/libraryDocuments';
+
+export type FolderChange = 'libraries' | 'sync' | { documents: DocumentChangeScope } | 'target';
+
+/** 主进程创建窗口时传给 preload 的命令行参数，表示当前运行的是正式安装包。 */
+export const ELECTRON_PACKAGED_ARGUMENT = '--hamsterbase-packaged';
+
+export interface ElectronRuntime {
+  readonly os: 'macos' | 'windows' | 'linux';
+  /** 开发与 E2E 直接运行未打包的 Electron，此时为 false。 */
+  readonly packaged: boolean;
+}
+
+export interface ElectronBridge {
+  readonly runtime: ElectronRuntime;
+  readonly clipboard: Pick<ClipboardService, 'writeText'>;
+  readonly folders: ElectronFolderCommands;
+  readonly documents: LibraryDocuments;
+  onChange(listener: (change: FolderChange) => void): () => void;
+}
+
+/** preload 和主进程之间的具名 IPC，只在 Electron 适配实现内使用。 */
+export interface ElectronFolderCommands {
+  target(): Promise<FolderWindowTarget>;
+  list(): Promise<readonly RecentFolder[]>;
+  chooseFolder(): Promise<string | undefined>;
+  validateFolder(name: string): Promise<string>;
+  prepareS3(connection: S3ConnectionConfig): Promise<string>;
+  exportPreparedRecoveryFile(phrase: string): Promise<void>;
+  create(options: FolderCreation): Promise<void>;
+  pickExisting(): Promise<void>;
+  open(folder: string): Promise<void>;
+  forget(folder: string): Promise<void>;
+  picker(page?: 'new'): Promise<void>;
+  close(): Promise<void>;
+  reveal(folder?: string): Promise<void>;
+  setBackgroundDownload(enabled: boolean): Promise<void>;
+  syncState(): Promise<FolderSyncState>;
+  sync(): Promise<void>;
+  cacheBytes(): Promise<number>;
+  connectionQr(): Promise<LibraryConnectionQr>;
+}

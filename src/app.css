@@ -1,0 +1,289 @@
+@import '@hamsterbase/ui/styles.css';
+@import 'tailwindcss';
+@import './base/styles/theme.css';
+
+/* 公开仓库在 packages/ui 附带 UI 源码，样式已由 @hamsterbase/ui 包提供，不参与扫描。 */
+@source not '../packages/ui';
+
+/* 设置分组标题的下边距需要排在应用生成的 m-0 之后。 */
+@source inline('mb-3');
+
+@theme inline {
+  --color-accent-hover: var(--hb-accent-hover);
+  --color-selection-active: var(--hb-selection-active);
+  --color-control: var(--hb-control);
+  --color-control-hover: var(--hb-control-hover);
+  --color-input: var(--hb-input);
+  --color-input-line: var(--hb-input-line);
+  --color-separator: var(--hb-separator);
+  --color-accent: var(--hb-accent);
+  --color-accent-soft: var(--hb-accent-soft);
+  --color-accent-contrast: var(--hb-accent-contrast);
+  --color-canvas: var(--hb-canvas);
+  --color-frame: var(--hb-frame);
+  --color-surface: var(--hb-surface);
+  --color-surface-alt: var(--hb-surface-alt);
+  --color-soft: var(--hb-soft);
+  --color-selected: var(--hb-selected);
+  --color-ink: var(--hb-ink);
+  --color-body: var(--hb-body);
+  --color-muted: var(--hb-muted);
+  --color-faint: var(--hb-faint);
+  --color-line: var(--hb-line);
+  --color-success: var(--hb-success);
+  --color-danger: var(--hb-danger);
+  --color-danger-contrast: var(--hb-danger-contrast);
+  --color-overlay: var(--hb-overlay);
+  --color-snapshot-canvas: var(--hb-snapshot-canvas);
+  --font-ui: var(--hb-font-ui);
+  --font-editorial: var(--hb-font-ui);
+  --font-metadata: var(--hb-font-mono);
+  /* 标签选择器和命令面板使用 Inter，中文回落到界面字体。 */
+  --font-menu: 'Inter Variable', 'SF Pro Display', var(--hb-font-ui);
+  --text-heading: 26px;
+  --text-title: 18px;
+  --text-ui-body: 13px;
+  --text-label: 12px;
+  --text-detail: 11px;
+  --text-badge: 10px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+}
+
+:root {
+  /* 组件库沿用产品的主题颜色、字体和控件阴影。 */
+  --font-sans: var(--font-ui);
+  --hub-font-size-xs: var(--text-detail);
+  --hub-font-size-sm: var(--text-label);
+  --hub-font-size-md: var(--text-ui-body);
+  --hub-bg: var(--hb-canvas);
+  --hub-bg-panel: var(--hb-surface);
+  --hub-bg-control: var(--hb-control);
+  --hub-bg-muted: var(--hb-soft);
+  --hub-bg-emphasized: var(--hb-selected);
+  --hub-bg-overlay: var(--hb-overlay);
+  --hub-fg: var(--hb-body);
+  --hub-fg-strong: var(--hb-ink);
+  --hub-fg-muted: var(--hb-muted);
+  --hub-fg-faint: var(--hb-faint);
+  --hub-border: var(--hb-divider);
+  --hub-border-panel: var(--hb-menu-border);
+  --hub-border-strong: var(--hb-checkbox-border);
+  --hub-primary-solid: var(--hb-accent);
+  --hub-primary-contrast: var(--hb-accent-contrast);
+  --hub-error-solid: var(--hb-compact-dialog-danger);
+  --hub-error-contrast: var(--hb-danger-contrast);
+  --hub-focus-ring: var(--hb-accent);
+  --hub-shadow-sm: var(--hb-control-shadow);
+  --hub-shadow-lg: var(--hb-compact-dialog-shadow);
+}
+
+/* 组件库自带浅色值，暗色下把各控件状态映射到产品 token。 */
+:root[data-theme='dark'] {
+  --hub-bg-hover: var(--hb-control-hover);
+  --hub-bg-hover-soft: var(--hb-sidebar-hover);
+  --hub-bg-hover-subtle: var(--hb-soft);
+  --hub-bg-overlay-hover: var(--hb-soft);
+  --hub-bg-selected: var(--hb-selected);
+  --hub-bg-inactive: var(--hb-faint);
+  --hub-bg-inactive-hover: var(--hb-muted);
+  --hub-fg-control: var(--hb-body);
+  --hub-fg-title: var(--hb-ink);
+  --hub-fg-secondary: var(--hb-muted);
+  --hub-fg-placeholder: var(--hb-faint);
+  --hub-border-panel: var(--hb-line);
+  --hub-border-control: var(--hb-input-line);
+  --hub-border-control-hover: var(--hb-faint);
+  --hub-border-subtle: var(--hb-separator);
+  --hub-border-emphasized: var(--hb-input-line);
+  --hub-primary-solid-hover: var(--hb-accent-hover);
+  --hub-success-solid: var(--hb-success);
+  --hub-shadow-xs: var(--hb-panel-shadow);
+  --hub-shadow-sm-hover: 0 0 0 var(--hub-hairline) var(--hb-input-line), var(--hb-panel-shadow);
+  --hub-shadow-md: var(--hb-menu-shadow);
+  --hub-shadow-lg: var(--hb-compact-dialog-shadow);
+}
+
+.hb-settings-navigation {
+  --hub-bg-emphasized: var(--hb-sidebar-selected);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--hb-canvas);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--hb-canvas);
+  color: var(--hb-ink);
+  font-size: var(--text-ui-body);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input,
+textarea {
+  outline: none;
+}
+
+::selection {
+  background: var(--hb-accent-soft);
+  color: var(--hb-ink);
+}
+
+:focus-visible {
+  outline: 1px solid var(--hb-accent);
+  outline-offset: -1px;
+}
+
+/* 输入框使用自身的边框显示焦点。 */
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+[data-webpage-list]:focus-visible,
+[data-webpage-list-item]:focus-visible {
+  outline: none;
+}
+
+/* 批注用卡片外框、调宽手柄用分隔线表达焦点，避免叠加全局紫色方框。 */
+[data-annotation-quote]:focus-visible,
+[data-resize-handle]:focus-visible {
+  outline: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--hb-muted) 45%, transparent);
+  background-clip: padding-box;
+}
+
+@keyframes hb-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hb-sidebar-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hb-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-webpage-list]:focus-visible [data-webpage-list-item][aria-current='true'] {
+  outline: 1px solid var(--hb-accent);
+  outline-offset: -1px;
+}
+
+.hb-library-menu {
+  --hub-border: var(--hb-menu-border);
+  --hub-bg-muted: var(--hb-menu-highlight);
+  --hub-fg: var(--hb-menu-ink);
+  --hub-fg-strong: var(--hb-menu-active-ink);
+  --hub-shadow-md: var(--hb-menu-shadow);
+}
+.hb-annotation-menu {
+  --hub-shadow-md: var(--hb-menu-shadow);
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  src: url('./assets/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 标签选择器沿用产品字体与配色，布局和交互由组件库提供。 */
+.hb-webpage-tags {
+  --font-sans: var(--font-menu);
+  --hub-border-control: var(--hb-tag-pill-border);
+  --hub-fg: var(--hb-tag-pill-ink);
+  --hub-fg-muted: var(--hb-tag-muted);
+  --hub-bg-muted: var(--hb-tag-hover);
+  --hub-fg-title: var(--hb-tag-hover-ink);
+}
+
+.hb-tag-section-title {
+  color: var(--hb-tag-muted);
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 0;
+  font: 500 13px / normal var(--font-menu);
+}
+
+.hb-tag-menu {
+  --hub-popup-width-md: 207px;
+  --hub-menu-max-height: 356.5px;
+  --hub-border: var(--hb-tag-border);
+  --hub-border-panel: var(--hb-tag-border);
+  --hub-border-strong: var(--hb-tag-checkbox-border);
+  --hub-primary-solid: var(--hb-tag-accent);
+  --hub-primary-contrast: var(--hb-tag-accent-contrast);
+  --hub-focus-ring: var(--hb-tag-accent);
+  --hub-fg-control: var(--hb-tag-ink);
+  --hub-fg-placeholder: var(--hb-tag-placeholder);
+  --hub-fg-faint: var(--hb-tag-create-name);
+  --hub-bg-muted: var(--hb-tag-active);
+  --hub-fg-title: var(--hb-tag-active-ink);
+  --hub-shadow-md: var(--hb-menu-shadow);
+}

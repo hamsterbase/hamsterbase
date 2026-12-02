@@ -1,0 +1,3 @@
+// 签名团队从本目录 Git 忽略的 DevelopmentTeam.xcconfig 读取，格式见 DevelopmentTeam.xcconfig.example。
+// 文件不存在时 DEVELOPMENT_TEAM 为空，模拟器构建不受影响，真机运行和归档需要先创建该文件。
+#include? "DevelopmentTeam.xcconfig"

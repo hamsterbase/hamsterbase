@@ -1,0 +1,14 @@
+/* 由字段行绘制焦点框，让换行文字共用一个轮廓。 */
+.hub-inline-edit-row:has(> .hub-inline-edit-trigger:focus-visible) {
+  outline: 1px solid var(--hub-focus-ring);
+  outline-offset: -1px;
+}
+
+.hub-inline-edit-trigger:focus-visible {
+  outline: none;
+}
+
+/* 用生成内容保留空值与末尾空行的行盒高度，不污染文本选择与剪贴板。 */
+.hub-inline-edit-line-placeholder::after {
+  content: '\200b';
+}

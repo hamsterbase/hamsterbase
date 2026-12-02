@@ -1,0 +1,29 @@
+PODS:
+  - Capacitor (8.3.7):
+    - CapacitorCordova
+  - CapacitorCordova (8.3.7)
+  - ZIPFoundation (0.9.20)
+
+DEPENDENCIES:
+  - "Capacitor (from `../../node_modules/.pnpm/@capacitor+ios@8.3.7_@capacitor+core@8.3.7/node_modules/@capacitor/ios`)"
+  - "CapacitorCordova (from `../../node_modules/.pnpm/@capacitor+ios@8.3.7_@capacitor+core@8.3.7/node_modules/@capacitor/ios`)"
+  - ZIPFoundation (= 0.9.20)
+
+SPEC REPOS:
+  trunk:
+    - ZIPFoundation
+
+EXTERNAL SOURCES:
+  Capacitor:
+    :path: "../../node_modules/.pnpm/@capacitor+ios@8.3.7_@capacitor+core@8.3.7/node_modules/@capacitor/ios"
+  CapacitorCordova:
+    :path: "../../node_modules/.pnpm/@capacitor+ios@8.3.7_@capacitor+core@8.3.7/node_modules/@capacitor/ios"
+
+SPEC CHECKSUMS:
+  Capacitor: c3eaf2134cdecbf792e1abdd31bd1d77223b8202
+  CapacitorCordova: 1d3f2b4bfab9747c48359c974cab45f7c9b92eea
+  ZIPFoundation: dfd3d681c4053ff7e2f7350bc4e53b5dba3f5351
+
+PODFILE CHECKSUM: a9ad0ec25123b2cf131612db685d9a486fcc7ad8
+
+COCOAPODS: 1.16.2

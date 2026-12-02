@@ -1,0 +1,31 @@
+{
+  "name": "@hamsterbase/cli",
+  "version": "0.1.0",
+  "description": "配置和同步 HamsterBase 文件夹资料库，离线读取与编辑网页",
+  "license": "AGPL-3.0-or-later",
+  "bin": {
+    "hamsterbase": "./bin/hamsterbase.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "skill/SKILL.md"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "cac": "^7.1.0",
+    "loro-crdt": "1.13.9"
+  },
+  "devDependencies": {
+    "@types/html-to-text": "^9.0.4",
+    "html-to-text": "^9.0.5",
+    "htmlparser2": "8.0.2"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

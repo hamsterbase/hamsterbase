@@ -1,0 +1,36 @@
+.hb-smart-view-group {
+  display: block;
+  font-family: inherit;
+}
+
+.hb-smart-nav[data-dragging='true'] {
+  opacity: 0.45;
+}
+
+.hb-smart-nav > [data-sidebar-control]:focus-visible {
+  outline: none;
+}
+
+.hb-smart-nav:has(> [data-sidebar-control]:focus-visible) {
+  outline: 2px solid var(--hb-accent);
+  outline-offset: 2px;
+}
+
+.hb-smart-nav[data-drop-edge]::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  left: 8px;
+  right: 8px;
+  border-radius: 2px;
+  background: var(--hb-accent);
+  pointer-events: none;
+}
+
+.hb-smart-nav[data-drop-edge='top']::after {
+  top: -1px;
+}
+
+.hb-smart-nav[data-drop-edge='bottom']::after {
+  bottom: -1px;
+}

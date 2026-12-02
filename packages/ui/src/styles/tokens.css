@@ -1,0 +1,67 @@
+/* 对外的主题变量：颜色、字号与阴影；可在应用根节点或局部容器覆盖。字号等级与组件尺寸独立。
+   圆角、时长、层级等内部变量见 internal-tokens.css。 */
+:root {
+  /* 紧凑桌面字号；组件按内容选择等级。 */
+  --hub-font-size-xs: 11px;
+  --hub-font-size-sm: 12px;
+  --hub-font-size-md: 13px;
+  --hub-font-size-lg: 14px;
+  --hub-font-size-xl: 15px;
+
+  /* 背景：页面、控件表面、弱化背景。 */
+  --hub-bg: #ffffff;
+  --hub-bg-panel: #ffffff;
+  --hub-bg-control: var(--hub-bg-panel);
+  --hub-bg-hover: #f7f7f7;
+  --hub-bg-hover-soft: #f8f8f8;
+  --hub-bg-hover-subtle: #f9f9f9;
+  --hub-bg-overlay-hover: var(--hub-border-subtle);
+  --hub-bg-muted: #f5f5f5;
+  --hub-bg-emphasized: #f3f3f3;
+  --hub-bg-selected: #f6f6f6;
+  --hub-bg-inactive: #cdcdcd;
+  --hub-bg-inactive-hover: #bebebe;
+  --hub-bg-overlay: #00000033;
+
+  /* 前景：文字与图标，不代表按钮变体。 */
+  --hub-fg: #25252a;
+  --hub-fg-control: #313231;
+  --hub-fg-strong: var(--hub-fg);
+  --hub-fg-title: #1c1c1c;
+  --hub-fg-muted: #616261;
+  --hub-fg-secondary: #5f605f;
+  --hub-fg-faint: #8a8a91;
+  --hub-fg-placeholder: #a5a7a6;
+  --hub-border: #dedee5;
+  --hub-border-panel: #efefef;
+  --hub-border-control: #e5e5e5;
+  --hub-border-control-hover: #cfcfcf;
+  /* 需要清晰轮廓的控件使用强边框。 */
+  --hub-border-strong: #a9a9a9;
+  /* 弱化分隔线。 */
+  --hub-border-subtle: #0000000f;
+  --hub-border-emphasized: #00000019;
+
+  /* 操作颜色：solid 为实心背景，contrast 为该背景上的文字与图标，hover 为悬停时的背景（默认由 solid 派生）。 */
+  --hub-primary-solid: #5a68cf;
+  --hub-primary-contrast: #ffffff;
+  --hub-primary-solid-hover: lch(from var(--hub-primary-solid) calc(l - 4) calc(c * 0.98) h);
+  --hub-error-solid: #c93645;
+  --hub-error-contrast: #ffffff;
+  --hub-error-solid-hover: color-mix(in oklab, var(--hub-error-solid) 90%, transparent);
+  /* 状态颜色：成功提示的实心背景与其上的图标。 */
+  --hub-success-solid: #62b963;
+  --hub-success-contrast: #ffffff;
+
+  /* 轻量表面的细描边与阴影。 */
+  --hub-shadow-xs: 0 3px 6px -2px #00000005, 0 1px 1px #0000000a;
+  --hub-shadow-sm: 0 0 0 var(--hub-hairline) var(--hub-border-subtle), var(--hub-shadow-xs);
+  --hub-shadow-sm-hover: 0 0 0 var(--hub-hairline) var(--hub-border-emphasized), var(--hub-shadow-xs);
+  /* 浮层（提示、菜单）的阴影。 */
+  --hub-shadow-md: 0 6px 18px #00000005, 0 3px 9px #0000000a, 0 1px 1px #0000000a;
+  /* 模态对话框的阴影。 */
+  --hub-shadow-lg: 0 9px 48px rgb(0 0 0 / 8%), 0 6px 24px rgb(0 0 0 / 10%), 0 1px 1px rgb(0 0 0 / 4%);
+
+  /* 焦点颜色独立于按钮变体。 */
+  --hub-focus-ring: var(--hub-primary-solid);
+}

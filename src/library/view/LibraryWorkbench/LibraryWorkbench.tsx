@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react';
+import '@/library/view/shared/styles/ruleFeedback.css';
+import { localize } from '@/base/locales/nls';
+import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
+import { SidebarLayout } from '@/library/view/shared/components/SidebarLayout/SidebarLayout';
+import { useWatchEvent } from '@/base/react/useWatchEvent';
+import { desktopParts } from '@/library/services/desktop-layout/desktopParts';
+import { ILayoutService } from '@/library/workbench/layout/layoutService';
+import { useService } from '@/base/react/useService';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { DesktopSidebar } from '@/library/view/modules/DesktopSidebar/DesktopSidebar';
+import { WebpagePage } from '@/library/view/pages/Webpages/Library/WebpagePage/WebpagePage';
+import { LanguagePage } from '@/library/view/pages/Settings/LanguagePage/LanguagePage';
+import { AccountPage } from '@/library/view/pages/Settings/AccountPage/AccountPage';
+import { TranslationPage } from '@/library/view/pages/Settings/TranslationPage/TranslationPage';
+import { LibraryPage } from '@/library/view/pages/Settings/LibraryPage/LibraryPage';
+import { ThemePage } from '@/library/view/pages/Settings/ThemePage/ThemePage';
+import { PrivacyPage } from '@/library/view/pages/Settings/PrivacyPage/PrivacyPage';
+import { SettingsLayout } from '@/library/view/shared/components/SettingsLayout/SettingsLayout';
+import {
+  DESKTOP_WEBPAGES_LIBRARY_PATH,
+  DESKTOP_WEBPAGE_ROUTE,
+  DESKTOP_SETTINGS_PATH,
+  DESKTOP_SETTINGS_THEME_PATH,
+} from '@/library/services/desktop-routes/desktopRoutes';
+import { DesktopOverlayHost } from '@/library/view/DesktopOverlayHost/DesktopOverlayHost';
+import { appStyles } from '@/library/view/LibraryWorkbench/styles/appStyles';
+
+export interface LibraryWorkbenchProps {
+  readonly syncButton: ReactNode;
+  readonly storageSettings: ReactNode;
+  readonly cacheDescription?: string;
+  readonly compactSidebar?: boolean;
+}
+
+export function LibraryWorkbench({
+  syncButton,
+  storageSettings,
+  cacheDescription,
+  compactSidebar,
+}: LibraryWorkbenchProps) {
+  const location = useLocation();
+  const layoutService = useService(ILayoutService);
+  useWatchEvent(
+    layoutService.onDidChangePart,
+    (change) => change.id === desktopParts.primarySidebar,
+  );
+  const primarySidebar = layoutService.getPart(desktopParts.primarySidebar);
+
+  return (
+    <>
+      <main className={appStyles.Root}>
+        <div className={appStyles.Frame}>
+          <div className={appStyles.Content}>
+            <div className={appStyles.RouteContent}>
+              <Routes>
+                <Route
+                  element={
+                    <SidebarLayout
+                      compactNavigationKey={compactSidebar ? location.key : undefined}
+                      resizeHandleInset={24}
+                      sidebar={<DesktopSidebar syncButton={syncButton} />}
+                      sidebarLabel={localize('library.sidebar')}
+                      resizeLabel={localize('layout.resizeSidebar')}
+                      sidebarId={desktopTestIds.primarySidebar}
+                      sidebarTestId={desktopTestIds.primarySidebar}
+                      defaultSidebarWidth={244}
+                      minSidebarWidth={200}
+                      maxSidebarWidth={360}
+                      minContentWidth={600}
+                      sidebarWidth={primarySidebar?.size ?? 244}
+                      onSidebarWidthChange={(width) =>
+                        layoutService.setSize(desktopParts.primarySidebar, width)
+                      }
+                      expanded={!(primarySidebar?.visible ?? true)}
+                      onExpandedChange={(expanded) =>
+                        layoutService.setVisible(desktopParts.primarySidebar, !expanded)
+                      }
+                    >
+                      <WebpagePage />
+                    </SidebarLayout>
+                  }
+                  path={DESKTOP_WEBPAGE_ROUTE}
+                />
+                <Route
+                  element={<SettingsLayout compactSidebar={compactSidebar} />}
+                  path={DESKTOP_SETTINGS_PATH}
+                >
+                  <Route
+                    index
+                    element={
+                      <Navigate replace to={DESKTOP_SETTINGS_THEME_PATH} state={location.state} />
+                    }
+                  />
+                  <Route path="language" element={<LanguagePage />} />
+                  <Route path="translation" element={<TranslationPage />} />
+                  <Route
+                    path="library"
+                    element={
+                      <LibraryPage
+                        storageSettings={storageSettings}
+                        cacheDescription={cacheDescription}
+                      />
+                    }
+                  />
+                  <Route path="theme" element={<ThemePage />} />
+                  <Route path="privacy" element={<PrivacyPage />} />
+                  <Route path="account" element={<AccountPage />} />
+                </Route>
+                <Route
+                  element={
+                    <Navigate replace to={DESKTOP_SETTINGS_THEME_PATH} state={location.state} />
+                  }
+                  path="/settings"
+                />
+                <Route element={<Navigate replace to={DESKTOP_WEBPAGES_LIBRARY_PATH} />} path="*" />
+              </Routes>
+            </div>
+          </div>
+        </div>
+      </main>
+      <DesktopOverlayHost />
+    </>
+  );
+}

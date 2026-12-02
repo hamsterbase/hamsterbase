@@ -1,0 +1,106 @@
+@import 'katex/dist/katex.min.css';
+.rich-text pre .hljs-comment,
+.rich-text pre .hljs-quote {
+  color: #6a737d;
+}
+.rich-text pre .hljs-keyword,
+.rich-text pre .hljs-selector-tag,
+.rich-text pre .hljs-literal {
+  color: #a62638;
+}
+.rich-text pre .hljs-string,
+.rich-text pre .hljs-regexp,
+.rich-text pre .hljs-addition {
+  color: #176336;
+}
+.rich-text pre .hljs-number,
+.rich-text pre .hljs-attr,
+.rich-text pre .hljs-variable,
+.rich-text pre .hljs-built_in {
+  color: #075fa6;
+}
+.rich-text pre .hljs-title,
+.rich-text pre .hljs-section,
+.rich-text pre .hljs-type {
+  color: #6f42c1;
+}
+.rich-text pre .hljs-meta,
+.rich-text pre .hljs-name,
+.rich-text pre .hljs-symbol {
+  color: #965500;
+}
+.rich-text pre .hljs-deletion {
+  color: #a62638;
+}
+.rich-text pre .hljs-emphasis {
+  font-style: italic;
+}
+.rich-text pre .hljs-strong {
+  font-weight: 600;
+}
+article {
+  & pre {
+    & code {
+      background-color: transparent;
+    }
+  }
+  & h2 {
+    font-size: 1.5em;
+    line-height: 1.25;
+    padding-bottom: 0.3em;
+  }
+  & h3 {
+    font-size: 1.25em;
+    line-height: 1.25;
+    padding-bottom: 0.3em;
+  }
+  & code {
+    padding: 0.2em 0.4em;
+    margin: 0;
+    font-size: 85%;
+    white-space: break-spaces;
+    background-color: rgba(175, 184, 193, 0.2);
+    border-radius: 6px;
+  }
+  & blockquote {
+    margin: 0;
+    padding: 0 1em;
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+  }
+  & img {
+    max-width: 100%;
+  }
+  &.reader-video {
+    & .video-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25em 0.75em;
+      margin-bottom: 0.75em;
+      color: #57606a;
+      font-size: 0.875em;
+    }
+    & .video-poster {
+      display: block;
+      margin-bottom: 0.75em;
+      border-radius: 6px;
+    }
+  }
+}
+.math-block {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em;
+  margin-block: 1em;
+}
+.math-block .katex-display {
+  margin: 0;
+  min-width: max-content;
+}
+.math-fallback {
+  font-family: monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

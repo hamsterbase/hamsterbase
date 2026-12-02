@@ -1,0 +1,49 @@
+import type { Event } from '@hamsterbase/foundation/event';
+import type { CatalogEntry } from '@/core/documentModels';
+import type { ReaderTranslation } from '@/base/webpage-translation/readerTranslation';
+import type { WebpageId } from '@/core/domainTypes';
+import type { WebpageResourcePhase } from '@/services/webpage/common/webpageService';
+import { createDecorator } from '@hamsterbase/foundation/instantiation';
+
+export type MobileReaderMode = 'snapshot' | 'reader';
+export type MobileReaderDocumentStatus = 'idle' | 'parsing' | 'ready' | 'unavailable';
+export interface MobileReaderState {
+  readonly webpageId?: WebpageId;
+  readonly webpage?: CatalogEntry;
+  readonly deleted: boolean;
+  readonly phase: WebpageResourcePhase;
+  readonly error?: string;
+  readonly showLoading: boolean;
+  readonly documentUrl?: string;
+  readonly preferredMode: MobileReaderMode;
+  readonly displayMode: MobileReaderMode;
+  readonly readerStatus: MobileReaderDocumentStatus;
+  readonly scrollProgress: number;
+  readonly chromeHidden: boolean;
+  readonly fadeIn: boolean;
+}
+
+export interface MobileReaderService {
+  readonly _serviceBrand: undefined;
+  readonly state: Readonly<MobileReaderState>;
+  readonly onDidChange: Event<void>;
+  readonly translation: ReaderTranslation;
+  toggleTranslation(): void;
+  showTranslation(restart?: boolean): void;
+  openTranslationSettings(): void;
+  setPreferredMode(mode: MobileReaderMode): void;
+  setChromeHidden(hidden: boolean): void;
+  attachFrame(frame: HTMLIFrameElement, documentUrl: string): (() => void) | undefined;
+  /**
+   * 作为删除横幅的 ref 回调：横幅显示期间把正文下移横幅的高度，避免遮住开头标题。
+   * 引用保持不变，可直接传给 `ref`。
+   */
+  readonly attachDeletedBanner: (banner: HTMLElement | null) => (() => void) | undefined;
+  restoreDeletedWebpage(): Promise<void>;
+  flushReadingProgress(): void;
+  retryLoad(): void;
+}
+
+export const IMobileReaderService = createDecorator<MobileReaderService>(
+  'hamsterbase.mobile.readerService',
+);

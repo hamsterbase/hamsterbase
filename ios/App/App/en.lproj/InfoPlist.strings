@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Scan the connection QR code displayed on your other device to restore a library.";
+"NSLocalNetworkUsageDescription" = "Connect to the S3 storage you configured on your local network.";

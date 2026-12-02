@@ -1,0 +1,82 @@
+dialog.m-legacy-alert-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  background: var(--m-sheet-backdrop);
+  color: var(--hb-ink);
+  font: 14.5px / 1.45 var(--m-font-ui);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  animation: m-backdrop-fade 0.16s ease-out;
+}
+
+dialog.m-legacy-alert-backdrop:not([open]) {
+  display: none;
+}
+
+dialog.m-legacy-alert-backdrop::backdrop {
+  background: transparent;
+}
+
+.m-legacy-alert-card {
+  width: min(100%, 320px);
+  padding: 18px 18px 16px;
+  border: 0.5px solid var(--hb-line);
+  border-radius: 18px;
+  background: var(--hb-surface);
+  box-shadow: var(--m-modal-shadow);
+  animation: m-legacy-alert-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.m-legacy-alert-title {
+  margin: 0;
+  color: var(--hb-ink);
+  font-size: 15.5px;
+  font-weight: 580;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.m-legacy-alert-message {
+  margin: 6px 0 0;
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.m-legacy-alert-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.m-legacy-alert-btn {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+@keyframes m-legacy-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.m-legacy-alert-backdrop,
+  .m-legacy-alert-card {
+    animation: none;
+  }
+}

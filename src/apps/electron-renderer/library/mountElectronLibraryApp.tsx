@@ -1,0 +1,28 @@
+import { localize } from '@/base/locales/nls';
+import type { ElectronBridge } from '@/electron/common/electronBridge';
+import type { FolderWindowTarget } from '@/core/folderLibrary';
+import { mountLibraryWorkbench } from '@/library/mountLibraryWorkbench';
+import type { ElectronLibraryWindowService } from '../services/window/ElectronLibraryWindowService';
+import { registerElectronLibraryServices } from './registerElectronLibraryServices';
+import { registerFolderMenu } from './registerFolderMenu';
+import { FolderStorageSettings } from './view/modules/FolderStorageSettings/FolderStorageSettings';
+import { FolderSyncButton } from './view/modules/FolderSyncButton/FolderSyncButton';
+
+export async function mountElectronLibraryApp(
+  element: HTMLElement,
+  bridge: ElectronBridge,
+  windows: ElectronLibraryWindowService,
+  target: Extract<FolderWindowTarget, { kind: 'library' }>,
+): Promise<void> {
+  const { services, storage } = await registerElectronLibraryServices(bridge, windows, target);
+  return mountLibraryWorkbench(element, {
+    services,
+    view: {
+      syncButton: <FolderSyncButton />,
+      storageSettings: <FolderStorageSettings />,
+      cacheDescription: localize('folder.cache'),
+    },
+    registerMenu: registerFolderMenu,
+    externalSync: storage,
+  });
+}

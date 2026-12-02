@@ -1,0 +1,53 @@
+/* 组件库内部变量：不属于对外的主题接口，名称和取值可能随版本调整，应用不应依赖或覆盖。 */
+:root {
+  /* 圆角：sm 用于小型控件，md 用于紧凑控件与菜单行，lg 用于浮层卡片；胶囊形直接用 rounded-full。 */
+  --hub-radius-sm: 3px;
+  --hub-radius-compact: 4px;
+  --hub-radius-md: 8px;
+  --hub-radius-lg: 12px;
+  --hub-radius-xl: 21px;
+  --hub-radius-card: 10px;
+  --hub-radius-inner: 6px;
+
+  /* 紧凑控件、菜单行和滚动浮层共用的几何量。 */
+  --hub-control-height-sm: 24px;
+  --hub-control-height-md: 30px;
+  --hub-row-height-md: 32px;
+  --hub-menu-max-height: 368px;
+  --hub-menu-gutter: 8px;
+  --hub-popup-gap: 4px;
+  --hub-popup-width-sm: 184px;
+  --hub-popup-width-md: 225px;
+  --hub-scroll-affordance: 24px;
+
+  /* 发丝线：分隔线与浮层描边的宽度。 */
+  --hub-hairline: 0.5px;
+
+  /* 细长拖拽手柄的热区宽度。 */
+  --hub-hit-area: 7px;
+
+  /* 浮层卡片：固定宽度，以及与视口边缘的最小间距。 */
+  --hub-float-width: 320px;
+  --hub-float-gutter: 16px;
+
+  /* 过渡时长：fast 用于小型控件的状态切换，normal 用于按钮，slow 用于渐显反馈。 */
+  --hub-duration-fast: 100ms;
+  --hub-duration-normal: 150ms;
+  --hub-duration-slow: 250ms;
+  /* 动画时长：浮层进场、退场，以及重复触发时的强调。 */
+  --hub-duration-enter: 400ms;
+  --hub-duration-exit: 200ms;
+  --hub-duration-emphasis: 800ms;
+  /* 循环动画（如加载图标）转完一周的时长。 */
+  --hub-duration-loop: 1s;
+
+  /* 悬停等待：open 为首次显示提示前的等待，skip 为提示关闭后仍可免等待的时间。 */
+  --hub-delay-open: 500ms;
+  --hub-delay-skip: 300ms;
+
+  /* 层级：raised 高于相邻内容，overlay 覆盖整个页面，modal 用于对话框，toast 位于所有浮层之上。 */
+  --hub-z-raised: 10;
+  --hub-z-overlay: 40;
+  --hub-z-modal: 50;
+  --hub-z-toast: 1500;
+}

@@ -1,0 +1,228 @@
+@import '../styles/theme.css';
+
+:root {
+  background: var(--hb-canvas);
+}
+
+/* 阅读模式文档：居中单栏，正文字号与行高按长文阅读设置。 */
+body {
+  margin: 0;
+  padding: 40px 32px 96px;
+  color: var(--hb-body);
+  font-family: var(--hb-reader-font-family);
+  font-size: var(--hb-reader-font-size);
+  line-height: var(--hb-reader-line-height);
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+body > * {
+  max-width: var(--hb-reader-max-width);
+  margin-inline: auto;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 1.6em 0 0.6em;
+  color: var(--hb-ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+h1 {
+  margin-top: 0;
+  font-size: 1.85em;
+  line-height: 1.25;
+}
+p,
+ul,
+ol,
+blockquote,
+pre,
+figure,
+table {
+  margin: 0 0 1.1em;
+}
+a {
+  color: var(--hb-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.18em;
+}
+img,
+video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+figcaption {
+  margin-top: 0.5em;
+  color: var(--hb-muted);
+  font-size: 0.85em;
+  text-align: center;
+}
+blockquote {
+  color: var(--hb-muted);
+  border-inline-start-color: var(--hb-line);
+}
+pre {
+  overflow-x: auto;
+  padding: 0.9em 1em;
+  border-radius: 6px;
+  background: var(--hb-soft);
+  font-size: 0.85em;
+  line-height: 1.6;
+}
+/* 代码高亮沿用同一套主题变量。 */
+.rich-text pre :is(.hljs-comment, .hljs-quote) {
+  color: var(--hb-code-comment);
+}
+.rich-text pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-deletion) {
+  color: var(--hb-code-keyword);
+}
+.rich-text pre :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+  color: var(--hb-code-string);
+}
+.rich-text pre :is(.hljs-number, .hljs-attr, .hljs-variable, .hljs-built_in) {
+  color: var(--hb-code-value);
+}
+.rich-text pre :is(.hljs-title, .hljs-section, .hljs-type) {
+  color: var(--hb-code-type);
+}
+.rich-text pre :is(.hljs-meta, .hljs-name, .hljs-symbol) {
+  color: var(--hb-code-meta);
+}
+code {
+  font-family: var(--hb-font-mono);
+}
+:not(pre) > code {
+  background-color: var(--hb-soft);
+}
+table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+th,
+td {
+  padding: 0.4em 0.75em;
+  border: 1px solid var(--hb-line);
+}
+hr {
+  height: 1px;
+  margin: 2em auto;
+  border: 0;
+  background: var(--hb-line);
+}
+/* 作者、日期等元信息弱化，头像与姓名同行，与正文拉开层级。 */
+.post-header,
+.video-meta {
+  color: var(--hb-muted);
+  font-size: 0.82em;
+  line-height: 1.45;
+}
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 1.75em;
+}
+.post-identity {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.post-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.post-author {
+  color: var(--hb-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.post-avatar {
+  display: inline-grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  place-items: center;
+}
+.post-avatar-fallback {
+  background: var(--hb-soft);
+  color: var(--hb-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+/* 讨论串：楼层之间用分隔线区分。 */
+.discussion-replies > *,
+.post-replies > * {
+  padding-top: 1.25em;
+  border-top: 1px solid var(--hb-line);
+}
+.post-replies {
+  margin-left: 42px;
+}
+
+/* 列表项保留原生编号和缩进，原文段沿用列表项的行内排版。 */
+p[data-hb-list-text] {
+  display: inline;
+  margin: 0;
+}
+
+/* 只在有译文时收起原段落，未进入视口的段落继续占据原来的排版位置。 */
+hb-translation {
+  display: none;
+}
+html:not([data-hb-translate-mode='off'])
+  hb-translation:is([data-status='ready'], [data-status='error'], [data-status='loading']) {
+  display: block;
+  margin-block: 0 1.1em;
+  overflow-wrap: anywhere;
+}
+html[data-hb-translate-mode='bilingual'] hb-translation {
+  border-inline-start: 2px solid var(--hb-line);
+  padding-inline-start: 0.8em;
+  color: var(--hb-muted);
+}
+html[data-hb-translate-mode='translated-only']
+  [data-hb-source]:not([data-hb-expanded]):has(+ hb-translation[data-status='ready']) {
+  /* Marker 会排除 display:none 和 visibility:hidden 的节点，裁剪保留原文的定位上下文。 */
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+html[data-hb-translate-mode='translated-only']
+  [data-hb-source]:has(.hamsterbase-annotation-highlight:not(:empty))
+  + hb-translation {
+  --hb-translation-marker: inline-block;
+}
+html:not([data-hb-translate-mode='off'])
+  :is(td, th)
+  + hb-translation[data-status]:not([data-status='idle']) {
+  display: table-cell;
+  padding: 0.4em 0.75em;
+}
+html[data-hb-translate-mode='translated-only'] :is(h1, h2, h3, h4, h5, h6) + hb-translation {
+  color: var(--hb-ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+html[data-hb-translate-mode='translated-only'] h1 + hb-translation {
+  font-size: 1.85em;
+}
+html[data-hb-translate-mode='translated-only'] h2 + hb-translation {
+  font-size: 1.5em;
+}

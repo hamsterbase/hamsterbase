@@ -1,0 +1,97 @@
+import { localize } from '@/base/locales/nls';
+import { errorMessage } from '@/base/utils/error';
+import { ReaderViewId } from '@/library/services/webpage-interaction/webpageInteractionService';
+import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
+import { IViewsService } from '@/library/workbench/views/viewsService';
+import { registerMobileLibraryServices } from '@/mobile/registerMobileLibraryServices';
+import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
+import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
+import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
+import { BrowserClipboardService } from '@/platform/clipboard/browser/BrowserClipboardService';
+import { IFileDownloadService } from '@/platform/file-download/common/fileDownloadService';
+import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
+import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
+import { ITranslationService } from '@/services/translation/common/translationService';
+import { IWebpageService } from '@/services/webpage/common/webpageService';
+import { ICommandService } from '@hamsterbase/foundation/commands';
+import type {
+  PrivateLibraryRegistry,
+  PrivateLibraryEntry,
+} from '../services/privateLibraryRegistry';
+import { MobileWebviewNavigation } from '../services/MobileWebviewNavigation';
+import { MobileWebviewSynapseService } from '../services/MobileWebviewSynapseService';
+import {
+  ServiceCollection,
+  type IInstantiationService,
+} from '@hamsterbase/foundation/instantiation';
+
+export async function registerMobileWebviewLibraryServices(
+  host: MobileHost,
+  registry: PrivateLibraryRegistry,
+  entry: PrivateLibraryEntry,
+) {
+  const flush = async () => {
+    await services.invokeFunction((accessor) => {
+      if (host.isIPad) accessor.get(IViewsService).getView(ReaderViewId)?.flushReadingProgress();
+      else accessor.get(IMobileReaderService).flushReadingProgress();
+      return Promise.all([
+        accessor.get(IWebpageService).whenLocalWritesFinish(),
+        accessor.get(ISmartViewService).whenLocalWritesFinish(),
+        accessor.get(ITranslationService).whenLocalWritesFinish(),
+        synapse.flushPreferences(),
+      ]);
+    });
+  };
+  const navigation: MobileWebviewNavigation = new MobileWebviewNavigation(registry, flush, () =>
+    synapse.close(),
+  );
+  const synapse: MobileWebviewSynapseService = new MobileWebviewSynapseService(host, entry, () =>
+    navigation.change(async () => {
+      await synapse.confirmDeletion();
+      await registry.markForDeletion(entry.libraryId);
+    }),
+  );
+  const launch = {
+    mode: 'normal',
+    library: {
+      libraryId: entry.libraryId,
+      libraryScope: entry.scope,
+      name: entry.name,
+      createdAt: entry.createdAt,
+      storage: {
+        kind: 'folder',
+        displayName: localize(entry.synced ? 'mobile.localAndS3' : 'mobile.localOnly'),
+      },
+    },
+  } as const;
+  const clipboard = new BrowserClipboardService();
+  const hostServices = new ServiceCollection();
+  if (host.saveFile) hostServices.set(IFileDownloadService, { save: host.saveFile });
+  const services: IInstantiationService = host.isIPad
+    ? (await import('@/library/registerLibraryServices')).registerLibraryServices(
+        launch,
+        synapse,
+        navigation,
+        clipboard,
+        hostServices,
+      )
+    : registerMobileLibraryServices(launch, synapse, navigation, clipboard, (collection) => {
+        collection.set(IMobileHostService, {
+          storage: synapse,
+          onActiveChange: host.onActiveChange,
+          openExternal: (url) => void host.openExternal(url).catch(reportError),
+        });
+      });
+  function reportError(error: unknown) {
+    const toast = { message: errorMessage(error), variant: 'error' } as const;
+    services.invokeFunction((accessor) => {
+      if (host.isIPad)
+        void accessor.get(ICommandService).executeCommand(SHOW_TOAST_COMMAND_ID, toast);
+      else accessor.get(IMobileToastService).show(toast);
+    });
+  }
+  host.onActiveChange((active) => {
+    if (!active && synapse.getSession()) void flush().catch(reportError);
+  });
+  return { services, storage: synapse };
+}

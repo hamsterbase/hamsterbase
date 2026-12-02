@@ -1,0 +1,106 @@
+import { useCallback, useState } from 'react';
+import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { ICommandService } from '@hamsterbase/foundation/commands';
+import { getCurrentLocale } from '@/base/locales/common/locale';
+import { localize } from '@/base/locales/nls';
+import { useService } from '@/base/react/useService';
+import { useWatchEvent } from '@/base/react/useWatchEvent';
+import { errorMessage } from '@/base/utils/error';
+import { formatBytes } from '@/base/utils/formatBytes';
+import { folderSyncLabel } from '@/core/folderSyncLabel';
+import { OPEN_CONFIRM_DIALOG_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
+import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
+import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
+
+export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage }) {
+  useWatchEvent(storage.onDidChange);
+  const commands = useService(ICommandService);
+  const toast = useDesktopToast();
+  const [size, setSize] = useState<string>();
+  const measure = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return;
+      let mounted = true;
+      void storage.size().then(
+        (bytes) => {
+          if (mounted) setSize(formatBytes(bytes, getCurrentLocale()));
+        },
+        (cause) => {
+          if (mounted) setSize(errorMessage(cause));
+        },
+      );
+      return () => {
+        mounted = false;
+      };
+    },
+    [storage],
+  );
+  const items: SettingsItem[] = [
+    {
+      id: 'storage-type',
+      type: 'label',
+      title: localize('settings.libraryStorageType'),
+      value: localize(storage.synced ? 'mobile.localAndS3' : 'mobile.localOnly'),
+      variant: 'strong',
+    },
+    {
+      id: 'device-storage',
+      type: 'label',
+      title: localize('mobile.storageBytes'),
+      value: <span ref={measure}>{size ?? localize('common.loading')}</span>,
+    },
+  ];
+  if (storage.synced) {
+    items.push({
+      id: 'background-download',
+      type: 'switch',
+      title: localize('folder.backgroundDownload'),
+      description: localize('folder.backgroundDownloadHint'),
+      checked: storage.backgroundDownload,
+      onChange: (value) =>
+        void storage
+          .setBackgroundDownload(value)
+          .catch((cause) => toast({ message: errorMessage(cause), variant: 'error' })),
+    });
+  }
+  if (storage.synced || storage.syncState.status === 'error') {
+    items.push({
+      id: 'sync-status',
+      type: 'custom',
+      title: localize('folder.status'),
+      description: folderSyncLabel(storage.syncState, storage.backgroundDownload),
+      control: (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={storage.syncState.status === 'syncing'}
+          onClick={() =>
+            void storage
+              .sync()
+              .catch((cause) => toast({ message: errorMessage(cause), variant: 'error' }))
+          }
+        >
+          {localize('folder.syncNow')}
+        </Button>
+      ),
+    });
+  }
+  items.push({
+    id: 'delete-library',
+    type: 'label',
+    title: localize('mobile.deleteLibrary'),
+    value: localize('mobile.deleteFromDevice'),
+    variant: 'danger',
+    onClick: () =>
+      void commands.executeCommand(OPEN_CONFIRM_DIALOG_COMMAND_ID, {
+        title: localize('mobile.deleteLibrary'),
+        description: localize(
+          storage.synced ? 'mobile.deleteSyncedHint' : 'mobile.deleteLocalHint',
+        ),
+        confirmLabel: localize('mobile.deleteFromDevice'),
+        danger: true,
+        onConfirm: () => storage.deleteLibrary(),
+      }),
+  });
+  return <SettingsGroup title={localize('folder.storageGroup')} items={items} />;
+}

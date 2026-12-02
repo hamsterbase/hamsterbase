@@ -1,0 +1,62 @@
+import { downloadRecoveryFile } from '@/base/browser/downloadRecoveryFile';
+import { errorMessage } from '@/base/utils/error';
+import { Emitter } from '@hamsterbase/foundation/event';
+import type { S3StorageConnection } from '@/core/storageConnection';
+import type {
+  CreateLibraryRequest,
+  WebLibraryConfigurationStore,
+  RestoreLibraryRequest,
+} from '@/apps/web/services/libraryConfiguration';
+
+import type { WebLibrarySetupService, LibraryInitializationState } from './webLibrarySetupService';
+
+/** 初始化应用的 library 配置状态；创建时读取一次，删除后刷新。 */
+export class LibraryInitializationModel implements WebLibrarySetupService {
+  private readonly status: LibraryInitializationState = { libraries: [], loading: true };
+  get state(): Readonly<LibraryInitializationState> {
+    return this.status;
+  }
+  private readonly changeEmitter = new Emitter<void>();
+  readonly onDidChange = this.changeEmitter.event;
+
+  constructor(
+    private readonly libraryInitialization: WebLibraryConfigurationStore,
+    private readonly finish: () => void,
+    readonly enterExperience: () => Promise<void>,
+  ) {
+    void this.refresh();
+  }
+
+  readonly refresh = async (): Promise<void> => {
+    this.status.error = undefined;
+    this.status.loading = true;
+    this.changeEmitter.fire();
+    try {
+      this.status.libraries = await this.libraryInitialization.list();
+    } catch (cause) {
+      this.status.error = errorMessage(cause);
+    }
+    this.status.loading = false;
+    this.changeEmitter.fire();
+  };
+
+  readonly downloadRecoveryFile = downloadRecoveryFile;
+
+  readonly prepare = (storage: S3StorageConnection): Promise<string> =>
+    this.libraryInitialization.prepare(storage);
+
+  readonly create = async (request: CreateLibraryRequest): Promise<void> => {
+    await this.libraryInitialization.create(request);
+    this.finish();
+  };
+
+  readonly restore = async (request: RestoreLibraryRequest): Promise<void> => {
+    await this.libraryInitialization.restore(request);
+    this.finish();
+  };
+
+  readonly remove = async (libraryId: string): Promise<void> => {
+    await this.libraryInitialization.delete(libraryId);
+    await this.refresh();
+  };
+}

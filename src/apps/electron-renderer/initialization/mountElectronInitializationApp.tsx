@@ -1,0 +1,33 @@
+import { ToastStore } from '@hamsterbase/ui';
+import { createRoot } from 'react-dom/client';
+import { ServiceProvider } from '@/base/react/useService';
+import type { FolderWindowTarget } from '@/core/folderLibrary';
+import type { ElectronBridge } from '@/electron/common/electronBridge';
+import type { ElectronLibraryWindowService } from '../services/window/ElectronLibraryWindowService';
+import { registerElectronInitializationServices } from './registerElectronInitializationServices';
+import { FolderInitializationApp } from './view/FolderInitializationApp/FolderInitializationApp';
+
+export async function mountElectronInitializationApp(
+  element: HTMLElement,
+  bridge: ElectronBridge,
+  windows: ElectronLibraryWindowService,
+  target: Extract<FolderWindowTarget, { kind: 'picker' }>,
+): Promise<void> {
+  const toastStore = new ToastStore();
+  const showError = (message: string) => {
+    toastStore.show({ message, variant: 'error' });
+  };
+  const initialFlow = target.page === 'new' ? 'create' : 'home';
+  if (initialFlow === 'home' && target.error) showError(target.error);
+  const services = await registerElectronInitializationServices(bridge, windows, showError);
+  createRoot(element).render(
+    <ServiceProvider instantiationService={services}>
+      <FolderInitializationApp
+        initialFlow={initialFlow}
+        initialFolder={target.selectedFolder}
+        initialError={initialFlow === 'home' ? undefined : target.error}
+        toastStore={toastStore}
+      />
+    </ServiceProvider>,
+  );
+}

@@ -1,0 +1,74 @@
+.m-legacy-page-desc {
+  margin: 8px 0 0;
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.m-legacy-progress-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--hb-soft);
+}
+
+.m-legacy-progress-title {
+  margin: 0 0 10px;
+  color: var(--hb-ink);
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.m-legacy-export-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--hb-ink) 12%, transparent);
+}
+
+.m-legacy-export-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--hb-ink);
+}
+
+.m-legacy-export-track > .is-indeterminate {
+  width: 40%;
+  animation: m-legacy-export-scan 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes m-legacy-export-scan {
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-legacy-export-track > .is-indeterminate {
+    animation: none;
+  }
+}
+
+.m-legacy-export-count {
+  margin: 10px 0 0;
+  color: var(--hb-ink);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-legacy-export-hint {
+  margin: 4px 0 0;
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.m-bottom-bar.m-legacy-bottom-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.m-app:has(.m-legacy-bottom-bar) .m-toast {
+  bottom: calc(132px + env(safe-area-inset-bottom));
+}

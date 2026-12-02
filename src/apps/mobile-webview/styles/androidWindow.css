@@ -1,0 +1,44 @@
+/* 内容控件留在安全区内，窗口背景和顶层弹窗可以绘制到屏幕边缘。 */
+#root {
+  height: 100dvh;
+  padding: var(--hb-android-inset-top, 0px) var(--hb-android-inset-right, 0px)
+    var(--hb-android-inset-bottom, 0px) var(--hb-android-inset-left, 0px);
+}
+
+#root > .m-app {
+  height: 100%;
+}
+
+body > .m-ref-dialog {
+  inset: var(--hb-android-inset-top, 0px) var(--hb-android-inset-right, 0px)
+    var(--hb-android-inset-bottom, 0px) var(--hb-android-inset-left, 0px);
+  max-height: calc(
+    100dvh - 64px - var(--hb-android-inset-top, 0px) - var(--hb-android-inset-bottom, 0px)
+  );
+}
+
+body > dialog.m-sheet-backdrop {
+  padding: calc(48px + var(--hb-android-inset-top, 0px)) var(--hb-android-inset-right, 0px) 0
+    var(--hb-android-inset-left, 0px);
+}
+
+body > dialog.m-sheet-backdrop.is-centered {
+  padding: calc(16px + var(--hb-android-inset-top, 0px))
+    calc(16px + var(--hb-android-inset-right, 0px)) calc(16px + var(--hb-android-inset-bottom, 0px))
+    calc(16px + var(--hb-android-inset-left, 0px));
+}
+
+body > dialog.m-sheet-backdrop > .m-sheet {
+  max-height: 100%;
+  padding-bottom: calc(14px + var(--hb-android-inset-bottom, 0px));
+}
+
+body > dialog.m-sheet-backdrop > .m-sheet:has(> .hb-reader-appearance-fields) {
+  max-height: min(65dvh, 100%);
+}
+
+body .m-toast {
+  bottom: calc(
+    var(--m-tabbar) + var(--m-tabbar-bottom) + 12px + var(--hb-android-inset-bottom, 0px)
+  );
+}

@@ -1,0 +1,10 @@
+.hb-ipad-workbench {
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.hb-ipad-workbench > main {
+  height: 100%;
+  min-height: 0;
+}

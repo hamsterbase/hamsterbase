@@ -1,0 +1,60 @@
+import type { FsLike } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
+import type { Event } from '@hamsterbase/foundation/event';
+
+export interface MobileFiles extends FsLike {
+  size(directory: string): Promise<number>;
+  removeTree(directory: string): Promise<void>;
+  cleanTemporaryFiles(): Promise<void>;
+}
+
+/** url 已完成 SigV4 编码，宿主按原样传输。body 只包含当前视图的字节。 */
+export interface MobileHttpRequest {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Record<string, string>;
+  readonly body?: Uint8Array;
+  readonly reload?: boolean;
+  readonly connectTimeout?: number;
+  readonly signal?: AbortSignal;
+}
+
+export interface MobileHttpResponse {
+  readonly status: number;
+  readonly headers: Record<string, string>;
+  readonly bytes: Uint8Array<ArrayBuffer>;
+}
+
+export interface MobileLegacyExportProgress {
+  readonly phase: 'preparing' | 'exporting';
+  readonly processedBytes: number;
+  readonly totalBytes: number;
+  readonly processedFiles: number;
+  readonly totalFiles: number;
+}
+
+export type MobileLegacyExportResult =
+  | { readonly status: 'completed'; readonly bytes: number; readonly files: number }
+  | { readonly status: 'cancelled' };
+
+export interface MobileLegacyData {
+  detect(): Promise<boolean>;
+  exportArchive(
+    onProgress: (progress: MobileLegacyExportProgress) => void,
+  ): Promise<MobileLegacyExportResult>;
+  cancelExport(): Promise<void>;
+  deleteData(): Promise<void>;
+}
+
+export interface MobileHost {
+  readonly platform: 'android' | 'ios' | 'harmony';
+  readonly isIPad: boolean;
+  readonly debug: boolean;
+  readonly files: MobileFiles;
+  readonly legacyData?: MobileLegacyData;
+  saveFile?(bytes: Uint8Array, fileName: string): Promise<boolean>;
+  request(input: MobileHttpRequest): Promise<MobileHttpResponse>;
+  openExternal(url: string): Promise<void>;
+  readonly onActiveChange: Event<boolean>;
+  readonly onBack: Event<void>;
+  minimize?(): Promise<void>;
+}

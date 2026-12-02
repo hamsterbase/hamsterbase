@@ -1,0 +1,32 @@
+export const desktopInitializationTestIds = {
+  createLibrarySubmit: 'desktop-create-library-submit',
+  experienceEnter: 'desktop-experience-enter',
+  languageToggle: 'desktop-language-toggle',
+  libraryAdd: 'desktop-library-add',
+  libraryConfigItem: 'desktop-library-config-item',
+  libraryConfigList: 'desktop-library-config-list',
+  onboarding: 'desktop-onboarding',
+  onboardingCredentials: 'desktop-onboarding-credentials',
+  onboardingRecovery: 'desktop-onboarding-recovery',
+  onboardingStorage: 'desktop-onboarding-storage',
+  recoveryAcknowledgement: 'desktop-recovery-acknowledgement',
+  recoveryWords: 'desktop-recovery-words',
+  restore: 'desktop-restore',
+  restoreLibraryLink: 'desktop-restore-library-link',
+  restorePhrase: 'desktop-restore-phrase',
+  restoreSubmit: 'desktop-restore-submit',
+  s3AccessKey: 'desktop-s3-access-key',
+  s3Bucket: 'desktop-s3-bucket',
+  s3Choice: 'desktop-s3-choice',
+  s3Continue: 'desktop-s3-continue',
+  s3Endpoint: 'desktop-s3-endpoint',
+  s3ForcePathStyle: 'desktop-s3-force-path-style',
+  s3Name: 'desktop-s3-name',
+  s3Prefix: 'desktop-s3-prefix',
+  s3Region: 'desktop-s3-region',
+  s3SecretKey: 'desktop-s3-secret-key',
+  themeToggle: 'desktop-theme-toggle',
+} as const;
+
+export type DesktopInitializationTestId =
+  (typeof desktopInitializationTestIds)[keyof typeof desktopInitializationTestIds];

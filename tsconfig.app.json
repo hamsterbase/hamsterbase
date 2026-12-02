@@ -1,0 +1,55 @@
+{
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "experimentalDecorators": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@hamsterbase-vendor/synapse-sync": [
+        "./packages/hamsterbase-vendor/synapse-sync/src/index.ts"
+      ],
+      "@hamsterbase-vendor/synapse": ["./packages/hamsterbase-vendor/synapse/src/index.ts"],
+      "@hamsterbase-vendor/synapse/*": ["./packages/hamsterbase-vendor/synapse/src/*"],
+      "@hamsterbase-vendor/snapshot-to-html": [
+        "./packages/hamsterbase-vendor/snapshot-to-html/src/index.ts"
+      ],
+      "@hamsterbase-vendor/snapshot-to-html/*": [
+        "./packages/hamsterbase-vendor/snapshot-to-html/src/*"
+      ],
+      "@hamsterbase-vendor/hast/*": ["./packages/hamsterbase-vendor/hast/src/*"],
+      "@hamsterbase-vendor/mhtml2html": ["./packages/hamsterbase-vendor/mhtml2html/src/index.ts"],
+      "@hamsterbase-vendor/node-bplist-parser": [
+        "./packages/hamsterbase-vendor/node-bplist-parser/src/index.ts"
+      ],
+      "@hamsterbase-vendor/quoted-printable": [
+        "./packages/hamsterbase-vendor/quoted-printable/src/index.ts"
+      ],
+      "@hamsterbase-vendor/reading-position": [
+        "./packages/hamsterbase-vendor/reading-position/src/index.ts"
+      ],
+      "@hamsterbase-vendor/translation-blocks": [
+        "./packages/hamsterbase-vendor/translation-blocks/src/index.ts"
+      ],
+      "@hamsterbase-vendor/local-cache": ["./packages/hamsterbase-vendor/local-cache/src/index.ts"]
+    }
+  },
+  "include": ["src", "packages/hamsterbase-vendor/synapse/src"],
+  "exclude": ["src/electron/main", "src/**/electron-main/**"]
+}

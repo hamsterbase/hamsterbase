@@ -1,0 +1,38 @@
+/* 扫码入口沿用设置分组的浅灰圆角行，图标与说明文案与初始化入口列表保持一致。 */
+.m-restore-scan-row {
+  min-height: 64px;
+  padding-block: 12px;
+}
+
+.m-restore-scan-row .m-nav-row-title,
+.m-restore-scan-row .m-nav-row-subtitle {
+  display: block;
+}
+
+:root[data-theme='dark'] .m-restore-scan-row .m-nav-row-icon {
+  background: var(--hb-selected);
+}
+
+.m-restore-scan-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hb-success) 10%, var(--hb-surface));
+  color: var(--hb-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.m-restore-scan-result[hidden] {
+  display: none;
+}
+
+.m-restore-scan-result > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--hb-success);
+}

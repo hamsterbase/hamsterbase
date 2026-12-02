@@ -1,0 +1,103 @@
+/* 移动端账户二级页私有样式 */
+.m-account-status-row {
+  align-items: center;
+  padding-block: 12px;
+}
+
+.m-account-status-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-account-status-desc {
+  margin-top: 2px;
+  color: var(--hb-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.m-account-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--hb-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-account-id-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding-block: 11px;
+}
+
+.m-account-id-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.m-account-id-value {
+  min-width: 0;
+  color: var(--hb-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.m-account-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--hb-soft);
+}
+
+.m-account-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.m-account-tab[aria-selected='true'] {
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  box-shadow: var(--m-control-shadow);
+}
+
+:root[data-theme='dark'] .m-account-tab[aria-selected='true'] {
+  background: var(--hb-control);
+}
+
+.m-account-hint {
+  margin: 12px 0;
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.m-account-submit {
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-account-tab {
+    transition: none;
+  }
+}

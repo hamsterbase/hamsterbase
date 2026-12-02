@@ -1,0 +1,6 @@
+/* 只编译组件工具类，不引入全局 reset。 */
+@layer theme, base, components, utilities;
+/* 只引用 Tailwind 默认主题来编译工具类，不输出主题变量；--spacing、--font-sans 等由使用方的 Tailwind 提供。 */
+@import 'tailwindcss/theme.css' layer(theme) theme(reference);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './styles.css';

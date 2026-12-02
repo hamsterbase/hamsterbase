@@ -1,0 +1,12 @@
+:root {
+  --hbm-space: 4px;
+  --hbm-radius-lg: 18px;
+  --hbm-radius-xl: 28px;
+  --hbm-touch-size: 44px;
+  --hbm-row-height: 52px;
+  --hbm-panel-max-width: 480px;
+  --hbm-duration-fast: 160ms;
+  --hbm-duration-enter: 220ms;
+  --hbm-duration-normal: 300ms;
+  --hbm-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

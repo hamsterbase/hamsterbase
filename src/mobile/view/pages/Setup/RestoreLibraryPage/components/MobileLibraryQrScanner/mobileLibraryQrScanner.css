@@ -1,0 +1,143 @@
+/* 取景区保持固定正方形，相机启动、扫描与失败之间不跳动。相机画面底色在深浅色主题下都固定为深色。 */
+.m-library-qr-preview,
+.m-library-qr-unavailable {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.m-library-qr-preview {
+  background: #141414;
+  isolation: isolate;
+}
+
+/* 细描边让深色画面在深色弹窗上也有清晰边界。 */
+.m-library-qr-preview::after {
+  position: absolute;
+  inset: 0;
+  border: 0.5px solid rgb(255 255 255 / 10%);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+.m-library-qr-preview video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 取景框外侧轻微压暗，引导用户把二维码放进中间区域。 */
+.m-library-qr-target {
+  position: absolute;
+  inset: calc(100% / 6);
+  border-radius: 18px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 34%);
+  pointer-events: none;
+}
+
+/* 四角取景框：只描边角落，不遮挡二维码边缘。 */
+.m-library-qr-target > span {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 0 solid rgb(255 255 255 / 96%);
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 45%));
+  transition: opacity 0.2s ease-out;
+}
+
+.m-library-qr-target > span:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 18px;
+}
+
+.m-library-qr-target > span:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 18px;
+}
+
+.m-library-qr-target > span:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 18px;
+}
+
+.m-library-qr-target > span:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 18px;
+}
+
+.m-library-qr-preview[data-state='starting'] .m-library-qr-target > span {
+  opacity: 0.35;
+}
+
+.m-library-qr-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(255 255 255 / 85%);
+}
+
+.m-library-qr-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px;
+  background: var(--hb-soft);
+  color: var(--hb-muted);
+  text-align: center;
+}
+
+.m-library-qr-unavailable-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--hb-surface);
+  color: var(--hb-muted);
+}
+
+.m-library-qr-unavailable p {
+  margin: 0;
+  color: var(--hb-ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 预留两行高度，提示文字在启动、扫描与识别失败之间切换时弹窗高度不变。 */
+.m-library-qr-status {
+  min-height: calc(2 * 1.45em);
+  margin: 12px 4px 0;
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.m-library-qr-status.is-warning {
+  color: var(--hb-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-library-qr-target > span {
+    transition: none;
+  }
+}

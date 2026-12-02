@@ -1,0 +1,114 @@
+import type { Event } from '@hamsterbase/foundation/event';
+import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
+import type {
+  CatalogEntry,
+  ReadingProgress,
+  WebpageAnnotation,
+  WebpageAnnotationChanges,
+  WebpageAnnotationInput,
+} from '@/core/documentModels';
+import type { WebpageId } from '@/core/domainTypes';
+import { createDecorator } from '@hamsterbase/foundation/instantiation';
+
+export type WebpageServicePhase = 'loading' | 'ready' | 'syncing' | 'error';
+
+export const FREE_WEBPAGE_LIMIT = 200;
+
+export type WebpageImportStatus = 'done' | 'ignored' | 'error';
+
+export interface WebpageImportInput {
+  /** 原始字节用于识别快照；首次导入时原样存为 Asset。 */
+  readonly file: File;
+  /** 新建网页的标题，通常取自快照元数据，缺失时用文件名。 */
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface WebpageImportCheck {
+  readonly contentId: string;
+  readonly duplicate: boolean;
+  readonly restore?: Pick<CatalogEntry, 'title' | 'url'>;
+}
+
+export interface WebpageImportItem {
+  readonly fileName: string;
+  readonly status: WebpageImportStatus;
+  readonly webpageId?: WebpageId;
+  readonly duplicateWebpageId?: WebpageId;
+  readonly reason?: 'duplicate-asset';
+  readonly error?: string;
+}
+
+export type WebpageResourcePhase = 'idle' | 'loading' | 'ready' | 'error';
+
+export interface WebpageResourceState<T> {
+  readonly phase: WebpageResourcePhase;
+  readonly value?: T;
+  readonly error?: string;
+}
+
+export interface WebpageInfo {
+  readonly metadata: CatalogEntry;
+  readonly annotations: readonly WebpageAnnotation[];
+  readonly readingProgress?: ReadingProgress;
+}
+
+export interface WebpageSnapshotExport {
+  readonly bytes: Uint8Array;
+  readonly fileName: string;
+  readonly mediaType: string;
+}
+
+export interface WebpageSnapshot {
+  readonly assetId: string;
+  readonly webpageId: WebpageId;
+  readonly safePreviewHtml: string;
+}
+
+export interface WebpageServiceState {
+  readonly phase: WebpageServicePhase;
+  readonly items: readonly CatalogEntry[];
+  readonly selectedId?: WebpageId;
+  /** 当前正打开的网页经远端同步删除后保留的摘要，切换网页或恢复后清除。 */
+  readonly deletedSelected?: CatalogEntry;
+  readonly info: WebpageResourceState<WebpageInfo>;
+  readonly webpage: WebpageResourceState<WebpageSnapshot>;
+  readonly error?: string;
+}
+
+export interface WebpageService {
+  whenLocalWritesFinish(): Promise<void>;
+  readonly _serviceBrand: undefined;
+  getState(): WebpageServiceState;
+  readonly onDidChange: Event<void>;
+  readonly onDidSync: Event<void>;
+  exportSnapshot(webpageId: WebpageId): Promise<WebpageSnapshotExport>;
+  deleteWebpage(webpageId: WebpageId): Promise<() => Promise<void>>;
+  restoreWebpage(webpageId: WebpageId): Promise<void>;
+  readonly onDidChangeSelection: Event<void>;
+  readonly selectedId: WebpageId | undefined;
+  select(webpageId: WebpageId | undefined): Promise<void>;
+  updateTitle(title: string, id?: WebpageId): Promise<void>;
+  updateUrl(url: string, id?: WebpageId): Promise<void>;
+  addTag(tag: string): Promise<void>;
+  removeTag(tag: string): Promise<void>;
+  updateReadState(isRead: boolean, id?: WebpageId): Promise<void>;
+  updateFavorite(isFavorite: boolean, id?: WebpageId): Promise<void>;
+  createAnnotation(webpageId: WebpageId, input: WebpageAnnotationInput): Promise<WebpageAnnotation>;
+  updateAnnotation(
+    webpageId: WebpageId,
+    annotationId: string,
+    changes: WebpageAnnotationChanges,
+  ): Promise<void>;
+  /** 软删除批注，返回针对原网页和批注的撤销操作。 */
+  deleteAnnotation(annotationId: string): Promise<() => Promise<void>>;
+  /** 静默保存跨端阅读书签；不改变网页更新时间，也不阻塞阅读体验。 */
+  updateReadingProgress(webpageId: WebpageId, progress: ReadingProgress): Promise<void>;
+  importFiles(inputs: readonly WebpageImportInput[]): Promise<readonly WebpageImportItem[]>;
+  checkImportFile(file: File): Promise<WebpageImportCheck>;
+  requestSync(reason: 'foreground' | 'network-online'): void;
+  refreshDocuments(scope: DocumentChangeScope): Promise<void>;
+  sync(): Promise<void>;
+}
+
+export const IWebpageService = createDecorator<WebpageService>('hamsterbase.webpageService');

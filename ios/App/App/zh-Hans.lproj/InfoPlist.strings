@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "使用相机扫描另一台设备显示的资料库连接二维码，以恢复资料库。";
+"NSLocalNetworkUsageDescription" = "连接你在局域网中配置的 S3 存储。";

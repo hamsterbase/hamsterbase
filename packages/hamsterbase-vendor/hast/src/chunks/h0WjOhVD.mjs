@@ -1,0 +1,32 @@
+import { HtmlNodeType, codeBlockElement } from './BIiLxZOI.mjs';
+import { unmatched, converted } from './DJKkm-t9.mjs';
+
+const rule = {
+  handlers: {
+    pre: ({ element }) => {
+      const nodes = element
+        .children()
+        .filter(
+          (node) => node.nodeType === HtmlNodeType.Element || node.text().trim()
+        );
+      if (nodes.length !== 1 || nodes[0].nodeType !== HtmlNodeType.Element)
+        return unmatched();
+      const code = nodes[0];
+      const classes = (code.attr('class') ?? '').split(/\s+/);
+      if (code.nodeName.toLowerCase() !== 'code' || !classes.includes('hljs'))
+        return unmatched();
+      if (
+        code
+          .queryAll('*')
+          .some((child) => child.nodeName.toLowerCase() !== 'span')
+      )
+        return unmatched();
+      const language =
+        classes.find((value) => value.startsWith('language-'))?.slice(9) ||
+        void 0;
+      return converted(codeBlockElement(code.text(), language));
+    },
+  },
+};
+
+export { rule };

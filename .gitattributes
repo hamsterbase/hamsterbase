@@ -1,3 +1,2 @@
-sdk/__test__/fixtures/** linguist-vendored
-beta/docs/** linguist-vendored
-src/docs/** linguist-vendored
+# 公开同步（git archive）时跳过 vendor 中的说明文档，第三方 LICENSE 照常导出。
+packages/hamsterbase-vendor/**/*.md export-ignore

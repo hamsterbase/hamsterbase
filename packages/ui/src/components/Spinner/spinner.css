@@ -1,0 +1,6 @@
+/* 加载图标匀速旋转。 */
+@keyframes hub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,18 @@
+/* 移动端公开主题。组件就近继承宿主设置的变量。 */
+:root {
+  --hbm-bg-panel: #fff;
+  --hbm-bg-muted: #f7f7f7;
+  --hbm-bg-pressed: #f2f2f2;
+  --hbm-bg-selected: #f0f0f0;
+  --hbm-bg-overlay: rgb(0 0 0 / 18%);
+  --hbm-fg: #202124;
+  --hbm-fg-muted: #60646c;
+  --hbm-fg-danger: #ad0707;
+  --hbm-border: #e5e5e5;
+  --hbm-focus-ring: #1264ce;
+  --hbm-font-size-sm: 14px;
+  --hbm-font-size-md: 15.5px;
+  --hbm-shadow-sm: 0 1px 4px rgb(0 0 0 / 10%), 0 3px 10px rgb(0 0 0 / 6%);
+  --hbm-shadow-float: 0 2px 8px rgb(0 0 0 / 3.5%), 0 6px 30px rgb(0 0 0 / 10%);
+  --hbm-shadow-modal: 0 12px 42px rgb(0 0 0 / 18%);
+}

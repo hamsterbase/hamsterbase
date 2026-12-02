@@ -1,0 +1,65 @@
+import { Emitter } from '@hamsterbase/foundation/event';
+import { localize } from '@/base/locales/nls';
+
+export interface StringStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export type BrowserTheme = 'light' | 'dark';
+
+export const THEME_STORAGE_KEY = 'theme';
+const themeChanged = new Emitter<void>();
+export const onDidChangeBrowserTheme = themeChanged.event;
+export function currentBrowserTheme(): BrowserTheme {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+function applyTheme(theme: BrowserTheme) {
+  if (document.documentElement.dataset.theme === theme) return;
+  document.documentElement.dataset.theme = theme;
+  themeChanged.fire();
+}
+
+export function browserLocalStorage(): StringStorage {
+  if (typeof localStorage === 'undefined') {
+    throw new Error(localize('error.localStorageUnavailable'));
+  }
+  return localStorage;
+}
+
+/** 主题用独立 key 同步读取，确保首帧渲染前即可生效。 */
+export function initializeBrowserPreferences(): {
+  readonly theme: BrowserTheme;
+} {
+  const theme = getBrowserTheme();
+  applyTheme(theme);
+  return { theme };
+}
+
+export function getBrowserTheme(): BrowserTheme {
+  const stored = readPreference(THEME_STORAGE_KEY);
+  if (stored === 'light' || stored === 'dark') return stored;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function setBrowserTheme(theme: BrowserTheme): void {
+  applyTheme(theme);
+  writePreference(THEME_STORAGE_KEY, theme);
+}
+
+function readPreference(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writePreference(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // 隐私模式下 localStorage 可能不可用；当前会话内仍然立即生效。
+  }
+}

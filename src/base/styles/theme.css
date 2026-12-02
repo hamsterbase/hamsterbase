@@ -1,0 +1,186 @@
+/* 移动端阅读页把纸张主题挂在页面容器上：先铺完整浅色值，再由暗色或暖纸覆盖，避免混入应用主题的颜色。 */
+:root,
+[data-reader-theme='sepia'],
+[data-reader-theme='night'] {
+  color-scheme: var(--hb-color-scheme);
+  /* 应用与阅读文档共用的字体：界面用系统字体，代码与元数据用等宽字体。 */
+  --hb-font-ui:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --hb-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --hb-color-scheme: light;
+  --hb-canvas: #ffffff;
+  --hb-frame: #ffffff;
+  --hb-surface: #ffffff;
+  --hb-surface-alt: #f9f9f9;
+  --hb-soft: #f7f7f7;
+  --hb-selected: #f2f2f2;
+  /* 侧栏悬停浅于选中，选中项悬停时保持底色。 */
+  --hb-sidebar-hover: lch(97.667 0 139.088);
+  --hb-sidebar-selected: lch(95.917 0 139.088);
+  --hb-sidebar-muted: lch(40.714 1 139.088);
+  --hb-sidebar-ink: lch(10.179 0 139.088);
+  --hb-sidebar-heading: lch(20.357 1 139.088);
+  --hb-selection-active: #ebebef;
+  --hb-control: #ffffff;
+  --hb-control-hover: #f7f7f7;
+  --hb-input: #ffffff;
+  --hb-input-line: #e5e5e5;
+  --hb-checkbox-border: lch(69.4 0 142.924);
+  --hb-separator: #f0f0f0;
+  --hb-annotation-tint: 45%;
+  --hb-accent: #6264d9;
+  --hb-accent-hover: #5557c7;
+  --hb-accent-contrast: #ffffff;
+  --hb-ink: #282a28;
+  --hb-body: #373936;
+  --hb-muted: #646763;
+  /* 紧凑空态的图标和文字共用柔和前景色。 */
+  --hb-empty-foreground: lch(41.429 1 142.924);
+  --hb-faint: #8a8c89;
+  --hb-line: #ededed;
+  --hb-divider: lch(94.6 0 142.924);
+  --hb-danger: #ad0707;
+  --hb-danger-contrast: #ffffff;
+  --hb-accent-soft: #eeedfc;
+  --hb-success: #587c0c;
+  --hb-overlay: #00000033;
+  --hb-panel-shadow: 0 3px 6px -2px #00000005, 0 1px 1px #0000000a;
+  --hb-control-shadow: 0 0 0 0.5px #0000000f, var(--hb-panel-shadow);
+  --hb-dialog-shadow: 0 16px 48px -12px #00000029, 0 4px 12px #0000000d;
+  --hb-menu-border: lch(94.6 0 142.924);
+  --hb-menu-ink: lch(20.714 1 142.924);
+  --hb-menu-highlight: lch(96.667 0 142.924);
+  --hb-menu-active-ink: lch(10.357 0 142.924);
+  /* 命令面板的分组标题、图标与键帽用次色，占位符和补充信息用淡色。 */
+  --hb-menu-muted: lch(41.429 1 142.924);
+  --hb-menu-faint: lch(68.357 1 142.924);
+  --hb-menu-shadow:
+    0 6px 18px rgb(0 0 0 / 2%), 0 3px 9px rgb(0 0 0 / 4%), 0 1px 1px rgb(0 0 0 / 4%);
+  --hb-compact-dialog-title: lch(10.357 0 142.924);
+  --hb-compact-dialog-text: lch(41.429 1 142.924);
+  --hb-compact-dialog-shadow:
+    0 9px 48px rgb(0 0 0 / 8%), 0 6px 24px rgb(0 0 0 / 10%), 0 1px 1px rgb(0 0 0 / 4%);
+  --hb-compact-dialog-overlay: rgb(0 0 0 / 23.75%);
+  --hb-compact-dialog-danger: lch(58 73 29);
+  --hb-tag-pill-border: lch(88.49 0 282);
+  --hb-tag-pill-ink: lch(19.588 1.25 282);
+  --hb-tag-muted: lch(39.176 1.25 282);
+  --hb-tag-hover: lch(94.854 0.157 282);
+  --hb-tag-hover-ink: lch(9.794 0 282);
+  --hb-tag-border: lch(91.9 0 282);
+  --hb-tag-ink: lch(20 1 282);
+  --hb-tag-placeholder: lch(40 1 282);
+  --hb-tag-create-name: lch(66 1 282);
+  --hb-tag-active: lch(95 0 282);
+  --hb-tag-active-ink: lch(10 0 282);
+  --hb-tag-checkbox-border: lch(54.1 0 282);
+  --hb-tag-accent: lch(53 52.26 286.91);
+  --hb-tag-accent-contrast: lch(100 5 286.91);
+  --hb-code-comment: #6a737d;
+  --hb-code-keyword: #a62638;
+  --hb-code-string: #176336;
+  --hb-code-value: #075fa6;
+  --hb-code-type: #6f42c1;
+  --hb-code-meta: #965500;
+  /* 网页快照和批注颜色选项在两种主题下使用同一套底色。 */
+  --hb-snapshot-canvas: #ffffff;
+  --hb-annotation-yellow: #f5e7b2;
+  --hb-annotation-green: #cde6de;
+  --hb-annotation-blue: #cddff1;
+  --hb-annotation-pink: #efcddb;
+  --hb-annotation-purple: #dfd4ec;
+  --hb-annotation-check-yellow: #947000;
+  --hb-annotation-check-green: #25715c;
+  --hb-annotation-check-blue: #306ea8;
+  --hb-annotation-check-pink: #a64271;
+  --hb-annotation-check-purple: #7851a5;
+  --hb-annotation-swatch-border: rgb(0 0 0 / 10%);
+}
+
+:root[data-theme='dark'],
+[data-reader-theme='night'] {
+  --hb-color-scheme: dark;
+  --hb-canvas: #17181b;
+  --hb-frame: #17181b;
+  --hb-surface: #1c1d21;
+  --hb-surface-alt: #17181b;
+  --hb-soft: #25262b;
+  --hb-selected: #2b2c32;
+  --hb-sidebar-hover: var(--hb-soft);
+  --hb-sidebar-selected: var(--hb-selected);
+  --hb-sidebar-muted: var(--hb-muted);
+  --hb-sidebar-ink: var(--hb-ink);
+  --hb-sidebar-heading: var(--hb-body);
+  --hb-selection-active: #343541;
+  --hb-control: #25262b;
+  --hb-control-hover: #303138;
+  --hb-input: #202126;
+  --hb-input-line: #393a42;
+  --hb-checkbox-border: var(--hb-faint);
+  --hb-separator: #2b2c32;
+  --hb-annotation-tint: 18%;
+  --hb-accent: #7779e5;
+  --hb-accent-hover: #898bee;
+  --hb-ink: #ececec;
+  --hb-body: #e3e3e3;
+  --hb-muted: #aaaaaa;
+  --hb-empty-foreground: var(--hb-muted);
+  --hb-faint: #8f8f8f;
+  --hb-line: #303138;
+  --hb-divider: #303138;
+  --hb-danger: #f48771;
+  --hb-accent-soft: #30304b;
+  --hb-success: #73c991;
+  --hb-overlay: #00000066;
+  --hb-panel-shadow: 0 3px 6px -2px #00000026, 0 1px 1px #00000033;
+  --hb-control-shadow: 0 0 0 0.5px #ffffff14, var(--hb-panel-shadow);
+  --hb-dialog-shadow: 0 16px 48px -12px #00000080, 0 4px 12px #00000040;
+  --hb-menu-border: var(--hb-line);
+  --hb-menu-ink: var(--hb-body);
+  --hb-menu-highlight: var(--hb-selected);
+  --hb-menu-active-ink: var(--hb-ink);
+  --hb-menu-muted: var(--hb-muted);
+  --hb-menu-faint: var(--hb-faint);
+  --hb-menu-shadow:
+    0 6px 18px rgb(0 0 0 / 24%), 0 3px 9px rgb(0 0 0 / 16%), 0 1px 1px rgb(0 0 0 / 20%);
+  --hb-compact-dialog-title: var(--hb-ink);
+  --hb-compact-dialog-text: var(--hb-muted);
+  --hb-compact-dialog-shadow: var(--hb-dialog-shadow);
+  --hb-compact-dialog-overlay: var(--hb-overlay);
+  --hb-compact-dialog-danger: lch(52 65 29);
+  --hb-tag-pill-border: var(--hb-line);
+  --hb-tag-pill-ink: var(--hb-body);
+  --hb-tag-muted: var(--hb-muted);
+  --hb-tag-hover: var(--hb-selected);
+  --hb-tag-hover-ink: var(--hb-ink);
+  --hb-tag-border: var(--hb-line);
+  --hb-tag-ink: var(--hb-body);
+  --hb-tag-placeholder: var(--hb-muted);
+  --hb-tag-create-name: var(--hb-muted);
+  --hb-tag-active: var(--hb-selected);
+  --hb-tag-active-ink: var(--hb-ink);
+  --hb-tag-checkbox-border: var(--hb-faint);
+  --hb-tag-accent: var(--hb-accent);
+  --hb-tag-accent-contrast: var(--hb-accent-contrast);
+  --hb-code-comment: var(--hb-muted);
+  --hb-code-keyword: var(--hb-danger);
+  --hb-code-string: var(--hb-success);
+  --hb-code-value: #8cbbef;
+  --hb-code-type: #c1a6ef;
+  --hb-code-meta: #e6ba80;
+}
+
+/* 纸张同时铺在阅读文档与移动端悬浮工具栏下方。 */
+[data-reader-theme='sepia'] {
+  --hb-color-scheme: light;
+  --hb-canvas: #f7f3e9;
+  --hb-body: #3b342b;
+  --hb-ink: #312b23;
+  --hb-muted: #73685a;
+  --hb-line: #e6dfd0;
+  --hb-soft: #efe9dc;
+  --hb-accent: #79532e;
+  --hb-surface: var(--hb-canvas);
+  --hb-control: var(--hb-canvas);
+  --hb-selected: var(--hb-soft);
+}

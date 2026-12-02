@@ -1,0 +1,21 @@
+.hb-list-display-popover {
+  --hub-border-panel: var(--hb-line);
+  --hub-shadow-md: var(--hb-menu-shadow);
+  width: 232px;
+  padding: 10px 12px;
+}
+
+.hb-list-display-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hb-list-display-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--hb-muted);
+  white-space: nowrap;
+}

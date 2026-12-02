@@ -1,0 +1,13 @@
+/* Toast 从底部进入，向下淡出。 */
+@keyframes hub-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes hub-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
