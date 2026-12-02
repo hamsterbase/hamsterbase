@@ -10,7 +10,7 @@ import java.io.IOException
 
 /** 所有路径都是 filesDir 下的相对路径。lstat 包括叶节点，打开文件时再次禁止跟随链接。 */
 internal class PrivateFiles(private val root: File) {
-    private val temporary = Regex("""^\..*tmp-[0-9a-fA-F-]{36}(-(in|out))?$""")
+    private val temporary = Regex("""^\..*tmp-[0-9a-fA-F-]{36}(-(in|out|capture\.mht))?$""")
 
     fun resolve(path: String): File {
         val parts = path.split('/')

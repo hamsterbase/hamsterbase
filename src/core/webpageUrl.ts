@@ -37,3 +37,21 @@ export function splitUrlForDisplay(
   if (!match) return undefined;
   return { prefix: match[1]!, host: match[2]!, suffix: match[3]! };
 }
+
+/** 系统分享可能在链接前后附上标题和标点，只接受一个 HTTP(S) 网页地址。 */
+export function extractWebpageLink(text: string): { url: string; title: string } | undefined {
+  const input = text.trim();
+  const match = /https?:\/\/[^\s<>"“”《》，。；！、]+/iu.exec(input);
+  if (!match) {
+    const url = normalizeHttpUrlInput(input);
+    return url ? { url, title: '' } : undefined;
+  }
+  let raw = match[0].replace(/[.,;!）】」』]+$/u, '');
+  if (raw.endsWith(')') && raw.split(')').length > raw.split('(').length) raw = raw.slice(0, -1);
+  const url = parseHttpUrl(raw);
+  if (!url) return undefined;
+  const title = (input.slice(0, match.index) + ' ' + input.slice(match.index + match[0].length))
+    .replace(/^[\s《【「“(（:：|｜—-]+|[\s》】」”)），。:：|｜—-]+$/gu, '')
+    .trim();
+  return { url, title };
+}

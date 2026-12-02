@@ -17,6 +17,7 @@ export const searchStyles = {
   ResultActive: 'text-(--hb-menu-active-ink) before:bg-(--hb-menu-highlight)',
   ResultIcon: 'size-4 shrink-0 text-(--hb-menu-muted)',
   ResultTitle: 'min-w-0 truncate',
+  Snippet: 'block truncate text-label text-(--hb-menu-muted)',
   ResultMeta: 'ml-1 min-w-0 max-w-[40%] shrink-0 truncate text-(--hb-menu-faint)',
   Empty: 'flex h-[46px] items-center px-3 text-ui-body font-[450] text-(--hb-menu-muted)',
   // 底部快捷键栏高 35px，顶部细线与面板边框同色。

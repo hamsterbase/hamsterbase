@@ -49,6 +49,7 @@ class HamsterBaseHost : Plugin() {
     private val host get() = activity as MainActivity
 
     override fun load() {
+        host.onClipboardFocus = { notifyListeners("clipboardFocus", JSObject()) }
         host.onSystemBarInsetsChange = { insets ->
             notifyListeners("systemBarInsetsChange", systemBarInsetsJson(insets))
         }
@@ -91,6 +92,12 @@ class HamsterBaseHost : Plugin() {
             try { call.resolve(action()) }
             catch (error: Exception) { call.reject(error.message ?: "Private file operation failed", "IO", error) }
         }
+    }
+
+    @PluginMethod fun searchIndex(call: PluginCall) = run(call) {
+        val libraryId = UUID.fromString(call.getString("libraryId")).toString()
+        val database = files.resolve("replicas/$libraryId/search-v1.sqlite")
+        JSObject().put("rows", LocalSearch.run(context, database, call.getString("op")!!, call.getString("input")!!))
     }
 
     @PluginMethod fun readFile(call: PluginCall) = run(call) {
@@ -255,6 +262,62 @@ class HamsterBaseHost : Plugin() {
 
     @PluginMethod fun request(call: PluginCall) = http.request(call)
     @PluginMethod fun abort(call: PluginCall) { http.abort(call.getString("id")!!); call.resolve() }
+
+    private val clipboard get() = context.getSystemService(android.content.ClipboardManager::class.java)
+
+    private fun clipboardStamp(): String? = if (android.os.Build.VERSION.SDK_INT >= 26)
+        clipboard.primaryClipDescription?.timestamp?.toString() ?: "empty" else null
+
+    // Android 7 的 ClipDescription 没有时间戳，使用文本散列，不持久化剪贴板内容。
+    private fun textFingerprint(text: String): String = Base64.encodeToString(
+        java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray()), Base64.NO_WRAP)
+
+    @PluginMethod fun readClipboard(call: PluginCall) {
+        host.runOnUiThread {
+            if (!host.hasWindowFocus()) { call.resolve(); return@runOnUiThread }
+            val stamp = clipboardStamp()
+            if (stamp != null && stamp == call.getString("previous")) { call.resolve(); return@runOnUiThread }
+            val clip = clipboard.primaryClip
+            val item = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+            val text = item?.text?.toString() ?: item?.uri?.toString() ?: ""
+            val token = stamp ?: textFingerprint(text)
+            if (token == call.getString("previous")) call.resolve()
+            else call.resolve(JSObject().put("token", token).put("text", text))
+        }
+    }
+
+    @PluginMethod fun copyText(call: PluginCall) {
+        host.runOnUiThread {
+            val text = call.getString("text") ?: ""
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HamsterBase", text))
+            call.resolve(JSObject().put("token", clipboardStamp() ?: textFingerprint(text)))
+        }
+    }
+
+    @PluginMethod fun fetchUrlMetadata(call: PluginCall) = run(call) {
+        JSObject().put("title", WebpageMetadata.fetch(call.getString("url") ?: ""))
+    }
+
+    @PluginMethod fun captureWebpage(call: PluginCall) {
+        val url = call.getString("url")
+        if (!WebpageCaptureActivity.allowed(url)) { call.reject("Invalid URL"); return }
+        val intent = Intent(activity, WebpageCaptureActivity::class.java)
+            .putExtra("url", url).putExtra("dark", call.getBoolean("dark") == true)
+            .putExtra("labels", call.getObject("labels")?.toString())
+        startActivityForResult(call, intent, "finishCapture")
+    }
+
+    @ActivityCallback private fun finishCapture(call: PluginCall?, result: ActivityResult) {
+        if (result.resultCode == Activity.RESULT_FIRST_USER) {
+            val key = if (result.data?.getBooleanExtra("updateWebView", false) == true) "updateWebView" else "captureError"
+            call?.reject(call.getObject("labels")?.optString(key) ?: "Cannot create archive")
+            return
+        }
+        val data = result.data
+        if (result.resultCode != Activity.RESULT_OK || data == null) { call?.resolve(); return }
+        call?.resolve(JSObject().put("path", data.getStringExtra("path")).put("url", data.getStringExtra("url"))
+            .put("title", data.getStringExtra("title") ?: ""))
+    }
 
     @PluginMethod fun openExternal(call: PluginCall) {
         try {

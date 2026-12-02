@@ -1,6 +1,6 @@
 import { localize } from '@/base/locales/nls';
-import type { MobileFiles } from '../common/mobileHost';
-import type { NativePlugin } from './nativePlugin';
+import type { MobileFiles } from './mobileHost';
+import type { MobileNativeBridge } from './mobileNativeBridge';
 
 const PART_BYTES = 192 * 1024;
 
@@ -12,8 +12,8 @@ function encode(bytes: Uint8Array) {
   return btoa(parts.join(''));
 }
 
-export class CapacitorFiles implements MobileFiles {
-  constructor(private readonly plugin: NativePlugin) {}
+export class MobileBridgeFiles implements MobileFiles {
+  constructor(private readonly plugin: MobileNativeBridge) {}
 
   async readFile(path: string) {
     let part = await this.plugin.readFile({ path });

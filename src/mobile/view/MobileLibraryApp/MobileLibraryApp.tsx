@@ -1,5 +1,15 @@
 import '@hamsterbase/ui/mobile/styles.css';
 import '@/mobile/view/shared/styles/mobile.css';
+import { useState } from 'react';
+import { X } from 'lucide-react';
+import { localize } from '@/base/locales/nls';
+import { useService } from '@/base/react/useService';
+import { useWatchEvent } from '@/base/react/useWatchEvent';
+import { ClipboardBanner } from '@/base/react/webpage-import/ClipboardBanner/ClipboardBanner';
+import { IWebImportHost, type ClipboardLink } from '@/platform/web-import/common/webImportHost';
+import { IWebpageService } from '@/services/webpage/common/webpageService';
+import { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
+import { MobileImportSheet } from '@/mobile/view/shared/components/MobileImportSheet/MobileImportSheet';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import {
   getActiveMobileTab,
@@ -26,14 +36,22 @@ import { TranslationPage } from '@/mobile/view/pages/Settings/TranslationPage/Tr
 /** 移动端资料库主应用外壳：待读、资料库、设置与搜索四个入口共用底部导航栏，二级页自动隐藏导航栏。 */
 export function MobileLibraryApp() {
   const location = useLocation();
+  const host = useService(IWebImportHost);
+  const pages = useService(IWebpageService);
+  useWatchEvent(host.onDidChange);
+  const [draft, setDraft] = useState<WebpageImportDraft>();
+  const open = (clip?: ClipboardLink) => {
+    setDraft(new WebpageImportDraft(host, pages, clip));
+    if (clip) host.dismiss();
+  };
   const activeTab = getActiveMobileTab(location.pathname);
 
   return (
     <div className={activeTab ? 'm-app has-tabbar' : 'm-app'} data-testid="mobile-library-app">
       <div className="m-tab-content">
         <Routes>
-          <Route path={MOBILE_INBOX_PATH} element={<InboxPage />} />
-          <Route path={MOBILE_LIBRARY_PATH} element={<LibraryPage />} />
+          <Route path={MOBILE_INBOX_PATH} element={<InboxPage onImport={() => open()} />} />
+          <Route path={MOBILE_LIBRARY_PATH} element={<LibraryPage onImport={() => open()} />} />
           <Route path={MOBILE_SEARCH_PATH} element={<SearchPage />} />
           <Route path={MOBILE_COLLECTION_ROUTE} element={<CollectionPage />} />
           <Route path={MOBILE_READER_ROUTE} element={<ReaderPage />} />
@@ -44,6 +62,40 @@ export function MobileLibraryApp() {
         </Routes>
       </div>
       {activeTab ? <MobileTabBar current={activeTab} /> : null}
+      {host.candidate && !draft && (
+        <ClipboardBanner
+          url={host.candidate.url}
+          onDismiss={() => host.dismiss()}
+          actions={
+            <>
+              <button
+                type="button"
+                className="m-button is-primary"
+                onClick={() => open(host.candidate)}
+              >
+                {localize('common.save')}
+              </button>
+              <button
+                type="button"
+                className="m-icon-button"
+                aria-label={localize('common.close')}
+                onClick={() => host.dismiss()}
+              >
+                <X aria-hidden size={18} strokeWidth={1.75} />
+              </button>
+            </>
+          }
+        />
+      )}
+      {draft && (
+        <MobileImportSheet
+          draft={draft}
+          close={() => {
+            draft.dispose();
+            setDraft(undefined);
+          }}
+        />
+      )}
       <MobileToastHost />
     </div>
   );

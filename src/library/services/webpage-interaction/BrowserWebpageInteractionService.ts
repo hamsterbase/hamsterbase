@@ -1,3 +1,4 @@
+import { IWebImportHost, type WebImportHost } from '@/platform/web-import/common/webImportHost';
 import {
   IClipboardService,
   type ClipboardService,
@@ -76,6 +77,9 @@ export class BrowserWebpageInteractionService
   private selectedId: string | undefined;
   private request = 0;
   private openRequest = 0;
+  private pendingAnnotationTarget:
+    | { readonly webpageId: WebpageId; readonly annotationId: string }
+    | undefined;
   private readonly readerModeEmitter = this._register(new Emitter<void>());
   readonly onDidChangeReaderMode = this.readerModeEmitter.event;
   private readerModeState: ReaderModeState = {
@@ -93,6 +97,7 @@ export class BrowserWebpageInteractionService
   constructor(
     @IFileDownloadService private readonly downloads: FileDownloadService,
     @ITranslationService private readonly translations: TranslationService,
+    @IWebImportHost private readonly importHost: WebImportHost,
     @IClipboardService private readonly clipboard: ClipboardService,
     @IWebpageService private readonly webpageService: WebpageService,
     @IViewsService private readonly viewsService: ViewsService,
@@ -118,8 +123,14 @@ export class BrowserWebpageInteractionService
       }),
     );
     this._register(
+      webpageService.onDidChange(() => {
+        this.flushPendingAnnotationTarget();
+      }),
+    );
+    this._register(
       navigationService.onDidChangeLocation(() => {
         if (!navigationService.location.pathname.startsWith(DESKTOP_WEBPAGES_PATH)) {
+          this.pendingAnnotationTarget = undefined;
           this.translation.reset();
           this.clear();
         }
@@ -151,9 +162,18 @@ export class BrowserWebpageInteractionService
     this.translation.show(restart);
   }
 
+  setPreferredReaderMode(mode: ReaderMode): void {
+    this.updateReaderMode(mode);
+  }
+
   toggleReaderMode(): void {
     if (!this.readerModeState.canToggle) return;
     this.updateReaderMode(this.readerModeState.displayMode === 'reader' ? 'snapshot' : 'reader');
+  }
+
+  setReaderMode(mode: ReaderMode): void {
+    if (mode === this.readerModeState.mode) return;
+    this.updateReaderMode(mode);
   }
 
   setReaderDocumentStatus(status: ReaderDocumentStatus): void {
@@ -196,6 +216,7 @@ export class BrowserWebpageInteractionService
   }
 
   async openWebpage(id: WebpageId): Promise<void> {
+    this.pendingAnnotationTarget = undefined;
     const { pathname } = this.navigationService.location;
     const onLibrary =
       pathname === DESKTOP_WEBPAGES_LIBRARY_PATH ||
@@ -213,6 +234,42 @@ export class BrowserWebpageInteractionService
     if (!isLatest()) return;
     const list = await this.viewsService.openView(WebpageListViewId);
     if (isLatest()) list?.focusWebpage(id);
+  }
+
+  async openWebpageAnnotation(id: WebpageId, annotationId: string): Promise<void> {
+    const target = desktopWebpagePath(id, 'all');
+    const request = (this.openRequest += 1);
+    this.pendingAnnotationTarget = { webpageId: id, annotationId };
+    await this.navigationService.navigate(target);
+    const isLatest = () => {
+      const location = this.navigationService.location;
+      return request === this.openRequest && location.pathname + location.search === target;
+    };
+    if (!isLatest()) {
+      if (
+        this.pendingAnnotationTarget?.webpageId === id &&
+        this.pendingAnnotationTarget.annotationId === annotationId
+      ) {
+        this.pendingAnnotationTarget = undefined;
+      }
+      return;
+    }
+    this.flushPendingAnnotationTarget();
+  }
+
+  private flushPendingAnnotationTarget(): void {
+    const target = this.pendingAnnotationTarget;
+    if (!target) return;
+    const state = this.webpageService.getState();
+    if (state.selectedId !== target.webpageId) return;
+    if (state.info.phase === 'error') {
+      this.pendingAnnotationTarget = undefined;
+      return;
+    }
+    if (state.info.phase !== 'ready' || state.info.value?.metadata.id !== target.webpageId) return;
+    this.pendingAnnotationTarget = undefined;
+    if (!state.info.value.annotations.some((item) => item.id === target.annotationId)) return;
+    this.activateFromList(target.annotationId);
   }
 
   private readonly exports = new Set<WebpageId>();
@@ -247,7 +304,12 @@ export class BrowserWebpageInteractionService
   }
   openOriginal(url: string): void {
     const target = parseHttpUrl(url);
-    if (target) window.open(target, '_blank', 'noopener,noreferrer');
+    if (!target) return;
+    if (this.importHost.native)
+      void this.importHost.native
+        .openExternal(target)
+        .catch((error) => this.showToast({ message: errorMessage(error), variant: 'error' }));
+    else window.open(target, '_blank', 'noopener,noreferrer');
   }
 
   async copyOriginalLink(url: string): Promise<void> {

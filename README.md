@@ -1,6 +1,6 @@
 # HamsterBase
 
-HamsterBase is a local-first library for saving and reading web pages. Libraries are end-to-end encrypted and can sync through any S3-compatible storage. This project contains the Web, macOS, Android and iOS apps and the folder library CLI.
+HamsterBase is a local-first library for saving and reading web pages. Libraries are end-to-end encrypted and can sync through any S3-compatible storage. This project contains the Web, macOS, Android, iOS and HarmonyOS apps and the folder library CLI.
 
 ## Requirements
 
@@ -8,6 +8,7 @@ HamsterBase is a local-first library for saving and reading web pages. Libraries
 - pnpm 10.14.0
 - macOS with Xcode for the desktop and iOS apps, plus CocoaPods for iOS
 - JDK and Android SDK for the Android app
+- JDK and HarmonyOS Command Line Tools for the HarmonyOS app
 
 ## Install
 
@@ -23,6 +24,8 @@ pnpm build
 ```
 
 `pnpm build` writes the web app to `dist/`, the Electron main process to `dist-electron/` and the CLI to `packages/cli/dist/`.
+
+The macOS, Android and iOS apps bundle libsimple and the Jieba dictionaries for local full-text search. You can rebuild the precompiled libraries for macOS, Windows, Linux, Android and iOS on a Mac. [Supported architectures and build commands](packages/local-search/README.md)
 
 ## macOS
 
@@ -57,6 +60,16 @@ pnpm ios:archive
 ```
 
 `pnpm ios:build` builds the app for the iOS Simulator. To run on a device or archive, copy `ios/App/DevelopmentTeam.xcconfig.example` to `ios/App/DevelopmentTeam.xcconfig` and set your Apple Developer Team ID.
+
+## HarmonyOS
+
+With `JAVA_HOME` set to your JDK and the HarmonyOS Command Line Tools `bin/` directory on your `PATH`, build the debug HAP from this directory:
+
+```bash
+pnpm harmony:build
+```
+
+The HAP bundles the mobile app in ArkWeb and uses a JSBridge for native file and network access. Install `harmony/entry/build/default/outputs/default/entry-default-unsigned.hap` on a running HarmonyOS emulator with `hdc install -r`. For DevEco Studio, run `pnpm harmony:prepare` first, then open `harmony/` and run the `entry` module.
 
 ## CLI
 

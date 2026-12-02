@@ -1,3 +1,4 @@
+import type { LocalSearchStorage } from '@/core/localSearchStorage';
 import type { CatalogEntry as SynapseEntry } from '@hamsterbase-vendor/synapse';
 import { localize } from '@/base/locales/nls';
 import type {
@@ -6,8 +7,9 @@ import type {
   WebpageAnnotation,
   WebpageAnnotationChanges,
   WebpageCatalogSummary,
-  WebpageFileType,
+  WebpageSnapshotFormat,
   WebpageInput,
+  WebpageUrlInput,
 } from '@/core/documentModels';
 import { webpageId, type WebpageId } from '@/core/domainTypes';
 import type {
@@ -15,6 +17,7 @@ import type {
   TranslationSettingsUpdate,
 } from '@/base/webpage-translation/translationConfig';
 import type { SmartView, SmartViewInput } from '@/core/smartViewModels';
+import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import type { BuiltinWebpageSorts, WebpageListScope, WebpageSort } from '@/core/webpageSort';
 
 export type WebpageEdit =
@@ -44,7 +47,7 @@ export interface SavedWebpage {
 
 export interface StoredSnapshot {
   readonly bytes: Uint8Array;
-  readonly format: WebpageFileType;
+  readonly format: WebpageSnapshotFormat;
   readonly fileName: string;
   readonly mediaType: string;
 }
@@ -66,12 +69,24 @@ export interface StoredWebpageInfo extends SavedWebpage {
 }
 
 export type ReadWebpageResult =
-  | (StoredWebpageInfo & { status: 'ready'; snapshot: StoredSnapshot })
+  | (StoredWebpageInfo & { status: 'ready'; snapshot?: StoredSnapshot })
   | { status: 'not-downloaded' };
 
 export interface LibraryDocumentEntry extends SynapseEntry {
   /** 当前文件夹只有远端清单时为真，仅描述本机状态。 */
   readonly remoteOnly?: boolean;
+}
+
+export function catalogBookmark(
+  entry?: Pick<LibraryDocumentEntry, 'id' | 'summary'>,
+): StoredWebpageInfo | undefined {
+  if (entry?.summary.fileType === 'url')
+    return {
+      id: webpageId(entry.id),
+      summary: entry.summary as WebpageCatalogSummary,
+      annotations: [],
+    };
+  return undefined;
 }
 
 export function catalogEntry(
@@ -81,6 +96,7 @@ export function catalogEntry(
   return {
     id: webpageId(entry.id),
     remoteOnly: entry.remoteOnly,
+    snapshotAssetId: summary.snapshotAssetId,
     title: summary.title,
     url: summary.url,
     isRead: summary.isRead === 1,
@@ -96,9 +112,18 @@ export function catalogEntry(
 
 /** 稳定的数据操作。Web 直接调用，Electron 经 IPC 传输相同的参数和结果。 */
 export interface LibraryDocuments {
+  /** 文件夹客户端的派生索引。读取快照时只访问当前文件夹。 */
+  searchIndex?: LocalSearchStorage;
+  localSnapshot?(id: WebpageId, asset: string): Promise<StoredSnapshot | undefined>;
   entries(): Promise<readonly LibraryDocumentEntry[]>;
   entry(id: WebpageId): Promise<LibraryDocumentEntry | undefined>;
   readWebpage(id: WebpageId): Promise<ReadWebpageResult>;
+  importUrl(input: WebpageUrlInput): Promise<SavedWebpage>;
+  replaceSnapshot(
+    id: WebpageId,
+    snapshot: StoredSnapshot,
+    restore?: boolean,
+  ): Promise<SavedWebpage>;
   importWebpage(
     input: WebpageInput,
     bytes: Uint8Array,
@@ -107,6 +132,7 @@ export interface LibraryDocuments {
   ): Promise<SavedWebpage>;
   edit(id: WebpageId, change: WebpageEdit): Promise<SavedWebpage>;
   readWebpageInfo(id: WebpageId): Promise<StoredWebpageInfo>;
+  readAllAnnotations(): Promise<readonly WebpageAnnotationCollection[]>;
   snapshot(id: WebpageId, allowDeleted: boolean): Promise<StoredSnapshot>;
   fixSummary(id?: WebpageId): Promise<readonly string[]>;
   sync(scope?: DocumentSyncScope): Promise<void>;

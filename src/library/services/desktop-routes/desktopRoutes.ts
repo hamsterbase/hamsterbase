@@ -12,6 +12,7 @@ export const DESKTOP_SETTINGS_LIBRARY_PATH = '/desktop/settings/library';
 export const DESKTOP_WEBPAGES_PATH = '/desktop/webpages';
 export const DESKTOP_WEBPAGES_LIBRARY_PATH = '/desktop/webpages/library';
 export const DESKTOP_WEBPAGE_ROUTE = '/desktop/webpages/library/:webpageId?';
+export const DESKTOP_ANNOTATIONS_PATH = '/desktop/annotations';
 
 export type DesktopWebpageFilter = BuiltinWebpageFilter;
 export type DesktopWebpageScope = WebpageListScope;

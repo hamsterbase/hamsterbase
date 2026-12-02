@@ -1,3 +1,4 @@
+import { DesktopBookmarkReader } from '@/library/view/modules/WebpageReader/components/DesktopBookmarkReader/DesktopBookmarkReader';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { FilterEmptyState } from '@/library/view/shared/components/FilterEmptyState/FilterEmptyState';
 import { OPEN_SMART_VIEW_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
@@ -146,6 +147,16 @@ export function ReaderSurface({
       <Divider edge="bottom" />
     </div>
   ) : null;
+
+  if (webpage?.fileType === 'url') {
+    return (
+      <section className={cx(libraryStyles.Panel, readerStyles.Root)}>
+        {header}
+        {selectedDeleted && <DeletedWebpageBanner webpageId={webpage.id} />}
+        <DesktopBookmarkReader key={webpage.id} webpage={webpage} />
+      </section>
+    );
+  }
 
   if (!webpage || !documentUrl) {
     return (

@@ -1,6 +1,8 @@
-import type { CatalogEntry } from '@/core/documentModels';
-import { WebpageSearchIndex } from '@/core/webpageSearch';
-import { IWebpageService, type WebpageService } from '@/services/webpage/common/webpageService';
+import {
+  IWebpageService,
+  type WebpageService,
+  type WebpageSearchResults,
+} from '@/services/webpage/common/webpageService';
 import {
   IWebpageInteractionService,
   type WebpageInteractionService,
@@ -14,8 +16,6 @@ import {
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
 
 export const DESKTOP_SEARCH_DIALOG_ID = 'desktop-search-dialog';
-
-const RESULT_LIMIT = 50;
 
 /** 网页搜索面板：输入关键词即时匹配本地目录，方向键切换结果，回车打开。 */
 export class DesktopSearchController extends DesktopOverlayController {
@@ -42,10 +42,8 @@ export class DesktopSearchController extends DesktopOverlayController {
   }
 
   private queryValue = '';
-  private resultsValue: readonly CatalogEntry[] = [];
+  state: WebpageSearchResults = { items: [], pending: false, partial: false, supportsBody: false };
   private activeIdValue: string | undefined;
-  private indexedItems: readonly CatalogEntry[] | undefined;
-  private index = new WebpageSearchIndex([]);
   private list: HTMLElement | undefined;
   /** 打开前的焦点位置，取消搜索时回到这里。 */
   private readonly returnFocus =
@@ -59,6 +57,7 @@ export class DesktopSearchController extends DesktopOverlayController {
   ) {
     super(options, desktopOverlayService);
     this._register(webpageService.onDidChange(() => this.refresh()));
+    this._register(webpageService.onDidChangeSearch(() => this.refresh()));
     this.refresh();
   }
 
@@ -67,8 +66,8 @@ export class DesktopSearchController extends DesktopOverlayController {
   }
 
   /** 关键词的匹配结果；未输入关键词时为空。 */
-  get results(): readonly CatalogEntry[] {
-    return this.resultsValue;
+  get results() {
+    return this.state.items;
   }
 
   get searching(): boolean {
@@ -83,7 +82,7 @@ export class DesktopSearchController extends DesktopOverlayController {
     if (query === this.queryValue) return;
     this.queryValue = query;
     this.activeIdValue = undefined;
-    this.refresh(true);
+    this.refresh();
     if (this.list) this.list.scrollTop = 0;
   }
 
@@ -110,7 +109,7 @@ export class DesktopSearchController extends DesktopOverlayController {
 
   /** 打开网页后焦点交给网页列表，不回到入口按钮。 */
   open(id: string): void {
-    const webpage = this.resultsValue.find((item) => item.id === id);
+    const webpage = this.state.items.find((item) => item.id === id);
     if (!webpage) return;
     this.dispose();
     void this.interaction.openWebpage(webpage.id);
@@ -134,7 +133,7 @@ export class DesktopSearchController extends DesktopOverlayController {
   };
 
   private move(delta: number): void {
-    const results = this.resultsValue;
+    const results = this.state.items;
     if (results.length === 0) return;
     const current = results.findIndex((webpage) => webpage.id === this.activeIdValue);
     const next = Math.min(Math.max(current + delta, 0), results.length - 1);
@@ -148,16 +147,10 @@ export class DesktopSearchController extends DesktopOverlayController {
   }
 
   /** 目录变化时重建索引；当前项仍在结果中则保留，否则回到第一条。 */
-  private refresh(queryChanged = false): void {
-    const items = this.webpageService.getState().items;
-    if (!queryChanged && items === this.indexedItems) return;
-    if (items !== this.indexedItems) {
-      this.indexedItems = items;
-      this.index = new WebpageSearchIndex(items);
-    }
-    this.resultsValue = this.index.search(this.queryValue, RESULT_LIMIT);
-    if (!this.resultsValue.some((webpage) => webpage.id === this.activeIdValue)) {
-      this.activeIdValue = this.resultsValue[0]?.id;
+  private refresh(): void {
+    this.state = this.webpageService.search(this.queryValue);
+    if (!this.state.items.some((webpage) => webpage.id === this.activeIdValue)) {
+      this.activeIdValue = this.state.items[0]?.id;
     }
     this.emit();
   }

@@ -1,0 +1,22 @@
+{
+  "schema": [
+    "CREATE TABLE IF NOT EXISTS pages(id TEXT NOT NULL UNIQUE,asset TEXT NOT NULL,meta TEXT NOT NULL)",
+    "CREATE VIRTUAL TABLE IF NOT EXISTS documents USING fts5(title,url,tags,body,tokenize='simple 0')"
+  ],
+  "list": ["SELECT json_group_array(json_array(id,asset,meta)) FROM pages"],
+  "put": [
+    "INSERT INTO pages(id,asset,meta) VALUES (json_extract(?1, '$.id'),json_extract(?1, '$.asset'),json_extract(?1, '$.meta')) ON CONFLICT(id) DO UPDATE SET asset=excluded.asset, meta=excluded.meta",
+    "INSERT OR REPLACE INTO documents(rowid,title,url,tags,body) VALUES ((SELECT rowid FROM pages WHERE id=json_extract(?1, '$.id')),json_extract(json_extract(?1, '$.meta'), '$[0]'),json_extract(json_extract(?1, '$.meta'), '$[1]'),json_extract(json_extract(?1, '$.meta'), '$[2]'),json_extract(?1, '$.body'))"
+  ],
+  "meta": [
+    "UPDATE pages SET meta=json_extract(?1, '$.meta') WHERE id=json_extract(?1, '$.id') AND asset=json_extract(?1, '$.asset')",
+    "UPDATE documents SET title=json_extract(json_extract(?1, '$.meta'), '$[0]'),url=json_extract(json_extract(?1, '$.meta'), '$[1]'),tags=json_extract(json_extract(?1, '$.meta'), '$[2]') WHERE rowid=(SELECT rowid FROM pages WHERE id=json_extract(?1, '$.id') AND asset=json_extract(?1, '$.asset'))"
+  ],
+  "remove": [
+    "DELETE FROM documents WHERE rowid IN (SELECT rowid FROM pages WHERE id IN (SELECT value FROM json_each(?1)))",
+    "DELETE FROM pages WHERE id IN (SELECT value FROM json_each(?1))"
+  ],
+  "find": [
+    "SELECT json_group_array(json_array(id,asset,meta,excerpt)) FROM (SELECT p.id,p.asset,p.meta,simple_snippet(documents,3,'','','…',28) AS excerpt FROM documents JOIN pages AS p ON p.rowid=documents.rowid WHERE documents MATCH jieba_query(json_extract(?1, '$.query'),0) ORDER BY bm25(documents,12,1,4,1),p.id LIMIT 50)"
+  ]
+}

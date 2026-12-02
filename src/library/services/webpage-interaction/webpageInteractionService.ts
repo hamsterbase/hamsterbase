@@ -80,6 +80,8 @@ export interface WebpageInteractionService {
    * 路由生效后把焦点交给网页列表，方向键可以继续切换。
    */
   openWebpage(id: WebpageId): Promise<void>;
+  /** 打开网页并定位到指定批注（展开详情批注栏并在正文中滚动高亮）。 */
+  openWebpageAnnotation(id: WebpageId, annotationId: string): Promise<void>;
   requestDeleteWebpage(id: WebpageId): Promise<void>;
   restoreWebpage(id: WebpageId): Promise<void>;
   isRestoring(id: WebpageId): boolean;
@@ -97,7 +99,10 @@ export interface WebpageInteractionService {
   readonly readerMode: ReaderModeState;
   readonly onDidChangeReaderMode: Event<void>;
   /** 在快照与阅读模式之间切换；不可切换时忽略。正文视图负责先关闭批注浮层再更换正文。 */
+  setPreferredReaderMode(mode: ReaderMode): void;
   toggleReaderMode(): void;
+  /** 显式设置目标阅读模式（如浏览器扩展首次打开网页时直接进入阅读模式）。 */
+  setReaderMode(mode: ReaderMode): void;
   /** 正文视图上报当前网页阅读模式文档的进度。 */
   setReaderDocumentStatus(status: ReaderDocumentStatus): void;
 }

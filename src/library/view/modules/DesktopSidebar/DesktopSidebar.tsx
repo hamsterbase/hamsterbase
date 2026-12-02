@@ -5,15 +5,27 @@ import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import { useMenu } from '@/library/view/shared/hooks/useMenu';
 import { Link, useLinkClickHandler, useLocation } from 'react-router';
 import {
+  DESKTOP_ANNOTATIONS_PATH,
   DESKTOP_WEBPAGES_PATH,
   DESKTOP_SETTINGS_THEME_PATH,
   desktopWebpageListPath,
   getDesktopWebpageScope,
 } from '@/library/services/desktop-routes/desktopRoutes';
+import { IAnnotationSummaryService } from '@/library/services/annotation-summary/annotationSummaryService';
 import { localize } from '@/base/locales/nls';
-import { ChevronDown, LibraryBig, Files, Inbox, Search, Star, Upload } from 'lucide-react';
+import {
+  ChevronDown,
+  LibraryBig,
+  Files,
+  Highlighter,
+  Inbox,
+  Search,
+  Star,
+  Upload,
+} from 'lucide-react';
 import { IKeybindingService } from '@hamsterbase/foundation/keybinding';
 import { useService } from '@/base/react/useService';
+import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { TOGGLE_SEARCH_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import { useDesktopUploadDialog } from '@/library/view/overlays/DesktopUploadDialog/useDesktopUploadDialog';
 import { useDesktopSearchDialog } from '@/library/view/overlays/DesktopSearchDialog/useDesktopSearchDialog';
@@ -29,6 +41,8 @@ import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 export function DesktopSidebar({ syncButton }: { syncButton: ReactNode }) {
   const { webpageState } = useWebpageState();
   const { libraryState } = useLibraryState();
+  const annotationSummary = useService(IAnnotationSummaryService);
+  useWatchEvent(annotationSummary.onDidChange);
   const libraryName = libraryState.current?.name || localize('library.title');
   const openUploadDialog = useDesktopUploadDialog();
   const openSearchDialog = useDesktopSearchDialog();
@@ -44,6 +58,10 @@ export function DesktopSidebar({ syncButton }: { syncButton: ReactNode }) {
   const scope = getDesktopWebpageScope(location.search);
   const filter = scope.kind === 'builtin' ? scope.filter : undefined;
   const inWebpages = location.pathname.startsWith(DESKTOP_WEBPAGES_PATH);
+  const inAnnotations = location.pathname.startsWith(DESKTOP_ANNOTATIONS_PATH);
+  const annotationCount = annotationSummary.state.loaded
+    ? annotationSummary.state.totalCount
+    : undefined;
   const filters = [
     { id: 'all', label: 'library.allPages', icon: Files, count: webpageState.items.length },
     {
@@ -126,6 +144,21 @@ export function DesktopSidebar({ syncButton }: { syncButton: ReactNode }) {
             )}
           </Link>
         ))}
+        <Link
+          to={DESKTOP_ANNOTATIONS_PATH}
+          aria-current={inAnnotations ? 'page' : undefined}
+          data-testid={desktopTestIds.sidebarAnnotations}
+          className={cx(
+            sidebarStyles.NavItem,
+            inAnnotations ? sidebarStyles.NavItemActive : sidebarStyles.NavItemRest,
+          )}
+        >
+          <Highlighter aria-hidden size={16} strokeWidth={1.5} />
+          <span className={sidebarStyles.NavLabel}>{localize('library.annotations')}</span>
+          {annotationCount !== undefined && (
+            <span className={sidebarStyles.NavCount}>{annotationCount}</span>
+          )}
+        </Link>
         <SmartViewNavigation />
       </nav>
     </div>

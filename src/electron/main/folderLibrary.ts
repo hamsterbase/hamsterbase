@@ -5,6 +5,7 @@ import { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
 import { folderReplicaStorage } from '@/services/synapse/common/folderReplicaStorage';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 import { inspectFolder } from './folderConfig';
+import { runLocalSearch } from './localSearch';
 import { folderFiles, missing } from './folderFiles';
 
 export async function openDesktopFolderLibrary(
@@ -33,5 +34,7 @@ export async function openDesktopFolderLibrary(
       timer.unref();
       return () => clearInterval(timer);
     },
+    undefined,
+    (request) => runLocalSearch(directory, request),
   );
 }

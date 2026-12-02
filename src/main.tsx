@@ -4,6 +4,7 @@ import { initializeBrowserPreferences } from '@/base/browser/browserPreferences'
 import { localize } from '@/base/locales/nls';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import { capacitorMobilePlatform } from '@/platform/mobile-host/capacitor/capacitorMobilePlatform';
+import { getHarmonyBridge } from '@/platform/mobile-host/harmony/harmonyBridge';
 import { createRoot } from 'react-dom/client';
 import { StartupError } from './StartupError/StartupError';
 
@@ -13,6 +14,7 @@ try {
   if (!element) throw new Error(localize('error.mountNodeMissing'));
   const bridge = (window as Window & { hamsterbaseDesktop?: ElectronBridge }).hamsterbaseDesktop;
   const mobilePlatform = capacitorMobilePlatform();
+  const harmony = getHarmonyBridge();
   if (bridge) {
     const { startElectronApp } = await import('@/apps/electron-renderer/startElectronApp');
     await startElectronApp(element, bridge);
@@ -22,6 +24,12 @@ try {
       import('@/apps/mobile-webview/startMobileWebviewApp'),
     ]);
     await startMobileWebviewApp(element, await createCapacitorMobileHost(mobilePlatform));
+  } else if (harmony) {
+    const [{ createHarmonyMobileHost }, { startMobileWebviewApp }] = await Promise.all([
+      import('@/platform/mobile-host/harmony/HarmonyMobileHost'),
+      import('@/apps/mobile-webview/startMobileWebviewApp'),
+    ]);
+    await startMobileWebviewApp(element, await createHarmonyMobileHost(harmony));
   } else {
     const { startWebApp } = await import('@/apps/web/startWebApp');
     await startWebApp(element);

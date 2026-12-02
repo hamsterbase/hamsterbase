@@ -12,6 +12,7 @@ import { SNAPSHOT_GZIP_MEDIA_TYPES, type S3ConnectionConfig } from '@/core/stora
 import type { FolderLibraryInfo, FolderSyncState } from '@/core/folderLibrary';
 import { webpageId, type WebpageId } from '@/core/domainTypes';
 import { SynapseLibraryDocuments } from '@/services/synapse/common/SynapseLibraryDocuments';
+import { catalogBookmark } from './libraryDocuments';
 import type {
   DocumentChangeScope,
   LibraryDocumentEntry,
@@ -27,6 +28,8 @@ import {
   remoteFor,
   syncTarget,
 } from './folderLibraryConfig';
+
+import type { LocalSearchStorage } from '@/core/localSearchStorage';
 
 type Source = Awaited<ReturnType<typeof inspectFolderLibrary>>;
 
@@ -54,6 +57,7 @@ export class FolderLibrary {
     changed: (scope?: DocumentChangeScope) => void,
     scheduleRetry: (callback: () => void) => () => void,
     transport?: S3Transport,
+    searchIndex?: LocalSearchStorage,
   ) {
     const client = await openLibrary({
       providers: {
@@ -65,7 +69,7 @@ export class FolderLibrary {
     });
     const disk = await client.openNamespace('webpages');
     await disk.sync();
-    const instance = new FolderLibrary(source, disk, storage, changed, transport);
+    const instance = new FolderLibrary(source, disk, storage, changed, transport, searchIndex);
     instance.backgroundDownload = await storage.preferenceStore.read();
     try {
       const data = await source.fs.readFile(source.folder + '/s3.json');
@@ -92,6 +96,7 @@ export class FolderLibrary {
     private readonly storage: FolderReplicaStorage,
     private readonly changed: (scope?: DocumentChangeScope) => void,
     private readonly transport?: S3Transport,
+    searchIndex?: LocalSearchStorage,
   ) {
     const data = new SynapseLibraryDocuments(disk, true);
     const remoteEntry = (id: string) => {
@@ -105,6 +110,16 @@ export class FolderLibrary {
         return this.trackDocument(operation(...args));
       };
     this.documents = {
+      searchIndex: searchIndex && use(searchIndex),
+      localSnapshot: use(async (id, asset) => {
+        // disk 的对象存储是本地文件夹。缺 Item 或分块时由下一次下载完成通知重试。
+        try {
+          return await data.localSnapshot(id, asset);
+        } catch (error) {
+          if (error instanceof MissingAssetChunkError) return undefined;
+          throw error;
+        }
+      }),
       entries: use(async () => {
         const items = new Map<string, LibraryDocumentEntry>();
         for (const entry of this.catalog.values())
@@ -113,6 +128,17 @@ export class FolderLibrary {
         return [...items.values()];
       }),
       entry: use(async (id) => (await data.entry(id)) ?? remoteEntry(id)),
+      importUrl: use(async (input) => {
+        const saved = await data.importUrl(input);
+        this.schedule({ kind: 'item', id: saved.id });
+        return saved;
+      }),
+      replaceSnapshot: use(async (id, snapshot, restore) => {
+        await this.available(id);
+        const saved = await data.replaceSnapshot(id, snapshot, restore);
+        this.schedule({ kind: 'item', id });
+        return saved;
+      }),
       importWebpage: use(async (...args) => {
         const result = await data.importWebpage(...args);
         this.schedule({ kind: 'item', id: result.id });
@@ -125,6 +151,8 @@ export class FolderLibrary {
         return result;
       }),
       readWebpage: use(async (id) => {
+        const bookmark = catalogBookmark(remoteEntry(id));
+        if (bookmark && !(await data.entry(id))) return { status: 'ready', ...bookmark };
         try {
           await this.available(id);
           return await this.withAssets(id, () => data.readWebpage(id));
@@ -138,6 +166,7 @@ export class FolderLibrary {
         await this.available(id);
         return data.readWebpageInfo(id);
       }),
+      readAllAnnotations: use(() => data.readAllAnnotations()),
       snapshot: use(async (id, allowDeleted) => {
         await this.available(id);
         return this.withAssets(id, () => data.snapshot(id, allowDeleted));
@@ -413,6 +442,7 @@ export class FolderLibrary {
       if (!doc) throw error;
       try {
         await (await this.verifiedReplica()).downloadAssets(doc);
+        if (!this.closed) this.changed({ kind: 'item', id });
       } catch (downloadError) {
         if (isStorageUnavailable(downloadError)) throw error;
         throw downloadError;

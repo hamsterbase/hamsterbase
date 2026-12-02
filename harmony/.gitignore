@@ -1,0 +1,9 @@
+/.idea/
+/.hvigor/
+/local.properties
+oh_modules/
+build/
+.preview/
+/entry/src/main/resources/rawfile/web/
+/.sign/
+/signing/

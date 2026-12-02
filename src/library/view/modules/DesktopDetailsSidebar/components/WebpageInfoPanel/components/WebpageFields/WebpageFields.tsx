@@ -135,17 +135,19 @@ export function WebpageFields({ webpage }: { readonly webpage: CatalogEntry }) {
                   ·
                 </span>
                 <span>{formatBytes(webpage.size, locale)}</span>
-                <IconButton
-                  variant="inline"
-                  size="xs"
-                  loading={busy}
-                  className={webpageInfoStyles.InlineAction}
-                  aria-label={localize('snapshot.export')}
-                  title={localize(busy ? 'snapshot.exporting' : 'snapshot.export')}
-                  onClick={() => void interaction.exportSnapshot(webpage.id)}
-                >
-                  <Download aria-hidden strokeWidth={1.5} />
-                </IconButton>
+                {webpage.fileType !== 'url' && (
+                  <IconButton
+                    variant="inline"
+                    size="xs"
+                    loading={busy}
+                    className={webpageInfoStyles.InlineAction}
+                    aria-label={localize('snapshot.export')}
+                    title={localize(busy ? 'snapshot.exporting' : 'snapshot.export')}
+                    onClick={() => void interaction.exportSnapshot(webpage.id)}
+                  >
+                    <Download aria-hidden strokeWidth={1.5} />
+                  </IconButton>
+                )}
               </div>
               <time dateTime={new Date(webpage.importedAt).toISOString()}>
                 {localize('snapshot.addedAtDate', { date: formattedImportedAt })}

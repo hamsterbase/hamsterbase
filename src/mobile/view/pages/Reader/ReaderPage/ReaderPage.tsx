@@ -1,3 +1,5 @@
+import { BookmarkBadge } from '@/base/react/webpage-import/BookmarkBadge/BookmarkBadge';
+import { MobileBookmarkReader } from './MobileBookmarkReader/MobileBookmarkReader';
 import { Check, CheckCheck, CircleAlert, Ellipsis, Star } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useLocation } from 'react-router';
@@ -109,7 +111,9 @@ export function ReaderPage() {
         replaceBack={!locationState?.backTo}
         className={chromeHidden ? 'is-reader-bar is-hidden' : 'is-reader-bar'}
         center={
-          state.readerStatus === 'ready' ? (
+          webpage?.fileType === 'url' ? (
+            <BookmarkBadge className="m-glass" />
+          ) : state.readerStatus === 'ready' ? (
             <MobileSegmented
               label={localize('library.displayMode')}
               testId="mobile-reader-mode-toggle"
@@ -162,7 +166,9 @@ export function ReaderPage() {
       <div
         className={state.displayMode === 'reader' ? 'm-reader-stage is-reader' : 'm-reader-stage'}
       >
-        {state.documentUrl ? (
+        {webpage?.fileType === 'url' ? (
+          <MobileBookmarkReader key={webpage.id} webpage={webpage} />
+        ) : state.documentUrl ? (
           <iframe
             key={state.documentUrl}
             src={state.documentUrl}
@@ -245,11 +251,13 @@ export function ReaderPage() {
       <MobileWebpageActionSheet
         webpage={activeSheet === 'actions' ? webpage : undefined}
         extraActions={
-          <MobileReaderToolsActions
-            onOpenAppearance={() => openSheet('appearance')}
-            onOpenTranslation={() => openSheet('translation')}
-            onClose={closeSheet}
-          />
+          webpage?.fileType === 'url' ? undefined : (
+            <MobileReaderToolsActions
+              onOpenAppearance={() => openSheet('appearance')}
+              onOpenTranslation={() => openSheet('translation')}
+              onClose={closeSheet}
+            />
+          )
         }
         onClose={closeSheet}
       />

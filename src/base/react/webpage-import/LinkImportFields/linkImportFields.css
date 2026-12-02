@@ -1,0 +1,205 @@
+/* 桌面与 iPad 弹窗：沿用组件库输入框的细描边、8px 圆角与控件底色。 */
+.hb-link-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  color: var(--hb-ink);
+  font-family: var(--hb-font-ui);
+}
+.hb-link-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.hb-link-field label {
+  color: var(--hub-fg-muted, var(--hb-muted));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.hb-link-title-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+}
+.hb-link-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hb-faint);
+  font-size: 12px;
+  line-height: 16px;
+}
+.hb-link-status svg {
+  animation: hb-link-spin 0.9s linear infinite;
+}
+@keyframes hb-link-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hb-link-input,
+.hb-link-fields textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--hb-input-line);
+  border-radius: 8px;
+  background: var(--hb-input);
+  color: var(--hb-ink);
+  transition:
+    border-color 0.14s,
+    background-color 0.14s;
+}
+.hb-link-input:focus-within,
+.hb-link-fields textarea:focus {
+  border-color: var(--hb-accent);
+  outline: none;
+}
+.hb-link-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 4px 0 10px;
+}
+.hb-link-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: 13px/1.4 var(--hb-font-ui);
+}
+.hb-link-fields ::placeholder {
+  color: var(--hb-faint);
+}
+.hb-link-paste {
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hb-muted);
+  font: 500 12px/24px var(--hb-font-ui);
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.hb-link-paste:hover:not(:disabled) {
+  background: var(--hb-soft);
+  color: var(--hb-ink);
+}
+.hb-link-paste:disabled {
+  opacity: 0.45;
+}
+.hb-link-fields textarea {
+  display: block;
+  padding: 7px 10px;
+  resize: none;
+  font: 13px/20px var(--hb-font-ui);
+}
+.hb-link-fields textarea.awaiting-title:not(:focus) {
+  background-image: linear-gradient(var(--hb-soft), var(--hb-soft));
+  background-position: 10px 12px;
+  background-repeat: no-repeat;
+  background-size: 56% 10px;
+}
+.hb-link-source {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin-top: -4px;
+  color: var(--hb-faint);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hb-link-source svg {
+  flex: none;
+  margin-top: 2.5px;
+}
+.hb-link-source span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hb-link-note {
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hb-link-note.is-error {
+  color: var(--hb-danger);
+}
+
+/* 移动端抽屉：字段直接平铺，输入框为单层柔和填充，聚焦时才出现描边。 */
+.m-sheet .hb-link-fields {
+  gap: 16px;
+}
+.m-sheet .hb-link-field label {
+  font-size: 13px;
+  line-height: 18px;
+}
+.m-sheet .hb-link-title-label {
+  min-height: 18px;
+}
+.m-sheet .hb-link-input,
+.m-sheet .hb-link-fields textarea {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--hb-soft);
+}
+.m-sheet .hb-link-input:focus-within,
+.m-sheet .hb-link-fields textarea:focus {
+  border-color: var(--hb-checkbox-border);
+  background: var(--hb-canvas);
+}
+.m-sheet .hb-link-input {
+  height: 44px;
+  padding: 0 6px 0 12px;
+}
+.m-sheet .hb-link-input input {
+  font-size: 15px;
+}
+.m-sheet .hb-link-paste {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  color: var(--hb-accent);
+  font-size: 14px;
+  line-height: 32px;
+}
+.m-sheet .hb-link-paste:active:not(:disabled) {
+  background: var(--hb-selected);
+}
+.m-sheet .hb-link-fields textarea {
+  padding: 11px 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.m-sheet .hb-link-fields textarea.awaiting-title:not(:focus) {
+  background-image: linear-gradient(var(--hb-selected), var(--hb-selected));
+  background-position: 12px 17px;
+}
+.m-sheet .hb-link-source {
+  margin-top: -6px;
+  padding-inline: 2px;
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-link-status svg {
+    animation: none;
+  }
+  .hb-link-input,
+  .hb-link-fields textarea,
+  .hb-link-paste {
+    transition: none;
+  }
+}

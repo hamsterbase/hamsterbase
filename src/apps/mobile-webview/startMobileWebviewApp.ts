@@ -41,7 +41,7 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
   let error: string | undefined;
   if (registry.current) {
     try {
-      const { services, storage } = await registerMobileWebviewLibraryServices(
+      const { services, storage, startImports } = await registerMobileWebviewLibraryServices(
         host,
         registry,
         registry.current,
@@ -52,6 +52,7 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
       } else {
         await mountMobileLibraryApp(element, services);
       }
+      startImports();
       return;
     } catch (cause) {
       error = errorMessage(cause);

@@ -1,0 +1,43 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -3,2 +3,3 @@
+ 
++#include <filesystem>
+ #include <iostream>
+@@ -145,3 +146,3 @@
+     for (size_t i = 0; i < files.size(); i++) {
+-      ifstream ifs(files[i].c_str());
++      ifstream ifs(std::filesystem::u8path(files[i]));
+       XCHECK(ifs.is_open()) << "open " << files[i] << " failed"; 
+@@ -202,3 +203,3 @@
+   void LoadDict(const string& filePath) {
+-    ifstream ifs(filePath.c_str());
++    ifstream ifs(std::filesystem::u8path(filePath));
+     XCHECK(ifs.is_open()) << "open " << filePath << " failed.";
+--- a/include/cppjieba/HMMModel.hpp
++++ b/include/cppjieba/HMMModel.hpp
+@@ -3,2 +3,3 @@
+ 
++#include <filesystem>
+ #include "limonp/StringUtil.hpp"
+@@ -34,3 +35,3 @@
+   void LoadModel(const string& filePath) {
+-    ifstream ifile(filePath.c_str());
++    ifstream ifile(std::filesystem::u8path(filePath));
+     XCHECK(ifile.is_open()) << "open " << filePath << " failed";
+--- a/include/cppjieba/KeywordExtractor.hpp
++++ b/include/cppjieba/KeywordExtractor.hpp
+@@ -3,2 +3,3 @@
+ 
++#include <filesystem>
+ #include <cmath>
+@@ -95,3 +96,3 @@
+   void LoadIdfDict(const string& idfPath) {
+-    ifstream ifs(idfPath.c_str());
++    ifstream ifs(std::filesystem::u8path(idfPath));
+     XCHECK(ifs.is_open()) << "open " << idfPath << " failed";
+@@ -124,3 +125,3 @@
+   void LoadStopWordDict(const string& filePath) {
+-    ifstream ifs(filePath.c_str());
++    ifstream ifs(std::filesystem::u8path(filePath));
+     XCHECK(ifs.is_open()) << "open " << filePath << " failed";

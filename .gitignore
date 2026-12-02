@@ -3,6 +3,7 @@ dist/
 /dist-android/
 /dist-mobile/
 /dist-electron/
+/dist-extension/
 /release/
 /electronPackEnv.json
 .DS_Store

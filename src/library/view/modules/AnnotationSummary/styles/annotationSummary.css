@@ -1,0 +1,102 @@
+/* 跨网页批注汇总页专属样式：高亮底色、悬停浮条与显示选项浮层。 */
+.hb-ann-summary-item {
+  --hb-summary-tint: var(--hb-annotation-tint);
+  --hb-summary-base: var(--hb-surface);
+}
+
+.hb-ann-summary-item:hover,
+.hb-ann-summary-item:focus-within,
+.hb-ann-summary-item[data-expanded='true'],
+.hb-ann-summary-item[data-tools-open='true'] {
+  --hb-summary-base: var(--hb-soft);
+}
+
+.hb-ann-summary-item[data-color='yellow'] {
+  --hb-summary-color: var(--hb-annotation-yellow);
+}
+
+.hb-ann-summary-item[data-color='green'] {
+  --hb-summary-color: var(--hb-annotation-green);
+}
+
+.hb-ann-summary-item[data-color='blue'] {
+  --hb-summary-color: var(--hb-annotation-blue);
+}
+
+.hb-ann-summary-item[data-color='pink'] {
+  --hb-summary-color: var(--hb-annotation-pink);
+}
+
+.hb-ann-summary-item[data-color='purple'] {
+  --hb-summary-color: var(--hb-annotation-purple);
+}
+
+/* 暗色主题下浅色底色混入 18% 会发灰，改用同色系深色按 34% 混入以保持五色可辨。 */
+:root[data-theme='dark'] .hb-ann-summary-item {
+  --hb-summary-tint: 34%;
+}
+
+:root[data-theme='dark'] .hb-ann-summary-item[data-color='yellow'] {
+  --hb-summary-color: var(--hb-annotation-check-yellow);
+}
+
+:root[data-theme='dark'] .hb-ann-summary-item[data-color='green'] {
+  --hb-summary-color: var(--hb-annotation-check-green);
+}
+
+:root[data-theme='dark'] .hb-ann-summary-item[data-color='blue'] {
+  --hb-summary-color: var(--hb-annotation-check-blue);
+}
+
+:root[data-theme='dark'] .hb-ann-summary-item[data-color='pink'] {
+  --hb-summary-color: var(--hb-annotation-check-pink);
+}
+
+:root[data-theme='dark'] .hb-ann-summary-item[data-color='purple'] {
+  --hb-summary-color: var(--hb-annotation-check-purple);
+}
+
+.hb-ann-summary-hl {
+  border-radius: 3px;
+  padding: 2px 1px;
+  background: color-mix(
+    in srgb,
+    var(--hb-summary-color) var(--hb-summary-tint),
+    var(--hb-summary-base)
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.hb-ann-summary-tools {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hb-ann-summary-item:hover .hb-ann-summary-tools,
+.hb-ann-summary-item:focus-within .hb-ann-summary-tools,
+.hb-ann-summary-item[data-tools-open='true'] .hb-ann-summary-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hb-ann-display-popover {
+  --hub-border-panel: var(--hb-menu-border);
+  --hub-shadow-md: var(--hb-menu-shadow);
+  width: 260px;
+  padding: 10px 12px;
+}
+
+.hb-ann-color-popover {
+  --hub-border-panel: var(--hb-menu-border);
+  --hub-shadow-md: var(--hb-menu-shadow);
+  width: auto;
+  padding: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-ann-summary-tools {
+    transition: none;
+  }
+}

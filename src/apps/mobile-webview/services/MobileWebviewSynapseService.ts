@@ -58,6 +58,7 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
         return () => clearInterval(timer);
       },
       mobileS3Transport(this.host),
+      this.host.searchIndex?.bind(this.host, this.entry.libraryId),
     );
     this.session = { libraryScope: this.library.scope, webpages: this.library.documents };
     return this.session;

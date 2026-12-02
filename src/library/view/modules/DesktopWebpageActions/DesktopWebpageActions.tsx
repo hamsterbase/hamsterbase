@@ -1,3 +1,4 @@
+import { BookmarkBadge } from '@/base/react/webpage-import/BookmarkBadge/BookmarkBadge';
 import type { ReactNode } from 'react';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { IWebpageBrowsingService } from '@/library/services/webpage-browsing/webpageBrowsingService';
@@ -13,7 +14,9 @@ export function DesktopWebpageActions({ trailing }: { readonly trailing?: ReactN
   const { selected, selectedDeleted } = browsing.state;
   return (
     <>
-      <div className={contentStyles.CenterControl}>{selected ? <ReaderModeToggle /> : null}</div>
+      <div className={contentStyles.CenterControl}>
+        {selected?.fileType === 'url' ? <BookmarkBadge /> : selected ? <ReaderModeToggle /> : null}
+      </div>
       <div className={contentStyles.Actions}>
         {selected ? (
           <>

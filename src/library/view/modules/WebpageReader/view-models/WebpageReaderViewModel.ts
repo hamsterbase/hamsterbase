@@ -280,6 +280,9 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
   private flushReveal(): void {
     const id = this.pendingReveal;
     if (!id) return;
+    const state = this.webpageService.getState();
+    // 网页仍在加载时保留待定位请求，等当前网页元数据与正文就绪后再判断。
+    if (state.info.phase !== 'ready' || state.info.value?.metadata.id !== state.selectedId) return;
     // 数据中已不存在时放弃；存在但正文尚未就绪时保留到 iframe 加载完成。
     if (!this.annotations.some((item) => item.id === id)) {
       this.pendingReveal = undefined;

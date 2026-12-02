@@ -4,7 +4,6 @@ import { DESKTOP_SETTINGS_THEME_PATH } from '@/library/services/desktop-routes/d
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { IMenuService, type MenuService } from '@/library/workbench/actions/menuService';
 
-/** 资料库菜单：打开设置。 */
 export class LibraryMenuContribution {
   constructor(@IMenuService menuService: MenuService) {
     menuService.registerAction({

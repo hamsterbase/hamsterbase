@@ -28,7 +28,10 @@ export async function writePrivateFile(file: string, contents: string) {
 }
 
 /** 根目录由系统选择面板授权，拒绝库内指向其他位置的符号链接。 */
-export function folderFiles(root: string): FsLike & { size(directory: string): Promise<number> } {
+export function folderFiles(root: string): FsLike & {
+  check(file: string): Promise<void>;
+  size(directory: string): Promise<number>;
+} {
   async function check(file: string) {
     const parts = relative(root, resolve(file));
     if (parts === '..' || parts.startsWith('..' + sep))
@@ -47,6 +50,7 @@ export function folderFiles(root: string): FsLike & { size(directory: string): P
     }
   }
   return {
+    check,
     async size(directory) {
       await check(directory);
       return directorySize(directory);

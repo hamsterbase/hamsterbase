@@ -6,6 +6,7 @@ import type { WebpageId } from '@/core/domainTypes';
 import { inspectFolder } from '@/electron/main/folderConfig';
 import { SynapseLibraryDocuments } from '@/services/synapse/common/SynapseLibraryDocuments';
 import {
+  catalogBookmark,
   WebpageNotDownloadedError,
   type LibraryDocumentEntry,
 } from '@/services/synapse/common/libraryDocuments';
@@ -40,6 +41,35 @@ export class LocalFolderDocuments extends SynapseLibraryDocuments {
     if ((await this.cachedCatalog()).some((entry) => entry.id === id))
       throw new WebpageNotDownloadedError();
     throw new Error(localize('error.webpageContentMissing', { webpageId: id }));
+  }
+
+  override async readWebpageInfo(id: WebpageId) {
+    try {
+      return await super.readWebpageInfo(id);
+    } catch (error) {
+      if (error instanceof WebpageNotDownloadedError) {
+        const bookmark = catalogBookmark(
+          (await this.cachedCatalog()).find((entry) => entry.id === id),
+        );
+        if (bookmark) return bookmark;
+      }
+      throw error;
+    }
+  }
+
+  override async snapshot(id: WebpageId, allowDeleted: boolean) {
+    try {
+      return await super.snapshot(id, allowDeleted);
+    } catch (error) {
+      if (error instanceof WebpageNotDownloadedError) {
+        const bookmark = catalogBookmark(
+          (await this.cachedCatalog()).find((entry) => entry.id === id),
+        );
+        if (bookmark && (allowDeleted || !bookmark.summary.isDeleted))
+          throw new Error(localize('import.noSnapshot'), { cause: error });
+      }
+      throw error;
+    }
   }
 
   async hasSyncTarget() {

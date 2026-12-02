@@ -169,7 +169,7 @@ class RuleParser {
     }
     if (op === '===' || op === '!==') {
       if (left.kind === 'enum' && right.kind === 'string') {
-        if (!['html', 'mhtml', 'webarchive'].includes(String(right.literal)))
+        if (!['html', 'mhtml', 'webarchive', 'url'].includes(String(right.literal)))
           fail('INVALID_ENUM_VALUE', token, 'rule.enum');
       } else if (left.kind === 'list' || right.kind !== left.kind)
         fail('TYPE_MISMATCH', token, 'rule.type');

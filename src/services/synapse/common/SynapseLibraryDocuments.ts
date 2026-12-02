@@ -1,10 +1,13 @@
+import pMap from 'p-map';
 import { localize } from '@/base/locales/nls';
+import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import {
   WEBPAGE_SUMMARY_SCHEMA_VERSION,
   WebpageDocument,
   type WebpageInput,
+  type WebpageUrlInput,
 } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
+import { webpageId, type WebpageId } from '@/core/domainTypes';
 import { SmartViewDocument } from '@/core/smartViewModels';
 import { readTranslationConfig, writeTranslationConfig } from '@/core/translationConfigModels';
 import type { TranslationSettingsUpdate } from '@/base/webpage-translation/translationConfig';
@@ -17,11 +20,14 @@ import {
 } from '@hamsterbase-vendor/synapse';
 import type {
   LibraryDocuments,
+  StoredWebpageInfo,
+  StoredSnapshot,
   WebpageEdit,
   ViewEdit,
   DocumentSyncScope,
   ReadWebpageResult,
 } from './libraryDocuments';
+import { catalogBookmark } from './libraryDocuments';
 import { isStorageUnavailable } from './storageUnavailable';
 
 export class SynapseLibraryDocuments implements LibraryDocuments {
@@ -46,6 +52,23 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     const doc = await this.namespace.getItem(id);
     if (!doc) throw new Error(localize('error.webpageContentMissing', { webpageId: id }));
     return new WebpageDocument(doc);
+  }
+
+  importUrl(input: WebpageUrlInput) {
+    return this.save(WebpageDocument.createUrl(input));
+  }
+
+  async replaceSnapshot(
+    id: WebpageId,
+    { bytes, format, fileName, mediaType }: StoredSnapshot,
+    restore = false,
+  ) {
+    const doc = await this.document(id);
+    if (doc.getFileType() !== 'url') throw new Error(localize('import.alreadySnapshot'));
+    const asset = await this.namespace.uploadAsset(bytes, { fileName, mediaType });
+    doc.replaceSnapshot(asset, format, bytes.byteLength);
+    if (restore) doc.setDeleted(false);
+    return this.save(doc);
   }
 
   async importWebpage(input: WebpageInput, bytes: Uint8Array, fileName: string, mediaType: string) {
@@ -115,8 +138,31 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     return this.save(doc);
   }
 
-  async readWebpageInfo(id: WebpageId) {
+  async readWebpageInfo(id: WebpageId): Promise<StoredWebpageInfo> {
     return this.info(await this.document(id));
+  }
+
+  async readAllAnnotations(): Promise<readonly WebpageAnnotationCollection[]> {
+    const entries = (await this.entries()).filter((entry) => entry.summary.isDeleted !== 1);
+    const collections = await pMap(
+      entries,
+      async (entry): Promise<WebpageAnnotationCollection | undefined> => {
+        try {
+          const item = await this.namespace.getItem(entry.id);
+          if (!item) return undefined;
+          const doc = new WebpageDocument(item);
+          if (doc.isDeleted()) return undefined;
+          const annotations = doc.getAnnotations();
+          if (annotations.length === 0) return undefined;
+          return { webpageId: webpageId(entry.id), annotations };
+        } catch (error) {
+          if (!this.publishToFolder && isStorageUnavailable(error)) return undefined;
+          throw error;
+        }
+      },
+      { concurrency: 8 },
+    );
+    return collections.filter((item): item is WebpageAnnotationCollection => item !== undefined);
   }
 
   private info(doc: WebpageDocument) {
@@ -126,6 +172,13 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
       annotations: doc.getAnnotations(),
       readingProgress: doc.getReadingProgress(),
     };
+  }
+
+  async localSnapshot(id: WebpageId, asset: string) {
+    const item = await this.namespace.getItem(id);
+    if (!item) return undefined;
+    const doc = new WebpageDocument(item);
+    if (!doc.isDeleted() && doc.getSnapshotAsset()?.id === asset) return this.readSnapshot(doc);
   }
 
   async snapshot(id: WebpageId, allowDeleted: boolean) {
@@ -139,11 +192,18 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     try {
       const item = await this.namespace.getItem(id);
       if (!item) {
-        if (await this.namespace.entry(id)) return { status: 'not-downloaded' };
+        const entry = await this.namespace.entry(id);
+        const bookmark = catalogBookmark(entry);
+        if (bookmark) return { status: 'ready', ...bookmark };
+        if (entry) return { status: 'not-downloaded' };
         throw new Error(localize('error.webpageContentMissing', { webpageId: id }));
       }
       const doc = new WebpageDocument(item);
-      return { status: 'ready', ...this.info(doc), snapshot: await this.readSnapshot(doc) };
+      return {
+        status: 'ready',
+        ...this.info(doc),
+        snapshot: doc.getFileType() === 'url' ? undefined : await this.readSnapshot(doc),
+      };
     } catch (error) {
       if (
         !this.publishToFolder &&
@@ -158,6 +218,8 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     const id = doc.getId();
     const asset = doc.getSnapshotAsset();
     const format = doc.getFileType();
+    if (format === 'url') throw new Error(localize('import.noSnapshot'));
+    if (!asset) throw new Error(localize('error.webpageContentMissing', { webpageId: id }));
     return {
       bytes: await this.namespace.readAsset(asset),
       format,

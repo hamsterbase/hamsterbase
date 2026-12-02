@@ -1,7 +1,9 @@
 import type { Event } from '@hamsterbase/foundation/event';
+import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 import type {
   CatalogEntry,
+  WebpageUrlInput,
   ReadingProgress,
   WebpageAnnotation,
   WebpageAnnotationChanges,
@@ -65,18 +67,45 @@ export interface WebpageSnapshot {
   readonly safePreviewHtml: string;
 }
 
+export interface WebpageDraftInput {
+  readonly file: File;
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface WebpageDraftState {
+  readonly id: WebpageId;
+  readonly entry: CatalogEntry;
+  readonly saving: boolean;
+  readonly error?: string;
+}
+
 export interface WebpageServiceState {
   readonly phase: WebpageServicePhase;
   readonly items: readonly CatalogEntry[];
   readonly selectedId?: WebpageId;
   /** 当前正打开的网页经远端同步删除后保留的摘要，切换网页或恢复后清除。 */
   readonly deletedSelected?: CatalogEntry;
+  /** 尚未写入资料库的临时剪藏草稿（如浏览器扩展首次进入阅读模式）。 */
+  readonly draft?: WebpageDraftState;
   readonly info: WebpageResourceState<WebpageInfo>;
   readonly webpage: WebpageResourceState<WebpageSnapshot>;
   readonly error?: string;
 }
 
+export interface WebpageSearchHit extends CatalogEntry {
+  readonly snippet?: string;
+}
+export interface WebpageSearchResults {
+  readonly items: readonly WebpageSearchHit[];
+  readonly pending: boolean;
+  readonly partial: boolean;
+  readonly supportsBody: boolean;
+}
+
 export interface WebpageService {
+  search(query: string): WebpageSearchResults;
+  readonly onDidChangeSearch: Event<void>;
   whenLocalWritesFinish(): Promise<void>;
   readonly _serviceBrand: undefined;
   getState(): WebpageServiceState;
@@ -101,11 +130,22 @@ export interface WebpageService {
     changes: WebpageAnnotationChanges,
   ): Promise<void>;
   /** 软删除批注，返回针对原网页和批注的撤销操作。 */
-  deleteAnnotation(annotationId: string): Promise<() => Promise<void>>;
+  deleteAnnotation(annotationId: string, webpageId?: WebpageId): Promise<() => Promise<void>>;
+  /** 读取资料库内当前可读网页的全部批注集合。 */
+  readAllAnnotations(): Promise<readonly WebpageAnnotationCollection[]>;
   /** 静默保存跨端阅读书签；不改变网页更新时间，也不阻塞阅读体验。 */
   updateReadingProgress(webpageId: WebpageId, progress: ReadingProgress): Promise<void>;
-  importFiles(inputs: readonly WebpageImportInput[]): Promise<readonly WebpageImportItem[]>;
+  importUrl(input: WebpageUrlInput): Promise<{ id: WebpageId; duplicate: boolean }>;
+  upgradeBookmarkSnapshot(id: WebpageId, file: File): Promise<void>;
+  importCapture(input: WebpageUrlInput, file: File): Promise<WebpageId>;
+  importFiles(
+    inputs: readonly WebpageImportInput[],
+    enforceCapacity?: boolean,
+  ): Promise<readonly WebpageImportItem[]>;
   checkImportFile(file: File): Promise<WebpageImportCheck>;
+  openDraft(input: WebpageDraftInput): Promise<WebpageId>;
+  saveDraft(): Promise<WebpageId>;
+  discardDraft(): void;
   requestSync(reason: 'foreground' | 'network-online'): void;
   refreshDocuments(scope: DocumentChangeScope): Promise<void>;
   sync(): Promise<void>;

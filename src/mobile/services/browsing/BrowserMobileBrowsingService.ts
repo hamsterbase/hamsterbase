@@ -4,7 +4,6 @@ import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import type { CatalogEntry } from '@/core/documentModels';
 import type { WebpageId } from '@/core/domainTypes';
-import { WebpageSearchIndex } from '@/core/webpageSearch';
 import { DEFAULT_WEBPAGE_SORT, sortCatalogEntries, type WebpageSort } from '@/core/webpageSort';
 import { parseHttpUrl } from '@/core/webpageUrl';
 import {
@@ -24,12 +23,8 @@ import type {
   MobileSortScope,
 } from './mobileBrowsingService';
 
-const SEARCH_RESULT_LIMIT = 50;
-
 export class BrowserMobileBrowsingService extends Disposable implements MobileBrowsingService {
   declare readonly _serviceBrand: undefined;
-  private indexedItems: readonly CatalogEntry[] | undefined;
-  private searchIndex = new WebpageSearchIndex([]);
 
   constructor(
     @IMobileHostService private readonly host: MobileHostService,
@@ -79,13 +74,7 @@ export class BrowserMobileBrowsingService extends Disposable implements MobileBr
   }
 
   search(query: string): readonly CatalogEntry[] {
-    const { items } = this.webpageService.getState();
-    // 目录未变化时复用索引，输入过程中只做匹配。
-    if (items !== this.indexedItems) {
-      this.indexedItems = items;
-      this.searchIndex = new WebpageSearchIndex(items);
-    }
-    return this.searchIndex.search(query, SEARCH_RESULT_LIMIT);
+    return this.webpageService.search(query).items;
   }
 
   async toggleRead(webpage: CatalogEntry): Promise<void> {

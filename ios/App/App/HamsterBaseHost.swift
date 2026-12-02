@@ -13,8 +13,9 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
     let identifier = "HamsterBaseHost"
     let jsName = "HamsterBaseHost"
     let pluginMethods: [CAPPluginMethod] = [
-        "info", "setSystemBarsAppearance", "readFile", "writeFile", "closeFile", "rename",
+        "info", "searchIndex", "setSystemBarsAppearance", "readFile", "writeFile", "closeFile", "rename",
         "remove", "readdir", "size", "removeTree", "cleanTemporaryFiles", "request", "abort",
+        "readClipboard", "copyText", "fetchUrlMetadata", "captureWebpage", "pendingBookmarks", "removeBookmark",
         "openExternal", "exportFile", "detectLegacyData", "exportLegacyData", "cancelLegacyDataExport", "deleteLegacyData",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
@@ -22,6 +23,7 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
     private lazy var http = NativeHTTP(files: files)
     private let legacy = LegacyDataExporter()
     private let fileQueue = DispatchQueue(label: "com.hamsterbase.ios.files", qos: .userInitiated)
+    private let searchQueue = DispatchQueue(label: "com.hamsterbase.ios.search", qos: .utility)
     private var fileExport: (picker: UIDocumentPickerViewController, file: URL, call: CAPPluginCall)?
 
     deinit { http.invalidate() }
@@ -50,6 +52,31 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
             do { call.resolve(try action(self.files)) } catch {
                 call.reject("Private file operation failed", "IO", error)
             }
+        }
+    }
+
+    @objc func searchIndex(_ call: CAPPluginCall) {
+        searchQueue.async {
+            do {
+                let id = try call.string("libraryId")
+                let op = try call.string("op")
+                guard UUID(uuidString: id) != nil, op != "schema",
+                      let resources = Bundle.main.resourceURL?.appendingPathComponent("search-data"),
+                      let commands = try JSONSerialization.jsonObject(with: Data(contentsOf:
+                        resources.appendingPathComponent("commands.json"))) as? [String: [String]],
+                      let schema = commands["schema"], let statements = commands[op]
+                else { throw POSIXError(.EINVAL) }
+                let db = try self.files.resolve("replicas/\(id)/search-v1.sqlite")
+                try FileManager.default.createDirectory(at: db.deletingLastPathComponent(), withIntermediateDirectories: true)
+                let sql = (schema + ["BEGIN"] + statements + ["COMMIT"]).joined(separator: ";")
+                let dict = op == "find" ? resources.appendingPathComponent("dict").path : ""
+                guard let result = hb_search_execute(db.path, dict, sql, try call.string("input"))
+                else { throw POSIXError(.ENOMEM) }
+                defer { hb_search_free(result) }
+                let rows = String(cString: result)
+                if rows.hasPrefix("!") { call.reject(String(rows.dropFirst())) }
+                else { call.resolve(["rows": rows]) }
+            } catch { call.reject("Local search failed", "IO", error) }
         }
     }
 
@@ -113,6 +140,68 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
     @objc func abort(_ call: CAPPluginCall) {
         if let id = call.getString("id") { http.abort(id) }
         call.resolve()
+    }
+
+    @objc func readClipboard(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let board = UIPasteboard.general
+            let token = String(board.changeCount)
+            if call.getString("previous") == token { call.resolve(); return }
+            if call.getBool("manual") == true {
+                call.resolve(["token": token, "text": board.string ?? board.url?.absoluteString ?? ""])
+                return
+            }
+            board.detectPatterns(for: [UIPasteboard.DetectionPattern.probableWebURL]) { result in
+                DispatchQueue.main.async {
+                    guard String(board.changeCount) == token else { call.resolve(); return }
+                    guard (try? result.get().contains(.probableWebURL)) == true else {
+                        call.resolve(["token": token]); return
+                    }
+                    call.resolve(["token": token, "text": board.string ?? board.url?.absoluteString ?? ""])
+                }
+            }
+        }
+    }
+
+    @objc func copyText(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIPasteboard.general.string = call.getString("text")
+            call.resolve(["token": String(UIPasteboard.general.changeCount)])
+        }
+    }
+
+    @objc func fetchUrlMetadata(_ call: CAPPluginCall) {
+        guard let url = webpageURL(call.getString("url")) else { call.reject("Invalid URL"); return }
+        Task { call.resolve(["title": await WebpageMetadata.title(url, timeout: 3.5) ?? ""]) }
+    }
+
+    @objc func captureWebpage(_ call: CAPPluginCall) {
+        guard let url = webpageURL(call.getString("url")) else { call.reject("Invalid URL"); return }
+        DispatchQueue.main.async {
+            guard let presenter = self.bridge?.viewController, presenter.presentedViewController == nil else {
+                call.reject("Cannot present capture"); return
+            }
+            do {
+                let file = try self.files.resolve(".tmp-\(UUID().uuidString)-capture.webarchive")
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                let controller = WebpageCaptureController(url: url, destination: file,
+                    labels: call.getObject("labels") as? [String: String] ?? [:], dark: call.getBool("dark") == true) { result in
+                    switch result {
+                    case .success(let value): call.resolve(value)
+                    case .failure(let error): call.reject(error.localizedDescription, "IO", error)
+                    }
+                }
+                presenter.present(controller, animated: true)
+            } catch { call.reject(error.localizedDescription, "IO", error) }
+        }
+    }
+
+    @objc func pendingBookmarks(_ call: CAPPluginCall) {
+        file(call) { _ in ["items": try BookmarkQueue.pending()] }
+    }
+
+    @objc func removeBookmark(_ call: CAPPluginCall) {
+        file(call) { _ in try BookmarkQueue.acknowledge(call.string("name")); return [:] }
     }
 
     @objc func openExternal(_ call: CAPPluginCall) {

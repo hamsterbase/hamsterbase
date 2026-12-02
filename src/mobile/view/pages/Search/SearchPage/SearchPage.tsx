@@ -6,7 +6,6 @@ import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
-import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsingService';
 import {
   MOBILE_SEARCH_QUERY_PARAM,
   mobileSearchPath,
@@ -17,13 +16,13 @@ import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptySta
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
 
-/** 移动端搜索页：输入即时匹配本地目录的标题、标签、域名与链接；关键词写入 URL，从阅读器返回时恢复结果。 */
+/** 移动端搜索页：关键词写入 URL，从阅读器返回时恢复目录和本地正文的匹配结果。 */
 export function SearchPage() {
   const webpageService = useService(IWebpageService);
-  const browsingService = useService(IMobileBrowsingService);
   const scrollRestorationService = useService(IMobileScrollRestorationService);
 
   useWatchEvent(webpageService.onDidChange);
+  useWatchEvent(webpageService.onDidChangeSearch);
 
   const [searchParams, setSearchParams] = useSearchParams();
   // 输入框使用本地状态，避免路由异步更新打断输入法组字；URL 只用于恢复。
@@ -38,7 +37,8 @@ export function SearchPage() {
 
   const webpageState = webpageService.getState();
   const searching = query.trim().length > 0;
-  const results = searching ? browsingService.search(query) : [];
+  const { items: results, pending, partial, supportsBody } = webpageService.search(query);
+  const status = pending ? 'search.localPending' : partial ? 'search.localPartial' : undefined;
 
   const readerState: MobileReaderLocationState = { backTo: mobileSearchPath(query) };
 
@@ -76,7 +76,7 @@ export function SearchPage() {
             autoCapitalize="off"
             spellCheck={false}
             aria-label={localize('search.title')}
-            placeholder={localize('search.placeholder')}
+            placeholder={localize(supportsBody ? 'search.localPlaceholder' : 'search.placeholder')}
             value={query}
             data-testid="mobile-search-input"
             onChange={(event) => updateQuery(event.target.value)}
@@ -107,7 +107,7 @@ export function SearchPage() {
       {!searching ? null : webpageState.phase === 'loading' ? (
         <MobileSkeleton rows={4} />
       ) : results.length === 0 ? (
-        <MobileEmptyState title={localize('search.noResults')} />
+        <MobileEmptyState title={localize(status ?? 'search.noResults')} />
       ) : (
         <section className="m-section">
           <ul className="m-list m-article-list" data-testid="mobile-search-results">
@@ -115,11 +115,17 @@ export function SearchPage() {
               <MobileWebpageRow
                 key={webpage.id}
                 webpage={webpage}
+                snippet={webpage.snippet}
                 dateFormatter={dateFormatter}
                 readerState={readerState}
               />
             ))}
           </ul>
+          {status && (
+            <p className="m-info-muted" role="status">
+              {localize(status)}
+            </p>
+          )}
         </section>
       )}
     </main>

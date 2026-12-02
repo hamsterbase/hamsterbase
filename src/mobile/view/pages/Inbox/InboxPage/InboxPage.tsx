@@ -1,3 +1,4 @@
+import { MobileImportButton } from '@/mobile/view/shared/components/MobileImportButton/MobileImportButton';
 import { useMemo } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
@@ -17,7 +18,7 @@ import { MobileSortControl } from '@/mobile/view/shared/components/MobileSortCon
 import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
 
 /** 移动端默认首页「待读」：聚焦未读阅读队列。 */
-export function InboxPage() {
+export function InboxPage({ onImport }: { onImport(): void }) {
   const webpageService = useService(IWebpageService);
   const smartViewService = useService(ISmartViewService);
   const browsingService = useService(IMobileBrowsingService);
@@ -53,6 +54,7 @@ export function InboxPage() {
       <div className="m-page-header">
         <h1 className="m-page-title">{localize('mobile.inboxTitle')}</h1>
         <div className="m-page-header-actions">
+          <MobileImportButton onClick={onImport} />
           <MobileSortControl
             value={sort}
             onChange={(change) => void browsingService.setSort(scope, change)}

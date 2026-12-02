@@ -1,0 +1,94 @@
+/* 剪贴板轻横幅：中性浮层卡片，图标与地址使用次要文字色，不抢占页面焦点。 */
+.hb-clipboard-banner {
+  position: fixed;
+  z-index: 40;
+  inset-inline-end: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(360px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--hb-menu-border);
+  border-radius: 12px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  box-shadow: var(--hb-menu-shadow);
+  font-family: var(--hb-font-ui);
+  touch-action: pan-y;
+}
+.hb-clipboard-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--hb-soft);
+  color: var(--hb-muted);
+}
+.hb-clipboard-preview {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.hb-clipboard-preview strong {
+  overflow: hidden;
+  color: var(--hb-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-clipboard-preview small {
+  overflow: hidden;
+  color: var(--hb-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-clipboard-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 手机：悬浮在底部导航上方，与导航栏同为柔和玻璃质感的大圆角浮层。 */
+.m-app .hb-clipboard-banner {
+  inset-inline: 16px;
+  bottom: calc(var(--m-tabbar) + var(--m-tabbar-bottom) + 10px);
+  width: auto;
+  gap: 12px;
+  padding: 10px 8px 10px 12px;
+  border: 0.5px solid var(--hb-line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--hb-surface) 92%, transparent);
+  box-shadow: var(--m-float-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.m-app .hb-clipboard-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.m-app .hb-clipboard-preview strong {
+  font-size: 14px;
+  line-height: 19px;
+}
+.m-app .hb-clipboard-preview small {
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.m-app .hb-clipboard-actions {
+  gap: 4px;
+}
+.m-app .hb-clipboard-actions .m-button {
+  height: 34px;
+  padding: 0 14px;
+}

@@ -2,8 +2,9 @@ import { currentBrowserTheme, onDidChangeBrowserTheme } from '@/base/browser/bro
 import { localize } from '@/base/locales/nls';
 import { registerPlugin } from '@capacitor/core';
 import { Emitter } from '@hamsterbase/foundation/event';
-import type { MobileHost, MobileHttpRequest } from '../common/mobileHost';
-import { CapacitorFiles } from './CapacitorFiles';
+import type { MobileHost } from '../common/mobileHost';
+import { MobileBridgeFiles } from '../common/MobileBridgeFiles';
+import { mobileBridgeRequest } from '../common/mobileBridgeRequest';
 import type { NativePlugin, SystemBarInsets } from './nativePlugin';
 
 function applySystemBarInsets(insets: SystemBarInsets): void {
@@ -15,8 +16,9 @@ function applySystemBarInsets(insets: SystemBarInsets): void {
 
 export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Promise<MobileHost> {
   const plugin = registerPlugin<NativePlugin>('HamsterBaseHost');
-  const files = new CapacitorFiles(plugin);
+  const files = new MobileBridgeFiles(plugin);
   const active = new Emitter<boolean>();
+  const clipboardFocus = new Emitter<void>();
   const back = new Emitter<void>();
   const syncSystemBars = () =>
     plugin
@@ -25,6 +27,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
   onDidChangeBrowserTheme(() => void syncSystemBars());
   let receivedInsetsChange = false;
   if (platform === 'android') {
+    await plugin.addListener('clipboardFocus', () => clipboardFocus.fire());
     await plugin.addListener('systemBarInsetsChange', (insets) => {
       receivedInsetsChange = true;
       applySystemBarInsets(insets);
@@ -42,6 +45,58 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     isIPad: platform === 'ios' && isIPad === true,
     debug,
     files,
+    async searchIndex(libraryId, request) {
+      const { rows } = await plugin.searchIndex({
+        libraryId,
+        op: request.op,
+        input: JSON.stringify(request.op === 'remove' ? request.ids : request),
+      });
+      return JSON.parse(rows);
+    },
+    webImport: {
+      platform,
+      readClipboard: (previous, manual = false) => plugin.readClipboard({ previous, manual }),
+      copy: (text) => plugin.copyText({ text }),
+      fetchUrlMetadata: async (url) => (await plugin.fetchUrlMetadata({ url })).title,
+      openExternal: (url) => plugin.openExternal({ url }),
+      sharedBookmarks:
+        platform === 'ios'
+          ? {
+              list: async () => (await plugin.pendingBookmarks()).items,
+              remove: (name) => plugin.removeBookmark({ name }),
+            }
+          : undefined,
+      async capture(url) {
+        const result = await plugin.captureWebpage({
+          url,
+          dark: currentBrowserTheme() === 'dark',
+          labels: {
+            cancel: localize('common.cancel'),
+            updateWebView: localize('import.updateWebView'),
+            captureError: localize('import.captureError'),
+            save: localize('import.saveSnapshot'),
+            hint: localize('import.captureHint'),
+            saving: localize('upload.saving'),
+            back: localize('import.back'),
+            forward: localize('import.forward'),
+            reload: localize('import.reload'),
+            stop: localize('import.stop'),
+          },
+        });
+        if (!result.path) return undefined;
+        try {
+          const bytes = await files.readFile(result.path);
+          if (!bytes?.length) throw new Error(localize('mobile.incompleteRead'));
+          return {
+            file: new File([bytes], platform === 'ios' ? 'capture.webarchive' : 'capture.mht'),
+            url: result.url,
+            title: result.title,
+          };
+        } finally {
+          await files.remove(result.path);
+        }
+      },
+    },
     saveFile:
       platform === 'ios'
         ? async (bytes, fileName) => {
@@ -70,59 +125,9 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     },
     onActiveChange: active.event,
     onBack: back.event,
+    onClipboardFocus: platform === 'android' ? clipboardFocus.event : undefined,
     openExternal: (url) => plugin.openExternal({ url }),
     minimize: platform === 'android' ? () => plugin.minimize() : undefined,
-    async request({
-      url,
-      method,
-      headers,
-      body,
-      reload,
-      connectTimeout,
-      signal,
-    }: MobileHttpRequest) {
-      const id = crypto.randomUUID();
-      const input = '.tmp-' + id + '-in';
-      const output = '.tmp-' + id + '-out';
-      const abort = () => {
-        void plugin.abort({ id }).catch(() => undefined);
-      };
-      try {
-        signal?.throwIfAborted();
-        if (body) await files.writeFile(input, body);
-        signal?.throwIfAborted();
-        signal?.addEventListener('abort', abort, { once: true });
-        const result = await plugin.request({
-          id,
-          url,
-          method,
-          headers,
-          hasBody: !!body,
-          reload: !!reload,
-          connectTimeout,
-        });
-        signal?.throwIfAborted();
-        const bytes = await files.readFile(output);
-        signal?.throwIfAborted();
-        if (!bytes) throw new Error(localize('mobile.incompleteRead'));
-        return { ...result, bytes };
-      } catch (error) {
-        if (signal?.aborted)
-          throw signal.reason ?? new DOMException('Request aborted', 'AbortError');
-        const code = (error as { code?: string }).code;
-        if (code === 'NETWORK' || code === 'TIMEOUT') {
-          const failure = new Error(
-            localize(code === 'TIMEOUT' ? 'mobile.s3Timeout' : 'mobile.s3Offline'),
-            { cause: error },
-          );
-          failure.name = code === 'TIMEOUT' ? 'TimeoutError' : 'NetworkError';
-          throw failure;
-        }
-        throw error;
-      } finally {
-        signal?.removeEventListener('abort', abort);
-        await Promise.all([body && files.remove(input), files.remove(output)]);
-      }
-    },
+    request: mobileBridgeRequest(files, plugin),
   };
 }

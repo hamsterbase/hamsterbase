@@ -32,15 +32,21 @@ import type { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
 import { openDesktopFolderLibrary } from './folderLibrary';
 import type { ChooseDirectory } from '@/platform/file-dialog/common/fileDialog';
 import { LibraryRegistry } from './libraryRegistry';
+import { FolderInbox } from './FolderInbox';
 
 type Picker = Extract<FolderWindowTarget, { kind: 'picker' }>;
 const documentMethods = {
   entries: true,
   entry: true,
+  searchIndex: true,
+  localSnapshot: true,
   readWebpage: true,
   importWebpage: true,
+  importUrl: true,
+  replaceSnapshot: true,
   edit: true,
   readWebpageInfo: true,
+  readAllAnnotations: true,
   snapshot: true,
   fixSummary: true,
   sync: true,
@@ -53,6 +59,7 @@ interface Session {
   window: BrowserWindow;
   target: FolderWindowTarget;
   library?: FolderLibrary;
+  inbox?: FolderInbox;
 }
 
 export class LibraryWindows {
@@ -137,6 +144,9 @@ export class LibraryWindows {
       return { action: 'deny' };
     });
     if (library) {
+      session.inbox = new FolderInbox(library, (id) =>
+        this.notify({ documents: { kind: 'item', id } }, session),
+      );
       window.on('focus', () => {
         void inspectFolder(library.folder)
           .then((source) => {
@@ -158,6 +168,7 @@ export class LibraryWindows {
       });
     }
     window.on('closed', () => {
+      session.inbox?.close();
       this.sessions.delete(id);
       void library?.close();
       if (!this.quitting) this.update();
@@ -365,7 +376,9 @@ export class LibraryWindows {
       const operations = session.library?.documents;
       if (!operations || !Object.hasOwn(documentMethods, method))
         throw new Error(localize('folder.error.documentDenied'));
-      return Reflect.apply(operations[method as keyof typeof operations], operations, args);
+      const operation = operations[method as keyof typeof operations];
+      if (!operation) throw new Error(localize('folder.error.documentDenied'));
+      return Reflect.apply(operation, operations, args);
     });
     app.on('before-quit', (event) => {
       if (this.quitReady) return;

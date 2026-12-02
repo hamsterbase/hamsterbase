@@ -1,3 +1,5 @@
+import type { SearchIndexRequest, SearchIndexRows } from '@/core/localSearchStorage';
+import type { WebImportNative } from '@/platform/web-import/common/webImportHost';
 import type { FsLike } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
 import type { Event } from '@hamsterbase/foundation/event';
 
@@ -46,8 +48,10 @@ export interface MobileLegacyData {
 }
 
 export interface MobileHost {
+  searchIndex?(libraryId: string, request: SearchIndexRequest): Promise<SearchIndexRows>;
   readonly platform: 'android' | 'ios' | 'harmony';
   readonly isIPad: boolean;
+  readonly webImport?: WebImportNative;
   readonly debug: boolean;
   readonly files: MobileFiles;
   readonly legacyData?: MobileLegacyData;
@@ -55,6 +59,7 @@ export interface MobileHost {
   request(input: MobileHttpRequest): Promise<MobileHttpResponse>;
   openExternal(url: string): Promise<void>;
   readonly onActiveChange: Event<boolean>;
+  readonly onClipboardFocus?: Event<void>;
   readonly onBack: Event<void>;
   minimize?(): Promise<void>;
 }

@@ -1,3 +1,4 @@
+import { MobileImportButton } from '@/mobile/view/shared/components/MobileImportButton/MobileImportButton';
 import { BookOpen, ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { localize } from '@/base/locales/nls';
@@ -8,7 +9,7 @@ import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsin
 import { mobileCollectionPath } from '@/mobile/services/routes/mobileRoutes';
 
 /** 移动端「资料库」目录页：汇总内置列表（全部/收藏）。 */
-export function LibraryPage() {
+export function LibraryPage({ onImport }: { onImport(): void }) {
   const webpageService = useService(IWebpageService);
   const browsingService = useService(IMobileBrowsingService);
 
@@ -20,6 +21,7 @@ export function LibraryPage() {
     <main className="m-page" data-testid="mobile-library-page">
       <div className="m-page-header">
         <h1 className="m-page-title">{localize('mobile.tabLibrary')}</h1>
+        <MobileImportButton onClick={onImport} />
       </div>
 
       <section className="m-section m-nav-section">

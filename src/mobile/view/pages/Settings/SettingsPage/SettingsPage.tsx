@@ -1,3 +1,4 @@
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { ArrowUpRight, ChevronRight, LogOut } from 'lucide-react';
 import { Link } from 'react-router';
 import { getCurrentLocale, languageOptions } from '@/base/locales/common/locale';
@@ -19,8 +20,12 @@ import { MobileSwitch } from '@/mobile/view/shared/components/MobileSwitch/Mobil
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import { LibraryStorageSettings } from './LibraryStorageSettings/LibraryStorageSettings';
 
+import './clipboardSettings.css';
+
 /** 移动端设置页：Linear 风格的无边框浅灰圆角分组、双三角弹窗选择与右置退出操作。 */
 export function SettingsPage() {
+  const imports = useService(IWebImportHost);
+  useWatchEvent(imports.onDidChange);
   const host = useService(IMobileHostService);
   const launch = useService(IMobileLaunch);
   const preferences = useService(IPreferencesService);
@@ -100,6 +105,28 @@ export function SettingsPage() {
         </div>
       </section>
 
+      {imports.native && (
+        <section className="m-section" data-testid="clipboard-settings">
+          <h2 className="m-section-title">{localize('import.section')}</h2>
+          <div className="m-settings-group">
+            <div className="m-settings-row m-import-setting-row">
+              <div className="m-settings-label">
+                {localize('import.clipboardSetting')}
+                <div className="m-import-setting-hint">{localize('import.clipboardHint')}</div>
+              </div>
+              <MobileSwitch
+                checked={imports.enabled}
+                label={localize('import.clipboardSetting')}
+                testId="clipboard-enabled"
+                onChange={(v) => imports.setEnabled(v)}
+              />
+            </div>
+          </div>
+          {imports.enabled && imports.native.platform === 'ios' && (
+            <p className="m-import-setting-footnote">{localize('import.iosPasteHint')}</p>
+          )}
+        </section>
+      )}
       <section className="m-section">
         <div className="m-settings-group">
           <div className="m-settings-row">

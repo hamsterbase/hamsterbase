@@ -20,6 +20,10 @@ export default defineConfig({
         'packages/hamsterbase-vendor/synapse-sync/src',
       ),
       '@hamsterbase-vendor/synapse': path.join(appRoot, 'packages/hamsterbase-vendor/synapse/src'),
+      '@hamsterbase-vendor/snapshot-to-html/parse': path.join(
+        appRoot,
+        'packages/hamsterbase-vendor/snapshot-to-html/src/parse.ts',
+      ),
       '@hamsterbase-vendor/snapshot-to-html': path.join(
         appRoot,
         'packages/hamsterbase-vendor/snapshot-to-html/src/index.ts',

@@ -1,3 +1,4 @@
+import { WebpageKindIcon } from '@/base/react/webpage-import/WebpageKindIcon/WebpageKindIcon';
 import { useCallback, useRef, useState } from 'react';
 import { Menu } from '@hamsterbase/ui';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
@@ -97,14 +98,17 @@ export function DesktopWebpageRow({
           {webpage.title}
         </span>
         <span className={listStyles.ItemMeta}>
+          <WebpageKindIcon fileType={webpage.fileType} />
           <span className={listStyles.ItemDomain}>
             {webpageDomain(webpage.url) || localize('library.localSnapshot')}
           </span>
           <span>·</span>
           <span>{dateFormatter.format(webpage.importedAt)}</span>
-          <span className={listStyles.Kind}>
-            · {webpage.fileType === 'webarchive' ? 'WebArchive' : webpage.fileType.toUpperCase()}
-          </span>
+          {webpage.fileType === 'url' ? null : (
+            <span className={listStyles.Kind}>
+              · {webpage.fileType === 'webarchive' ? 'WebArchive' : webpage.fileType.toUpperCase()}
+            </span>
+          )}
         </span>
       </button>
       {anchor ? (

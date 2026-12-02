@@ -1,3 +1,4 @@
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { useCallback, useState } from 'react';
 import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
 import { ICommandService } from '@hamsterbase/foundation/commands';
@@ -35,6 +36,8 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
     },
     [storage],
   );
+  const imports = useService(IWebImportHost);
+  useWatchEvent(imports.onDidChange);
   const items: SettingsItem[] = [
     {
       id: 'storage-type',
@@ -102,5 +105,29 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
         onConfirm: () => storage.deleteLibrary(),
       }),
   });
-  return <SettingsGroup title={localize('folder.storageGroup')} items={items} />;
+  return (
+    <>
+      {imports.native && (
+        <SettingsGroup
+          title={localize('import.section')}
+          items={[
+            {
+              id: 'clipboard-import',
+              type: 'switch',
+              title: localize('import.clipboardSetting'),
+              description: [
+                localize('import.clipboardHint'),
+                imports.enabled && localize('import.iosPasteHint'),
+              ]
+                .filter(Boolean)
+                .join(' '),
+              checked: imports.enabled,
+              onChange: (v) => imports.setEnabled(v),
+            },
+          ]}
+        />
+      )}
+      <SettingsGroup title={localize('folder.storageGroup')} items={items} />
+    </>
+  );
 }

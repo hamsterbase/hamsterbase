@@ -1,3 +1,4 @@
+import { startSharedImports } from './startSharedImports';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import { ReaderViewId } from '@/library/services/webpage-interaction/webpageInteractionService';
@@ -7,7 +8,8 @@ import { registerMobileLibraryServices } from '@/mobile/registerMobileLibrarySer
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
-import { BrowserClipboardService } from '@/platform/clipboard/browser/BrowserClipboardService';
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
+import { BrowserWebImportHost } from '@/platform/web-import/browser/BrowserWebImportHost';
 import { IFileDownloadService } from '@/platform/file-download/common/fileDownloadService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
@@ -30,7 +32,9 @@ export async function registerMobileWebviewLibraryServices(
   registry: PrivateLibraryRegistry,
   entry: PrivateLibraryEntry,
 ) {
+  let waitForImports: (() => Promise<void>) | undefined;
   const flush = async () => {
+    await waitForImports?.();
     await services.invokeFunction((accessor) => {
       if (host.isIPad) accessor.get(IViewsService).getView(ReaderViewId)?.flushReadingProgress();
       else accessor.get(IMobileReaderService).flushReadingProgress();
@@ -64,8 +68,10 @@ export async function registerMobileWebviewLibraryServices(
       },
     },
   } as const;
-  const clipboard = new BrowserClipboardService();
+  const webImport = new BrowserWebImportHost(host.webImport);
+  const clipboard = { _serviceBrand: undefined, writeText: (text: string) => webImport.copy(text) };
   const hostServices = new ServiceCollection();
+  hostServices.set(IWebImportHost, webImport);
   if (host.saveFile) hostServices.set(IFileDownloadService, { save: host.saveFile });
   const services: IInstantiationService = host.isIPad
     ? (await import('@/library/registerLibraryServices')).registerLibraryServices(
@@ -76,6 +82,7 @@ export async function registerMobileWebviewLibraryServices(
         hostServices,
       )
     : registerMobileLibraryServices(launch, synapse, navigation, clipboard, (collection) => {
+        collection.set(IWebImportHost, webImport);
         collection.set(IMobileHostService, {
           storage: synapse,
           onActiveChange: host.onActiveChange,
@@ -93,5 +100,11 @@ export async function registerMobileWebviewLibraryServices(
   host.onActiveChange((active) => {
     if (!active && synapse.getSession()) void flush().catch(reportError);
   });
-  return { services, storage: synapse };
+  return {
+    services,
+    storage: synapse,
+    startImports: () => {
+      waitForImports = startSharedImports(services, host, () => !navigation.isChanging);
+    },
+  };
 }

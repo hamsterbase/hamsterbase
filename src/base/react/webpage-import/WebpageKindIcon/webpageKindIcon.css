@@ -1,0 +1,7 @@
+.hb-webpage-kind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--hb-faint);
+}

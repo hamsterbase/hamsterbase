@@ -6,6 +6,8 @@ export type WebLibraryTarget =
   | { mode: 'normal'; library: LibraryConfiguration }
   | { mode: 'experience' };
 
+export const EXTENSION_RETURN_HASH_KEY = 'hamsterbase.extension.returnHash';
+
 /** 决定启动哪个应用，并记录应用之间的切换请求。 */
 export class BrowserLaunchService implements LibraryNavigationService {
   private readonly initializationRequested = new SessionFlag(
@@ -35,6 +37,7 @@ export class BrowserLaunchService implements LibraryNavigationService {
 
   async enterExperience(): Promise<void> {
     this.experienceRequested.set();
+    this.restoreExtensionReturnHash();
     window.location.reload();
   }
 
@@ -45,6 +48,18 @@ export class BrowserLaunchService implements LibraryNavigationService {
 
   finishInitialization(): void {
     this.initializationRequested.clear();
+    this.restoreExtensionReturnHash();
     window.location.reload();
+  }
+
+  private restoreExtensionReturnHash(): void {
+    try {
+      const savedHash = window.sessionStorage.getItem(EXTENSION_RETURN_HASH_KEY);
+      if (!savedHash) return;
+      window.sessionStorage.removeItem(EXTENSION_RETURN_HASH_KEY);
+      window.location.hash = savedHash;
+    } catch {
+      // 忽略存储受限环境。
+    }
   }
 }

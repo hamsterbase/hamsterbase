@@ -1,8 +1,9 @@
 import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktopRoutes';
 import { MOBILE_READER_ROUTE } from '@/mobile/services/routes/mobileRoutes';
 import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics';
+import { isChromeExtensionEnvironment } from '@/platform/chrome-extension/common/chromeApi';
 import { LibraryInitialization } from './services/LibraryInitialization';
-import { BrowserLaunchService } from './services/BrowserLaunchService';
+import { BrowserLaunchService, EXTENSION_RETURN_HASH_KEY } from './services/BrowserLaunchService';
 
 function isMobileEntry(): boolean {
   const { pathname } = window.location;
@@ -15,12 +16,25 @@ function isMobileEntry(): boolean {
   );
 }
 
+function preserveExtensionClipHash(): void {
+  const hash = window.location.hash;
+  if (!hash || (!hash.includes('clip=') && !hash.includes('/desktop/webpages/library'))) return;
+  try {
+    window.sessionStorage.setItem(EXTENSION_RETURN_HASH_KEY, hash);
+  } catch {
+    // 忽略存储受限环境。
+  }
+}
+
 export async function startWebApp(element: HTMLElement): Promise<void> {
-  const mobile = isMobileEntry();
-  new BrowserAnalytics(mobile ? 'mobile-web' : 'web', [
-    DESKTOP_WEBPAGE_ROUTE,
-    MOBILE_READER_ROUTE,
-  ]).start();
+  const extension = isChromeExtensionEnvironment();
+  const mobile = !extension && isMobileEntry();
+  if (!extension) {
+    new BrowserAnalytics(mobile ? 'mobile-web' : 'web', [
+      DESKTOP_WEBPAGE_ROUTE,
+      MOBILE_READER_ROUTE,
+    ]).start();
+  }
   const launch = new BrowserLaunchService(new LibraryInitialization());
   const target = await launch.resolve();
   if (mobile) {
@@ -36,10 +50,11 @@ export async function startWebApp(element: HTMLElement): Promise<void> {
   }
   if (target) {
     const { mountWebLibraryApp } = await import('./library/mountWebLibraryApp');
-    await mountWebLibraryApp(element, target, launch);
+    await mountWebLibraryApp(element, target, launch, extension);
   } else {
+    if (extension) preserveExtensionClipHash();
     const { mountWebInitializationApp } =
       await import('./initialization/mountWebInitializationApp');
-    mountWebInitializationApp(element, launch);
+    mountWebInitializationApp(element, launch, extension);
   }
 }

@@ -12,7 +12,6 @@ export interface MobileConfirmSheetProps {
   readonly onClose: () => void;
 }
 
-/** 移动端二次确认底部抽屉。 */
 export function MobileConfirmSheet({
   open,
   title,

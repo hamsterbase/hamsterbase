@@ -5,7 +5,6 @@ import { ActivePathContext } from '@/library/workbench/navigation/navigationServ
 import { IViewsService, type ViewsService } from '@/library/workbench/views/viewsService';
 import { ContextKeyExpr } from '@hamsterbase/foundation/contextkey';
 
-/** 注册网页列表视图：位于网页库时可用。 */
 export class WebpageListViewContribution {
   constructor(@IViewsService viewsService: ViewsService) {
     viewsService.registerView(WebpageListViewId, {

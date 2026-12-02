@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Link2 } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
@@ -46,7 +46,9 @@ export function DesktopSearchDialog() {
           aria-activedescendant={activeId ? `${listId}-${activeId}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder={localize('search.placeholder')}
+          placeholder={localize(
+            controller.state.supportsBody ? 'search.localPlaceholder' : 'search.placeholder',
+          )}
           value={controller.query}
           data-testid={desktopTestIds.searchInput}
           onChange={(event) => controller.setQuery(event.target.value)}
@@ -80,14 +82,30 @@ export function DesktopSearchDialog() {
                     onPointerMove={() => controller.setActive(webpage.id)}
                     onClick={() => controller.open(webpage.id)}
                   >
-                    <FileText aria-hidden className={searchStyles.ResultIcon} strokeWidth={1.5} />
-                    <span className={searchStyles.ResultTitle}>{webpage.title}</span>
+                    {webpage.fileType === 'url' ? (
+                      <Link2 aria-hidden className={searchStyles.ResultIcon} strokeWidth={1.5} />
+                    ) : (
+                      <FileText aria-hidden className={searchStyles.ResultIcon} strokeWidth={1.5} />
+                    )}
+                    <span className={searchStyles.ResultTitle}>
+                      {webpage.title}
+                      {webpage.snippet && (
+                        <span className={searchStyles.Snippet}>{webpage.snippet}</span>
+                      )}
+                    </span>
                     <span className={searchStyles.ResultMeta}>
                       {webpageDomain(webpage.url) || localize('library.localSnapshot')}
                     </span>
                   </div>
                 ))}
               </div>
+              {(controller.state.pending || controller.state.partial) && (
+                <div role="status" className={searchStyles.Section}>
+                  {localize(
+                    controller.state.pending ? 'search.localPending' : 'search.localPartial',
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <div
@@ -95,7 +113,13 @@ export function DesktopSearchDialog() {
               role="status"
               data-testid={desktopTestIds.searchEmpty}
             >
-              {localize('search.noResults')}
+              {localize(
+                controller.state.pending
+                  ? 'search.localPending'
+                  : controller.state.partial
+                    ? 'search.localPartial'
+                    : 'search.noResults',
+              )}
             </div>
           )}
         </div>

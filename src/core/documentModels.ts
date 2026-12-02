@@ -7,6 +7,7 @@ import {
 } from '@/base/webpage-reader/readingProgress';
 import type { AssetRef } from '@hamsterbase-vendor/synapse';
 import { LoroDoc, LoroMap } from 'loro-crdt';
+import { parseHttpUrl } from './webpageUrl';
 import { webpageId, type WebpageId } from './domainTypes';
 
 export type { AssetRef } from '@hamsterbase-vendor/synapse';
@@ -18,7 +19,8 @@ export type {
 
 const MAX_READING_PROGRESS_SOURCES = 8;
 
-export type WebpageFileType = 'html' | 'mhtml' | 'webarchive';
+export type WebpageSnapshotFormat = 'html' | 'mhtml' | 'webarchive';
+export type WebpageFileType = WebpageSnapshotFormat | 'url';
 
 /** 仅当旧 Item 的摘要投影需要变更时递增，缺省时省略的新字段沿用原版本。 */
 export const WEBPAGE_SUMMARY_SCHEMA_VERSION = 1;
@@ -26,6 +28,7 @@ export const WEBPAGE_SUMMARY_SCHEMA_VERSION = 1;
 export interface CatalogEntry extends WebpageContent {
   readonly id: WebpageId;
   readonly remoteOnly?: boolean;
+  readonly snapshotAssetId?: string;
 }
 
 /** 用 type 而非 interface：需要能赋给带索引签名的 Synapse ItemSummary。 */
@@ -43,7 +46,7 @@ export type WebpageCatalogSummary = {
   readonly fileType: WebpageFileType;
   readonly size: number;
   /** 快照 Asset 的内容哈希；导入去重直接读摘要，不加载 Item。 */
-  readonly snapshotAssetId: string;
+  readonly snapshotAssetId?: string;
 };
 
 /** Webpage Item 的业务内容；原始快照通过 WebpageDocument.snapshotAsset 关联。 */
@@ -61,12 +64,20 @@ export interface WebpageContent {
 }
 
 /** 新建网页的输入；导入时间由创建时生成，已读、收藏默认 false，标签默认为空，均不写入文档。 */
+export interface WebpageUrlInput {
+  readonly url: string;
+  readonly title: string;
+  readonly isFavorite?: boolean;
+  readonly createdAt?: number;
+}
+
 export interface WebpageInput {
   readonly title: string;
   readonly url: string;
   readonly createdAt: number;
-  readonly fileType: WebpageFileType;
+  readonly fileType: WebpageSnapshotFormat;
   readonly size: number;
+  readonly isFavorite?: boolean;
 }
 
 /**
@@ -106,6 +117,22 @@ export class WebpageDocument {
     snapshotAsset: AssetRef,
     importedAt = Date.now(),
   ): WebpageDocument {
+    return WebpageDocument.createItem(input, snapshotAsset, importedAt);
+  }
+
+  static createUrl(input: WebpageUrlInput, now = Date.now()): WebpageDocument {
+    return WebpageDocument.createItem(
+      { ...input, createdAt: input.createdAt ?? now, fileType: 'url', size: 0 },
+      undefined,
+      now,
+    );
+  }
+
+  private static createItem(
+    input: Omit<WebpageInput, 'fileType'> & { fileType: WebpageFileType },
+    snapshotAsset: AssetRef | undefined,
+    importedAt: number,
+  ) {
     const document = new LoroDoc();
     document.getMap('synapse').set('itemId', crypto.randomUUID());
     const map = document.getMap('webpage');
@@ -116,7 +143,8 @@ export class WebpageDocument {
     map.set('updatedAt', importedAt);
     map.set('fileType', input.fileType);
     map.set('size', input.size);
-    map.set('snapshotAsset', snapshotAsset);
+    if (snapshotAsset) map.set('snapshotAsset', snapshotAsset);
+    if (input.isFavorite) map.set('isFavorite', true);
     // 先提交新建内容，首次保存时不会因为“有改动”而推进 updatedAt。
     document.commit();
     return new WebpageDocument(document);
@@ -148,6 +176,8 @@ export class WebpageDocument {
 
   updateUrl(url: string): void {
     const map = this.document.getMap('webpage');
+    if (this.getFileType() === 'url' && !parseHttpUrl(url))
+      throw new Error(localize('import.invalidUrl'));
     if (map.get('url') !== url) map.set('url', url);
   }
 
@@ -182,8 +212,15 @@ export class WebpageDocument {
     }
   }
 
-  getSnapshotAsset(): AssetRef {
-    return this.document.getMap('webpage').get('snapshotAsset') as AssetRef;
+  replaceSnapshot(asset: AssetRef, format: WebpageSnapshotFormat, size: number) {
+    const map = this.document.getMap('webpage');
+    map.set('snapshotAsset', asset);
+    map.set('fileType', format);
+    map.set('size', size);
+  }
+
+  getSnapshotAsset(): AssetRef | undefined {
+    return this.document.getMap('webpage').get('snapshotAsset') as AssetRef | undefined;
   }
 
   getFileType(): WebpageFileType {
@@ -285,6 +322,7 @@ export class WebpageDocument {
   getSummary(): WebpageCatalogSummary {
     const map = this.document.getMap('webpage');
     const deleted = map.get('isDeleted');
+    const asset = this.getSnapshotAsset();
     return {
       title: map.get('title') as string,
       url: map.get('url') as string,
@@ -297,7 +335,7 @@ export class WebpageDocument {
       updatedAt: map.get('updatedAt') as number,
       fileType: this.getFileType(),
       size: map.get('size') as number,
-      snapshotAssetId: this.getSnapshotAsset().id,
+      ...(asset ? { snapshotAssetId: asset.id } : {}),
     };
   }
 }

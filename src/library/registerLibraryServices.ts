@@ -1,5 +1,9 @@
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
+import { BrowserWebImportHost } from '@/platform/web-import/browser/BrowserWebImportHost';
 import { BrowserClientIdService } from '@/platform/client-id/browser/BrowserClientIdService';
 import { downloadFile } from '@/base/browser/downloadFile';
+import { NoopExtensionHostService } from '@/platform/chrome-extension/browser/ChromeExtensionHost';
+import { IExtensionHostService } from '@/platform/chrome-extension/common/extensionHost';
 import { IFileDownloadService } from '@/platform/file-download/common/fileDownloadService';
 import { IClientIdService } from '@/platform/client-id/common/clientIdService';
 import { BrowserPreferencesService } from '@/platform/preferences/browser/BrowserPreferencesService';
@@ -43,6 +47,8 @@ import { BrowserWebpageBrowsingService } from '@/library/services/webpage-browsi
 import { IWebpageBrowsingService } from '@/library/services/webpage-browsing/webpageBrowsingService';
 import { BrowserWebpageInteractionService } from '@/library/services/webpage-interaction/BrowserWebpageInteractionService';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
+import { BrowserAnnotationSummaryService } from '@/library/services/annotation-summary/BrowserAnnotationSummaryService';
+import { IAnnotationSummaryService } from '@/library/services/annotation-summary/annotationSummaryService';
 import { BrowserLayoutService } from '@/library/workbench/layout/BrowserLayoutService';
 import { ILayoutService } from '@/library/workbench/layout/layoutService';
 import { BrowserViewsService } from '@/library/workbench/views/BrowserViewsService';
@@ -68,8 +74,11 @@ export function registerLibraryServices(
 ) {
   services.set(ILibraryNavigationService, navigation);
   services.set(IClipboardService, clipboard);
+  if (!services.has(IWebImportHost)) services.set(IWebImportHost, new BrowserWebImportHost());
   if (!services.has(IFileDownloadService))
     services.set(IFileDownloadService, { save: downloadFile });
+  if (!services.has(IExtensionHostService))
+    services.set(IExtensionHostService, new NoopExtensionHostService());
   services.set(IClientIdService, new BrowserClientIdService());
   services.set(IPreferencesService, new BrowserPreferencesService());
   services.set(IAnalyticsService, new BrowserAnalyticsService());
@@ -101,5 +110,6 @@ export function registerLibraryServices(
   );
   services.set(IWebpageBrowsingService, new SyncDescriptor(BrowserWebpageBrowsingService));
   services.set(IWebpageInteractionService, new SyncDescriptor(BrowserWebpageInteractionService));
+  services.set(IAnnotationSummaryService, new SyncDescriptor(BrowserAnnotationSummaryService));
   return new InstantiationService(services, true);
 }

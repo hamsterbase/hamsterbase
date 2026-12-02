@@ -1,3 +1,4 @@
+import { WebpageKindIcon } from '@/base/react/webpage-import/WebpageKindIcon/WebpageKindIcon';
 import { CloudDownload, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { localize } from '@/base/locales/nls';
@@ -11,14 +12,15 @@ import {
 export interface MobileWebpageRowProps {
   readonly webpage: CatalogEntry;
   readonly dateFormatter: Intl.DateTimeFormat;
+  readonly snippet?: string;
   readonly showUnreadDot?: boolean;
   readonly readerState?: MobileReaderLocationState;
 }
 
-/** 移动端稍后读文章行：标题优先、元数据在下的 Linear 极简两行层级。 */
 export function MobileWebpageRow({
   webpage,
   dateFormatter,
+  snippet,
   showUnreadDot = true,
   readerState,
 }: MobileWebpageRowProps) {
@@ -34,7 +36,9 @@ export function MobileWebpageRow({
           </div>
         </div>
 
+        {snippet && <div className="m-article-snippet">{snippet}</div>}
         <div className="m-article-meta">
+          <WebpageKindIcon fileType={webpage.fileType} />
           <span className="m-article-domain">{domain}</span>
           <span aria-hidden>·</span>
           <span>{dateFormatter.format(webpage.importedAt)}</span>

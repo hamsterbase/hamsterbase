@@ -29,7 +29,7 @@ final class PrivateFiles {
     private var writers = [String: FileHandle]()
 
     private func isTemporary(_ name: String) -> Bool {
-        name.range(of: #"^\..*tmp-[0-9a-fA-F-]{36}(-(in|out))?$"#, options: .regularExpression) != nil
+        name.range(of: #"^\..*tmp-[0-9a-fA-F-]{36}(-(in|out|capture\.webarchive))?$"#, options: .regularExpression) != nil
     }
 
     func resolve(_ path: String) throws -> URL {

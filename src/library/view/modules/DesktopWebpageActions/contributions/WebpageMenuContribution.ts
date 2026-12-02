@@ -65,6 +65,7 @@ export class WebpageMenuContribution {
     menus.registerAction({
       menu,
       id: 'export',
+      visible: (c) => c.webpage.fileType !== 'url',
       order: 5,
       label: () => localize('snapshot.export'),
       icon: icon(Download),

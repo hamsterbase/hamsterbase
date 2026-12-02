@@ -79,6 +79,18 @@ try {
       files: ['dist-electron/**/*', 'dist/**/*', '!dist/**/*.map'],
       // 主进程的 JS 和 WASM 依赖随包分发，无需按 Electron ABI 重新编译。
       npmRebuild: false,
+      extraResources: [
+        {
+          from: 'packages/local-search',
+          to: 'local-search',
+          filter: [
+            'search-data/**/*',
+            'licenses/**/*',
+            'desktop-worker.cjs',
+            'desktop/darwin-' + values.arch + '/**/*',
+          ],
+        },
+      ],
       forceCodeSigning: Boolean(signing),
       mac: {
         category: 'public.app-category.productivity',

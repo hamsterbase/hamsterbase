@@ -20,6 +20,8 @@ interface LibraryWorkbenchOptions {
   readonly view: LibraryWorkbenchProps;
   readonly registerMenu?: (menu: MenuService, accessor: ServicesAccessor) => void;
   readonly externalSync?: ExternalLibrarySync;
+  readonly hashRouter?: boolean;
+  readonly registerExtraContributions?: (registry: ContributionRegistry) => void;
 }
 
 /** 每次页面加载创建独立容器。App 提供资料库能力，工作台装配公共服务和视图。 */
@@ -28,7 +30,7 @@ export async function mountLibraryWorkbench(
   options: LibraryWorkbenchOptions,
 ): Promise<void> {
   const { services } = options;
-  const router = createLibraryRouter(options.view);
+  const router = createLibraryRouter(options.view, options.hashRouter);
   services.invokeFunction((accessor) => {
     accessor.get(INavigationService).attach(router);
     const menu = accessor.get(IMenuService);
@@ -40,6 +42,7 @@ export async function mountLibraryWorkbench(
   });
   const contributions = new ContributionRegistry();
   registerLibraryContributions(contributions, options.externalSync);
+  options.registerExtraContributions?.(contributions);
   await contributions.start('blockStartup', services);
   createRoot(element).render(
     <ServiceProvider instantiationService={services}>

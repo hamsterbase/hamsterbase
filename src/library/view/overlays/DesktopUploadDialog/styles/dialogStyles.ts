@@ -37,4 +37,7 @@ export const dialogStyles = {
   LimitBannerLink:
     'inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-surface px-2.5 font-ui text-label font-medium text-ink no-underline shadow-[var(--hb-control-shadow)] transition-colors hover:bg-control-hover focus-visible:outline-1 focus-visible:outline-accent',
   FooterActions: 'ml-auto flex items-center gap-2',
+  Tabs: 'mb-4 flex',
+  FavoriteOption:
+    'mt-4 inline-flex cursor-pointer select-none items-center gap-2 font-ui text-[13px] leading-5 text-body',
 } as const;

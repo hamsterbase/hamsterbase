@@ -4,13 +4,13 @@ import path from 'node:path';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@': path.resolve('src'),
-      '@hamsterbase-vendor/synapse-sync': path.resolve(
-        'packages/hamsterbase-vendor/synapse-sync/src',
-      ),
-      '@hamsterbase-vendor/synapse': path.resolve('packages/hamsterbase-vendor/synapse/src'),
-    },
+    alias: [
+      { find: '@', replacement: path.resolve('src') },
+      {
+        find: /^@hamsterbase-vendor\/([^/]+)/,
+        replacement: path.resolve('packages/hamsterbase-vendor/$1/src'),
+      },
+    ],
   },
   plugins: [
     {

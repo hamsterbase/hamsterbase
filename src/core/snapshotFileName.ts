@@ -1,5 +1,5 @@
 import { localize } from '@/base/locales/nls';
-import type { WebpageFileType } from './documentModels';
+import type { WebpageSnapshotFormat } from './documentModels';
 function clean(value: string): string {
   return Array.from(value.replace(/[/\\:*?"<>|\p{Cc}]+/gu, ' ').trim())
     .slice(0, 100)
@@ -10,13 +10,13 @@ export function snapshotFileName(
   title: string,
   original: string | undefined,
   id: string,
-  extension: WebpageFileType,
+  extension: WebpageSnapshotFormat,
 ): string {
   const stem = clean(title) || clean((original ?? '').replace(/\.[^.]*$/u, '')) || 'webpage-' + id;
   return stem + '.' + extension;
 }
 
-export function mediaTypeForExtension(extension: WebpageFileType): string {
+export function mediaTypeForExtension(extension: WebpageSnapshotFormat): string {
   switch (extension) {
     case 'html':
       return 'text/html';
@@ -27,7 +27,7 @@ export function mediaTypeForExtension(extension: WebpageFileType): string {
   }
 }
 
-export function snapshotFormat(fileName: string): WebpageFileType {
+export function snapshotFormat(fileName: string): WebpageSnapshotFormat {
   const extension = fileName.toLowerCase().split('.').pop();
   if (extension === 'html' || extension === 'htm') return 'html';
   if (extension === 'mhtml' || extension === 'mht') return 'mhtml';

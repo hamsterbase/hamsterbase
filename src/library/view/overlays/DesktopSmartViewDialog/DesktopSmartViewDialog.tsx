@@ -10,6 +10,7 @@ import {
   FileText,
   Globe,
   HardDrive,
+  Link2,
   Star,
   Tag,
   Trash2,
@@ -145,12 +146,21 @@ export function DesktopSmartViewDialog() {
               <ul aria-label={localize('view.preview')} className="hb-rule-preview-list">
                 {matches.items.slice(0, 3).map((page) => (
                   <li key={page.id} className="hb-rule-preview-item">
-                    <FileText
-                      aria-hidden
-                      size={12}
-                      strokeWidth={1.5}
-                      className="shrink-0 text-faint"
-                    />
+                    {page.fileType === 'url' ? (
+                      <Link2
+                        aria-hidden
+                        size={12}
+                        strokeWidth={1.5}
+                        className="shrink-0 text-faint"
+                      />
+                    ) : (
+                      <FileText
+                        aria-hidden
+                        size={12}
+                        strokeWidth={1.5}
+                        className="shrink-0 text-faint"
+                      />
+                    )}
                     <span className="min-w-0 flex-1 truncate text-body">{page.title}</span>
                     <span className="max-w-[38%] shrink-0 truncate font-metadata text-[11px] text-faint">
                       {webpageDomain(page.url) || localize('library.localSnapshot')}

@@ -1,6 +1,7 @@
-import { Divider, IconButton, ResizeHandle } from '@hamsterbase/ui';
+import { Button, Divider, IconButton, ResizeHandle } from '@hamsterbase/ui';
 import { localize } from '@/base/locales/nls';
-import { Maximize2, Minimize2, PanelRight } from 'lucide-react';
+import { Maximize2, Minimize2, PanelLeft, PanelRight } from 'lucide-react';
+import { IExtensionHostService } from '@/platform/chrome-extension/common/extensionHost';
 import { libraryStyles } from '@/library/view/shared/styles/libraryStyles';
 import { contentStyles } from '@/library/view/shared/styles/contentStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
@@ -20,6 +21,7 @@ const MIN_LIST_WIDTH = 220;
 /** 网页库页面：只负责列表、正文与详情栏的布局，区域开合与宽度由 layout 保存。 */
 export function WebpagePage() {
   const layoutService = useService(ILayoutService);
+  const extensionHost = useService(IExtensionHostService);
   useWatchEvent(
     layoutService.onDidChangePart,
     ({ id, visibilityChanged }) => id === desktopParts.webpageList || visibilityChanged,
@@ -69,38 +71,54 @@ export function WebpagePage() {
           <header className={contentStyles.Header}>
             <Divider edge="bottom" />
             <div className={contentStyles.ExpandControl}>
-              <IconButton
-                type="button"
-                variant="ghost"
-                aria-label={localize(
-                  readingExpanded ? 'library.restoreLayout' : 'library.expandReading',
-                )}
-                title={localize(
-                  readingExpanded ? 'library.restoreLayout' : 'library.expandReading',
-                )}
-                pressed={readingExpanded}
-                aria-controls={`${desktopTestIds.primarySidebar} ${desktopTestIds.webpageListPanel}`}
-                data-testid={desktopTestIds.readerExpand}
-                onClick={() =>
-                  layoutService.setVisible(desktopParts.primarySidebar, readingExpanded)
-                }
-              >
-                {readingExpanded ? (
-                  <Minimize2
-                    aria-hidden
-                    className={contentStyles.ExpandIcon}
-                    size={16}
-                    strokeWidth={1.5}
-                  />
-                ) : (
-                  <Maximize2
-                    aria-hidden
-                    className={contentStyles.ExpandIcon}
-                    size={16}
-                    strokeWidth={1.5}
-                  />
-                )}
-              </IconButton>
+              {extensionHost.isExtension && readingExpanded ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-label={localize('extension.fullMode')}
+                  title={localize('extension.fullMode')}
+                  aria-controls={`${desktopTestIds.primarySidebar} ${desktopTestIds.webpageListPanel}`}
+                  data-testid={desktopTestIds.readerExpand}
+                  onClick={() => layoutService.setVisible(desktopParts.primarySidebar, true)}
+                >
+                  <PanelLeft aria-hidden size={15} strokeWidth={1.6} />
+                  {localize('extension.fullMode')}
+                </Button>
+              ) : (
+                <IconButton
+                  type="button"
+                  variant="ghost"
+                  aria-label={localize(
+                    readingExpanded ? 'library.restoreLayout' : 'library.expandReading',
+                  )}
+                  title={localize(
+                    readingExpanded ? 'library.restoreLayout' : 'library.expandReading',
+                  )}
+                  pressed={readingExpanded}
+                  aria-controls={`${desktopTestIds.primarySidebar} ${desktopTestIds.webpageListPanel}`}
+                  data-testid={desktopTestIds.readerExpand}
+                  onClick={() =>
+                    layoutService.setVisible(desktopParts.primarySidebar, readingExpanded)
+                  }
+                >
+                  {readingExpanded ? (
+                    <Minimize2
+                      aria-hidden
+                      className={contentStyles.ExpandIcon}
+                      size={16}
+                      strokeWidth={1.5}
+                    />
+                  ) : (
+                    <Maximize2
+                      aria-hidden
+                      className={contentStyles.ExpandIcon}
+                      size={16}
+                      strokeWidth={1.5}
+                    />
+                  )}
+                </IconButton>
+              )}
             </div>
             <DesktopWebpageActions
               trailing={

@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router';
 import { ServiceProvider } from '@/base/react/useService';
 import { MobileInitializationApp } from '@/mobile/view/MobileInitializationApp/MobileInitializationApp';
 
-/** 挂载移动端初始化应用。 */
 export function mountMobileInitializationApp(
   element: HTMLElement,
   services: IInstantiationService,

@@ -1,0 +1,8 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -141,3 +141,4 @@
+   void LoadUserDict(const string& filePaths) {
+-    vector<string> files = limonp::Split(filePaths, "|;");
++    // libsimple 始终传入一个词典路径，目录名可以包含分隔符。
++    vector<string> files{filePaths};
+     size_t lineno = 0;

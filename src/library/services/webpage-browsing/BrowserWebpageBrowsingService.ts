@@ -202,7 +202,14 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
       (!this.onRoute || this.routeWebpageId === state.selectedId)
         ? state.deletedSelected
         : undefined;
-    const selected = listedSelected ?? preservedDeleted;
+    const draftSelected =
+      !listedSelected &&
+      !preservedDeleted &&
+      state.draft !== undefined &&
+      state.draft.id === state.selectedId
+        ? state.draft.entry
+        : undefined;
+    const selected = listedSelected ?? preservedDeleted ?? draftSelected;
     const selectedDeleted = Boolean(preservedDeleted);
     if (
       itemsChanged ||
@@ -326,6 +333,8 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     previousPages: readonly CatalogEntry[],
   ): void {
     if (state.phase === 'loading' || state.phase === 'error') return;
+    // 正在阅读尚未入库的临时剪藏草稿时保持当前阅读视图，直到用户保存或主动切换其他网页。
+    if (state.draft && state.selectedId === state.draft.id && !this.routeWebpageId) return;
     // 已打开的网页经同步删除后仍保留当前路由和阅读位置。
     if (this.current.selectedDeleted && this.routeWebpageId === state.selectedId) return;
     const filter = this.current.scope;

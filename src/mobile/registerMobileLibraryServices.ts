@@ -1,3 +1,5 @@
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
+import { BrowserWebImportHost } from '@/platform/web-import/browser/BrowserWebImportHost';
 import {
   InstantiationService,
   ServiceCollection,
@@ -56,6 +58,7 @@ export function registerMobileLibraryServices(
   const services = new ServiceCollection();
   services.set(ILibraryNavigationService, navigation);
   services.set(IClipboardService, clipboard);
+  if (!services.has(IWebImportHost)) services.set(IWebImportHost, new BrowserWebImportHost());
   services.set(IClientIdService, new BrowserClientIdService());
   services.set(IPreferencesService, new BrowserPreferencesService('mobile'));
   services.set(IAnalyticsService, new BrowserAnalyticsService());

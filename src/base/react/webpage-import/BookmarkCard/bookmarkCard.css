@@ -1,0 +1,110 @@
+/* 书签阅读页：与阅读模式一致的居中版心，信息平铺不嵌套卡片。 */
+.hb-bookmark-reader {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--hb-ink);
+  font-family: var(--hb-font-ui);
+}
+.hb-bookmark-body {
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: clamp(48px, 12vh, 120px) 40px 64px;
+}
+.hb-bookmark-meta,
+.hb-bookmark-url {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hb-bookmark-meta svg,
+.hb-bookmark-url svg {
+  flex: none;
+  color: var(--hb-faint);
+}
+.hb-bookmark-domain {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-bookmark-body h1 {
+  margin: 12px 0 10px;
+  color: var(--hb-ink);
+  font: 600 clamp(24px, 2.4vw, 30px) / 1.3 var(--hb-font-ui);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.hb-bookmark-url {
+  align-items: flex-start;
+  color: var(--hb-faint);
+  font-size: 12.5px;
+}
+.hb-bookmark-url svg {
+  margin-top: 3.5px;
+}
+.hb-bookmark-url span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hb-bookmark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+.hb-bookmark-note,
+.hb-bookmark-error {
+  max-width: 460px;
+  margin: 12px 0 0;
+  color: var(--hb-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.hb-bookmark-error {
+  color: var(--hb-danger);
+}
+
+/* 手机：为悬浮顶栏和底部操作坞留出安全距离，按钮纵向铺满。 */
+.m-reader-stage .hb-bookmark-reader {
+  background: var(--hb-canvas);
+}
+.m-reader-stage .hb-bookmark-body {
+  max-width: none;
+  padding: calc(env(safe-area-inset-top) + 76px) 20px calc(var(--m-tabbar-bottom) + 88px);
+}
+.m-reader-stage .hb-bookmark-meta {
+  font-size: 13px;
+}
+.m-reader-stage .hb-bookmark-body h1 {
+  margin: 10px 0 8px;
+  font-size: 24px;
+  line-height: 1.32;
+}
+.m-reader-stage .hb-bookmark-url {
+  font-size: 13px;
+}
+.m-reader-stage .hb-bookmark-actions {
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+}
+.m-reader-stage .hb-bookmark-actions > .m-button {
+  height: 46px;
+  font-size: 15px;
+}
+.m-reader-stage .hb-bookmark-note,
+.m-reader-stage .hb-bookmark-error {
+  max-width: none;
+  margin-top: 14px;
+  padding-inline: 8px;
+  font-size: 13px;
+  text-align: center;
+}

@@ -53,6 +53,9 @@ importers:
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
+      htmlparser2:
+        specifier: 8.0.2
+        version: 8.0.2
       katex:
         specifier: ^0.18.10
         version: 0.18.10

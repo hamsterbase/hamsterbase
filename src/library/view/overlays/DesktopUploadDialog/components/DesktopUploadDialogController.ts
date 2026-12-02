@@ -1,3 +1,9 @@
+import { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
+import {
+  IWebImportHost,
+  type WebImportHost,
+  type ClipboardLink,
+} from '@/platform/web-import/common/webImportHost';
 import { localize } from '@/base/locales/nls';
 import {
   FREE_WEBPAGE_LIMIT,
@@ -41,13 +47,23 @@ interface Draft {
 export type DesktopUploadDraft = Readonly<Draft>;
 
 export class DesktopUploadDialogController extends DesktopOverlayController {
-  static create(instantiationService: IInstantiationService): void {
+  static create(instantiationService: IInstantiationService, clip?: ClipboardLink): void {
     const desktopOverlayService = instantiationService.invokeFunction((accessor) =>
       accessor.get(IDesktopOverlayService),
     );
     desktopOverlayService.createOverlay('dialog', DESKTOP_UPLOAD_DIALOG_ID, (options) =>
-      instantiationService.createInstance(DesktopUploadDialogController, options),
+      instantiationService.createInstance(DesktopUploadDialogController, options, clip),
     );
+  }
+
+  tab: 'files' | 'link';
+  readonly link: WebpageImportDraft;
+
+  setTab(tab: 'files' | 'link') {
+    if (!this.busy) {
+      this.tab = tab;
+      this.emit();
+    }
   }
 
   private readonly draftsValue: Draft[] = [];
@@ -61,13 +77,22 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
 
   constructor(
     options: DesktopOverlayInitOptions,
+    clip: ClipboardLink | undefined,
+    @IWebImportHost host: WebImportHost,
     @IDesktopOverlayService desktopOverlayService: DesktopOverlayService,
     @IWebpageService private readonly webpageService: WebpageService,
     @IAccountService private readonly accounts: AccountService,
   ) {
     super(options, desktopOverlayService);
+    this.link = this._register(new WebpageImportDraft(host, webpageService, clip));
+    this.tab = clip ? 'link' : 'files';
     this.openedOverLimit = webpageService.getState().items.length > FREE_WEBPAGE_LIMIT;
-    this.onDidChange = Event.any(this.onStatusChange, accounts.onDidChange);
+    this.onDidChange = Event.any(
+      this.onStatusChange,
+      accounts.onDidChange,
+      this.link.onDidChange,
+      webpageService.onDidChange,
+    );
   }
 
   get limitReached(): boolean {
@@ -91,7 +116,7 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
   }
 
   get busy(): boolean {
-    return this.busyValue;
+    return this.busyValue || this.link.busy;
   }
 
   get error(): string | undefined {
@@ -191,7 +216,7 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
   }
 
   close(): void {
-    if (!this.busyValue) this.dispose();
+    if (!this.busy) this.dispose();
   }
 
   private async parseDraft(draft: Draft): Promise<void> {

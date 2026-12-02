@@ -39,6 +39,12 @@ class MainActivity : BridgeActivity() {
         ViewCompat.requestApplyInsets(content)
     }
 
+    var onClipboardFocus: (() -> Unit)? = null
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) onClipboardFocus?.invoke()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // Capacitor 会在配置变化时重新设置系统栏的图标颜色。

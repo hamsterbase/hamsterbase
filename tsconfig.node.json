@@ -18,6 +18,8 @@
     "vite.config.ts",
     "vite.electron.config.ts",
     "vite.mobile.config.ts",
+    "vite.extension.config.ts",
+    "vite.extension-bg.config.ts",
     "capacitor.config.ts"
   ]
 }

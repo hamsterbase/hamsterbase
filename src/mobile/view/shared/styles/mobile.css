@@ -431,7 +431,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .m-setup-toolbar-actions > .m-icon-button:last-child {
@@ -810,6 +810,15 @@ button.m-row {
 .m-article-title.is-read {
   color: var(--hb-muted);
   font-weight: 400;
+}
+
+.m-article-snippet {
+  color: var(--hb-muted);
+  font-size: 13px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .m-article-meta {
@@ -1970,6 +1979,16 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
 
 :root[data-theme='dark'] .m-reader-page.is-snapshot .m-segmented-item:not([aria-pressed='true']) {
   color: #646763;
+}
+
+/* 书签阅读页顶栏中央的类型标签，与左右圆形玻璃按钮同高。 */
+.m-topbar .hb-bookmark-badge {
+  height: 36px;
+  padding: 0 14px;
+  gap: 6px;
+  background: color-mix(in srgb, var(--hb-surface) 88%, transparent);
+  color: var(--hb-muted);
+  font-size: 13px;
 }
 
 .m-topbar.is-reader-bar.is-hidden {

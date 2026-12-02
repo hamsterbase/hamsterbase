@@ -10,6 +10,10 @@ export class MobileWebviewNavigation implements LibraryNavigationService {
     private readonly close: () => Promise<void>,
   ) {}
 
+  get isChanging() {
+    return this.changing;
+  }
+
   open(id: string) {
     return this.change(() => this.registry.select(id));
   }

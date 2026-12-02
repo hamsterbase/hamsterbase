@@ -7,8 +7,9 @@ import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { desktopParts } from '@/library/services/desktop-layout/desktopParts';
 import { ILayoutService } from '@/library/workbench/layout/layoutService';
 import { useService } from '@/base/react/useService';
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { DesktopSidebar } from '@/library/view/modules/DesktopSidebar/DesktopSidebar';
+import { AnnotationsPage } from '@/library/view/pages/Annotations/AnnotationsPage/AnnotationsPage';
 import { WebpagePage } from '@/library/view/pages/Webpages/Library/WebpagePage/WebpagePage';
 import { LanguagePage } from '@/library/view/pages/Settings/LanguagePage/LanguagePage';
 import { AccountPage } from '@/library/view/pages/Settings/AccountPage/AccountPage';
@@ -18,6 +19,7 @@ import { ThemePage } from '@/library/view/pages/Settings/ThemePage/ThemePage';
 import { PrivacyPage } from '@/library/view/pages/Settings/PrivacyPage/PrivacyPage';
 import { SettingsLayout } from '@/library/view/shared/components/SettingsLayout/SettingsLayout';
 import {
+  DESKTOP_ANNOTATIONS_PATH,
   DESKTOP_WEBPAGES_LIBRARY_PATH,
   DESKTOP_WEBPAGE_ROUTE,
   DESKTOP_SETTINGS_PATH,
@@ -77,11 +79,13 @@ export function LibraryWorkbench({
                         layoutService.setVisible(desktopParts.primarySidebar, !expanded)
                       }
                     >
-                      <WebpagePage />
+                      <Outlet />
                     </SidebarLayout>
                   }
-                  path={DESKTOP_WEBPAGE_ROUTE}
-                />
+                >
+                  <Route element={<WebpagePage />} path={DESKTOP_WEBPAGE_ROUTE} />
+                  <Route element={<AnnotationsPage />} path={DESKTOP_ANNOTATIONS_PATH} />
+                </Route>
                 <Route
                   element={<SettingsLayout compactSidebar={compactSidebar} />}
                   path={DESKTOP_SETTINGS_PATH}

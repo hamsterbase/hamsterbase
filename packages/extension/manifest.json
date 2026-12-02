@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "HamsterBase",
+  "version": "0.1.0",
+  "description": "直连加密资料库的网页阅读、翻译、批注与 MHTML 快照保存插件",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "HamsterBase · 点击进入阅读模式并保存",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["pageCapture", "tabs", "storage", "contextMenus"],
+  "host_permissions": ["<all_urls>"],
+  "commands": {
+    "quick-save-snapshot": {
+      "suggested_key": {
+        "default": "Alt+Shift+S",
+        "mac": "Alt+Shift+S"
+      },
+      "description": "快速保存当前网页 MHTML 快照到 HamsterBase"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
