@@ -1,5 +1,6 @@
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
-import { ArrowUpRight, ChevronRight, LogOut } from 'lucide-react';
+import { SettingsGroup } from '@hamsterbase/ui/mobile';
+import { ArrowUpRight, LogOut } from 'lucide-react';
 import { Link } from 'react-router';
 import { getCurrentLocale, languageOptions } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
@@ -14,15 +15,13 @@ import {
   MOBILE_SETTINGS_ACCOUNT_PATH,
   MOBILE_TRANSLATION_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
-import { MobileSelectDialog } from '@/mobile/view/shared/components/MobileSelectDialog/MobileSelectDialog';
-import { MobileSwitch } from '@/mobile/view/shared/components/MobileSwitch/MobileSwitch';
 
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import { LibraryStorageSettings } from './LibraryStorageSettings/LibraryStorageSettings';
 
 import './clipboardSettings.css';
 
-/** 移动端设置页：Linear 风格的无边框浅灰圆角分组、双三角弹窗选择与右置退出操作。 */
+/** 移动端设置页：浅灰圆角分组、弹窗单选与右置退出操作。 */
 export function SettingsPage() {
   const imports = useService(IWebImportHost);
   useWatchEvent(imports.onDidChange);
@@ -50,136 +49,135 @@ export function SettingsPage() {
         <h1 className="m-page-title">{localize('settings.title')}</h1>
       </div>
 
-      <section className="m-section">
-        <div className="m-settings-group">
-          <Link
-            to={MOBILE_SETTINGS_ACCOUNT_PATH}
-            className="m-settings-row"
-            data-testid="mobile-settings-account"
-          >
-            <span className="m-settings-label">{localize('account.title')}</span>
-            <span className="m-sheet-value">
-              <span>{accountSummary}</span>
-              <ChevronRight aria-hidden size={16} strokeWidth={1.75} className="m-sheet-chevrons" />
-            </span>
-          </Link>
-        </div>
-      </section>
+      {imports.native?.platform !== 'ios' && (
+        <section className="m-section">
+          <SettingsGroup
+            renderLink={({ href, ...props }) => <Link {...props} to={href} />}
+            items={[
+              {
+                id: 'account',
+                type: 'link',
+                title: localize('account.title'),
+                value: accountSummary,
+                href: MOBILE_SETTINGS_ACCOUNT_PATH,
+                'data-testid': 'mobile-settings-account',
+              },
+            ]}
+          />
+        </section>
+      )}
 
       <section className="m-section">
-        <div className="m-settings-group">
-          <MobileSelectDialog
-            variant="sheet-row"
-            label={localize('common.theme')}
-            value={preferences.theme}
-            options={[
-              { value: 'light', label: localize('common.light') },
-              { value: 'dark', label: localize('common.dark') },
-            ]}
-            testId="mobile-settings-theme"
-            onChange={(next) => preferences.setTheme(next)}
-          />
-          <MobileSelectDialog
-            variant="sheet-row"
-            label={localize('common.language')}
-            value={preferences.locale}
-            options={languageOptions}
-            testId="mobile-settings-language"
-            onChange={(next) => {
-              if (next !== preferences.locale) preferences.setLocale(next);
-            }}
-          />
-          <Link
-            className="m-settings-row"
-            to={MOBILE_TRANSLATION_PATH}
-            data-testid="mobile-settings-translation"
-          >
-            <span className="m-settings-label">{localize('translation.title')}</span>
-            <ChevronRight
-              aria-hidden
-              size={16}
-              strokeWidth={1.75}
-              className="m-settings-trailing-icon"
-            />
-          </Link>
-        </div>
+        <SettingsGroup
+          renderLink={({ href, ...props }) => <Link {...props} to={href} />}
+          items={[
+            {
+              id: 'theme',
+              type: 'select',
+              title: localize('common.theme'),
+              value: preferences.theme,
+              options: [
+                { value: 'light', label: localize('common.light') },
+                { value: 'dark', label: localize('common.dark') },
+              ],
+              'data-testid': 'mobile-settings-theme',
+              onChange: (value) => preferences.setTheme(value === 'dark' ? 'dark' : 'light'),
+            },
+            {
+              id: 'language',
+              type: 'select',
+              title: localize('common.language'),
+              value: preferences.locale,
+              options: languageOptions,
+              'data-testid': 'mobile-settings-language',
+              onChange: (value) => {
+                const option = languageOptions.find((candidate) => candidate.value === value);
+                if (option) preferences.setLocale(option.value);
+              },
+            },
+            ...(imports.native?.hideTranslationEntries
+              ? []
+              : [
+                  {
+                    id: 'translation',
+                    type: 'link' as const,
+                    title: localize('translation.title'),
+                    href: MOBILE_TRANSLATION_PATH,
+                    'data-testid': 'mobile-settings-translation',
+                  },
+                ]),
+          ]}
+        />
       </section>
 
       {imports.native && (
         <section className="m-section" data-testid="clipboard-settings">
-          <h2 className="m-section-title">{localize('import.section')}</h2>
-          <div className="m-settings-group">
-            <div className="m-settings-row m-import-setting-row">
-              <div className="m-settings-label">
-                {localize('import.clipboardSetting')}
-                <div className="m-import-setting-hint">{localize('import.clipboardHint')}</div>
-              </div>
-              <MobileSwitch
-                checked={imports.enabled}
-                label={localize('import.clipboardSetting')}
-                testId="clipboard-enabled"
-                onChange={(v) => imports.setEnabled(v)}
-              />
-            </div>
-          </div>
+          <SettingsGroup
+            title={localize('import.section')}
+            items={[
+              {
+                id: 'clipboard',
+                type: 'switch',
+                title: localize('import.clipboardSetting'),
+                description: localize('import.clipboardHint'),
+                checked: imports.enabled,
+                'data-testid': 'clipboard-enabled',
+                onChange: (checked) => imports.setEnabled(checked),
+              },
+            ]}
+          />
           {imports.enabled && imports.native.platform === 'ios' && (
             <p className="m-import-setting-footnote">{localize('import.iosPasteHint')}</p>
           )}
         </section>
       )}
       <section className="m-section">
-        <div className="m-settings-group">
-          <div className="m-settings-row">
-            <span className="m-settings-label">{localize('settings.analytics')}</span>
-            <MobileSwitch
-              checked={analytics.enabled}
-              label={localize('settings.analytics')}
-              testId="mobile-settings-analytics"
-              onChange={(checked) => analytics.setEnabled(checked)}
-            />
-          </div>
-          <a
-            onClick={
-              host.onActiveChange
+        <SettingsGroup
+          items={[
+            {
+              id: 'analytics',
+              type: 'switch',
+              title: localize('settings.analytics'),
+              checked: analytics.enabled,
+              'data-testid': 'mobile-settings-analytics',
+              onChange: (checked) => analytics.setEnabled(checked),
+            },
+            {
+              id: 'privacy-policy',
+              type: 'link',
+              title: localize('settings.privacyPolicy'),
+              icon: <ArrowUpRight size={17} strokeWidth={1.75} />,
+              href: privacyPolicyUrl(getCurrentLocale()),
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              'data-testid': 'mobile-settings-privacy-policy',
+              onClick: host.onActiveChange
                 ? (event) => {
                     event.preventDefault();
                     host.openExternal(event.currentTarget.href);
                   }
-                : undefined
-            }
-            href={privacyPolicyUrl(getCurrentLocale())}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="m-settings-row"
-            data-testid="mobile-settings-privacy-policy"
-          >
-            <span className="m-settings-label">{localize('settings.privacyPolicy')}</span>
-            <ArrowUpRight
-              aria-hidden
-              size={17}
-              strokeWidth={1.75}
-              className="m-settings-trailing-icon"
-            />
-          </a>
-        </div>
+                : undefined,
+            },
+          ]}
+        />
       </section>
 
       <LibraryStorageSettings />
 
       <section className="m-section">
-        <div className="m-settings-group">
-          <button
-            type="button"
-            className="m-settings-row is-danger"
-            data-testid="mobile-switch-library"
-            onClick={() => void navigation.openPicker()}
-          >
-            <span className="m-settings-label">
-              {localize(launch.mode === 'experience' ? 'experience.exit' : 'library.switch')}
-            </span>
-            <LogOut aria-hidden size={17} strokeWidth={1.75} className="m-settings-trailing-icon" />
-          </button>
-        </div>
+        <SettingsGroup
+          items={[
+            {
+              id: 'switch-library',
+              type: 'button',
+              title: localize(launch.mode === 'experience' ? 'experience.exit' : 'library.switch'),
+              icon: <LogOut size={17} strokeWidth={1.75} />,
+              danger: true,
+              'data-testid': 'mobile-switch-library',
+              onClick: () => void navigation.openPicker(),
+            },
+          ]}
+        />
       </section>
     </main>
   );

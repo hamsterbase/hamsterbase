@@ -7,9 +7,12 @@
   --color-overlay: var(--hbm-bg-overlay);
   --color-fg: var(--hbm-fg);
   --color-muted-fg: var(--hbm-fg-muted);
+  --color-faint: var(--hbm-fg-faint);
   --color-danger: var(--hbm-fg-danger);
+  --color-primary: var(--hbm-primary-solid);
+  --color-primary-contrast: var(--hbm-primary-contrast);
   --color-line: var(--hbm-border);
-  --color-focus: var(--hbm-focus-ring);
+  --text-xs: var(--hbm-font-size-xs);
   --text-sm: var(--hbm-font-size-sm);
   --text-md: var(--hbm-font-size-md);
   --shadow-sm: var(--hbm-shadow-sm);

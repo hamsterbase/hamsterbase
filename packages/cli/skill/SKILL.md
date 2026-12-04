@@ -22,7 +22,7 @@ description: 使用 HamsterBase CLI 配置用户指定的文件夹资料库、�
 | `sync --id "$id"`                      | 双向同步指定网页，补齐这篇网页的快照，完成后可以离线阅读。                       |
 | `import "$file" [更多文件...]`         | 导入 HTML、MHTML 或 WebArchive 快照，每个文件返回一项结果。                      |
 | `list`                                 | 按资料库排序列出网页。`downloaded` 为真表示网页已出现在文件夹的本地目录中。      |
-| `list --view "$viewId"`                | 按内置视图 `all`、`unread`、`favorites` 或智能视图 ID 筛选，包含每篇的下载状态。 |
+| `list --view "$viewId"`                | 按 `all`、`unread`（待读）、`favorites` 或智能视图 ID 筛选，包含每篇的下载状态。 |
 | `search "关键词"`                      | 按标题、标签、域名和网址搜索。多个关键词用空格隔开，放在同一个参数中。           |
 | `show "$id"`                           | 读取网页元数据、标签、批注和阅读进度。                                           |
 | `read "$id"`                           | 读取 HTML、MHTML 或 WebArchive 快照的正文，结果在 `text` 字段。                  |

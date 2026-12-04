@@ -7,3 +7,5 @@ build/
 /entry/src/main/resources/rawfile/web/
 /.sign/
 /signing/
+/entry/src/main/resources/rawfile/search/
+/entry/libs/

@@ -5,6 +5,7 @@ export interface MobileRouterLocation {
   readonly pathname: string;
   readonly search: string;
   readonly hash: string;
+  readonly state?: unknown;
   /** 当前历史记录的标识；返回同一条记录时不变，改写地址（replace）时会换新。 */
   readonly key: string;
 }

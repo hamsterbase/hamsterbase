@@ -1,5 +1,6 @@
 :root {
   --hbm-space: 4px;
+  --hbm-radius-md: 8px;
   --hbm-radius-lg: 18px;
   --hbm-radius-xl: 28px;
   --hbm-touch-size: 44px;

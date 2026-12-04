@@ -32,6 +32,7 @@ import { SearchPage } from '@/mobile/view/pages/Search/SearchPage/SearchPage';
 import { AccountPage } from '@/mobile/view/pages/Settings/AccountPage/AccountPage';
 import { SettingsPage } from '@/mobile/view/pages/Settings/SettingsPage/SettingsPage';
 import { TranslationPage } from '@/mobile/view/pages/Settings/TranslationPage/TranslationPage';
+import { avoidKeyboard } from './avoidKeyboard';
 
 /** 移动端资料库主应用外壳：待读、资料库、设置与搜索四个入口共用底部导航栏，二级页自动隐藏导航栏。 */
 export function MobileLibraryApp() {
@@ -47,7 +48,11 @@ export function MobileLibraryApp() {
   const activeTab = getActiveMobileTab(location.pathname);
 
   return (
-    <div className={activeTab ? 'm-app has-tabbar' : 'm-app'} data-testid="mobile-library-app">
+    <div
+      ref={avoidKeyboard}
+      className={activeTab ? 'm-app has-tabbar' : 'm-app'}
+      data-testid="mobile-library-app"
+    >
       <div className="m-tab-content">
         <Routes>
           <Route path={MOBILE_INBOX_PATH} element={<InboxPage onImport={() => open()} />} />

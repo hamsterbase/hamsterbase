@@ -103,6 +103,9 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
       case 'read':
         doc.updateReadState(change.value);
         break;
+      case 'opened':
+        if (!doc.markOpened()) return { id: doc.getId(), summary: doc.getSummary() };
+        return this.save(doc, { touch: false });
       case 'favorite':
         doc.updateFavorite(change.value);
         break;

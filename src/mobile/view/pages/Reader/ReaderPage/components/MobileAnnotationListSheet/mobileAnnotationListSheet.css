@@ -1,0 +1,50 @@
+.m-annotation-list {
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+}
+
+.m-annotation-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.m-annotation-item-text,
+.m-annotation-item-note {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.m-annotation-item-text:active,
+.m-annotation-item-note:active {
+  opacity: 0.6;
+}
+
+.m-annotation-item-text {
+  padding-top: 8px;
+}
+
+/* 上下留白计入点按区域，同时作为批注之间的间距。 */
+.m-annotation-item-note {
+  min-height: 44px;
+  padding-block: 6px 16px;
+  white-space: pre-line;
+}
+
+.m-annotation-item-text {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.m-annotation-item-note {
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.m-annotation-item-note.is-empty {
+  color: var(--hb-faint);
+}

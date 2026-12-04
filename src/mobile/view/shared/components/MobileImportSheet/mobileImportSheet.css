@@ -6,50 +6,6 @@
   padding: 0 2px;
 }
 
-.m-web-import-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: -2px -8px -4px 0;
-}
-
-.m-web-import-header h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-}
-
-.m-web-import-close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--hb-muted);
-  transition:
-    background-color 0.12s,
-    color 0.12s,
-    transform 0.12s;
-}
-
-.m-web-import-close:active {
-  background: var(--hb-soft);
-  color: var(--hb-ink);
-  transform: scale(0.95);
-}
-
-.m-web-import-close:disabled {
-  opacity: 0.45;
-}
-
 .m-web-import-toggle {
   display: flex;
   align-items: center;
@@ -72,6 +28,7 @@
   color: var(--hb-muted);
 }
 
+/* 保存书签与保存快照等宽并排；只有一个操作时占满整行。 */
 .m-web-import-actions {
   display: flex;
   gap: 10px;
@@ -79,17 +36,10 @@
 
 .m-web-import-actions > .m-button {
   flex: 1;
+  min-width: 0;
   height: 46px;
+  padding-inline: 8px;
   font-size: 15px;
-}
-
-.m-web-import-hint {
-  margin: -4px 0 0;
-  padding-inline: 4px;
-  color: var(--hb-muted);
-  font-size: 12.5px;
-  line-height: 1.5;
-  text-align: center;
 }
 
 .m-web-import-file {
@@ -132,10 +82,4 @@
 
 .m-web-import-file:disabled {
   opacity: 0.45;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .m-web-import-close {
-    transition: none;
-  }
 }

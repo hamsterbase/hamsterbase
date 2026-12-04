@@ -22,6 +22,7 @@ export type MobileCollectionId = 'all' | 'favorites';
 
 export interface MobileReaderLocationState {
   readonly backTo?: string;
+  readonly openSource?: 'auto';
 }
 
 export function isMobileCollectionId(value: string | undefined): value is MobileCollectionId {

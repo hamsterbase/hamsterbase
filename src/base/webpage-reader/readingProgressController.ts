@@ -15,9 +15,11 @@ import {
 
 /** 认定为主动翻阅的最小滚动位移，防止微抖或误触覆写远端进度。 */
 const ACTIVE_SCROLL_THRESHOLD_PX = 80;
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 export interface ReadingProgressHost {
   readonly clientId: string;
+  readonly onUserScroll: (webpageId: string) => void;
   readonly onSave: (webpageId: string, progress: ReadingProgress) => void;
 }
 
@@ -55,6 +57,7 @@ export class ReadingProgressController {
   private dirtyAt: number | undefined;
   private suppressUntil = 0;
   private suppressTargetScrollTop: number | undefined;
+  private scrollInputAt = -Infinity;
   private readonly handleVisibility: () => void;
   private readonly handlePageHide: () => void;
 
@@ -177,7 +180,55 @@ export class ReadingProgressController {
     }
     let activeScroller: Element | null | undefined = restoredScroller;
 
+    // scrollTo 和恢复进度也会产生原生 scroll 事件。只有正文收到滚动输入并实际移动才消点。
+    const listeners = new AbortController();
+    const listen = { capture: true, passive: true, signal: listeners.signal };
+    const doc = contentWindow.document;
+    const noteInput = (event: Event) => {
+      if (event.isTrusted) this.scrollInputAt = performance.now();
+    };
+    doc.addEventListener(
+      'wheel',
+      (event) => {
+        if (event.deltaY && !event.ctrlKey) noteInput(event);
+      },
+      listen,
+    );
+    doc.addEventListener('touchmove', noteInput, listen);
+    doc.addEventListener(
+      'keydown',
+      (event) => {
+        if (SCROLL_KEYS.has(event.key)) noteInput(event);
+      },
+      listen,
+    );
+    doc.addEventListener(
+      'pointerdown',
+      (event) => {
+        const element = event.target as HTMLElement | null;
+        if (
+          event.button === 1 ||
+          (element?.clientWidth &&
+            event.clientX >=
+              element.getBoundingClientRect().left + element.clientLeft + element.clientWidth)
+        )
+          noteInput(event);
+      },
+      listen,
+    );
+    doc.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.buttons === 1) noteInput(event);
+      },
+      listen,
+    );
+
     const handleScroll = (event: Event) => {
+      if (event.isTrusted && performance.now() - this.scrollInputAt < 500) {
+        this.scrollInputAt = -Infinity;
+        this.host.onUserScroll(options.webpageId);
+      }
       const targetScroller = scrollTargetElement(event.target);
       const key: EventTarget = targetScroller ?? contentWindow;
       const next = measureReadingScroll(contentWindow, targetScroller);
@@ -214,10 +265,7 @@ export class ReadingProgressController {
       );
     };
 
-    contentWindow.document.addEventListener('scroll', handleScroll, {
-      passive: true,
-      capture: true,
-    });
+    doc.addEventListener('scroll', handleScroll, listen);
     const attached: AttachedDocument = {
       webpageId: options.webpageId,
       window: contentWindow,
@@ -231,7 +279,7 @@ export class ReadingProgressController {
       set activeScroller(value: Element | null | undefined) {
         activeScroller = value;
       },
-      cleanup: () => contentWindow.document.removeEventListener('scroll', handleScroll, true),
+      cleanup: () => listeners.abort(),
     };
     this.attached = attached;
 
@@ -252,6 +300,7 @@ export class ReadingProgressController {
   /** 批注或页内锚点跳转前先保存当前阅读位置，再无条件抑制跳转滚动，避免把批注处当成新进度。 */
   markProgrammaticJump(durationMs = 800): void {
     this.flush();
+    this.scrollInputAt = -Infinity;
     this.suppressTargetScrollTop = undefined;
     this.suppressUntil = Math.max(this.suppressUntil, Date.now() + durationMs);
   }
@@ -302,6 +351,7 @@ export class ReadingProgressController {
   }
 
   private suppressFor(view: Window, durationMs: number, scroller?: Element): void {
+    this.scrollInputAt = -Infinity;
     const currentTop = measureReadingScroll(view, scroller).scrollTop;
     this.suppressTargetScrollTop = scroller ? undefined : currentTop;
     if (this.attached?.window === view) {
@@ -311,6 +361,7 @@ export class ReadingProgressController {
   }
 
   private detachFrame(): void {
+    this.scrollInputAt = -Infinity;
     const current = this.attached;
     this.attached = undefined;
     current?.cleanup();

@@ -1,3 +1,12 @@
+.m-library-qr-hint {
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* 取景区保持固定正方形，相机启动、扫描与失败之间不跳动。相机画面底色在深浅色主题下都固定为深色。 */
 .m-library-qr-preview,
 .m-library-qr-unavailable {
@@ -124,7 +133,7 @@
 /* 预留两行高度，提示文字在启动、扫描与识别失败之间切换时弹窗高度不变。 */
 .m-library-qr-status {
   min-height: calc(2 * 1.45em);
-  margin: 12px 4px 0;
+  margin: 0 4px;
   color: var(--hb-muted);
   font-size: 13px;
   line-height: 1.45;

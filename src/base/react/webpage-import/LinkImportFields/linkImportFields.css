@@ -139,35 +139,35 @@
 }
 
 /* 移动端抽屉：字段直接平铺，输入框为单层柔和填充，聚焦时才出现描边。 */
-.m-sheet .hb-link-fields {
+.m-web-import .hb-link-fields {
   gap: 16px;
 }
-.m-sheet .hb-link-field label {
+.m-web-import .hb-link-field label {
   font-size: 13px;
   line-height: 18px;
 }
-.m-sheet .hb-link-title-label {
+.m-web-import .hb-link-title-label {
   min-height: 18px;
 }
-.m-sheet .hb-link-input,
-.m-sheet .hb-link-fields textarea {
+.m-web-import .hb-link-input,
+.m-web-import .hb-link-fields textarea {
   border-color: transparent;
   border-radius: 12px;
   background: var(--hb-soft);
 }
-.m-sheet .hb-link-input:focus-within,
-.m-sheet .hb-link-fields textarea:focus {
+.m-web-import .hb-link-input:focus-within,
+.m-web-import .hb-link-fields textarea:focus {
   border-color: var(--hb-checkbox-border);
   background: var(--hb-canvas);
 }
-.m-sheet .hb-link-input {
+.m-web-import .hb-link-input {
   height: 44px;
   padding: 0 6px 0 12px;
 }
-.m-sheet .hb-link-input input {
+.m-web-import .hb-link-input input {
   font-size: 15px;
 }
-.m-sheet .hb-link-paste {
+.m-web-import .hb-link-paste {
   height: 32px;
   padding: 0 12px;
   border-radius: 9999px;
@@ -175,19 +175,19 @@
   font-size: 14px;
   line-height: 32px;
 }
-.m-sheet .hb-link-paste:active:not(:disabled) {
+.m-web-import .hb-link-paste:active:not(:disabled) {
   background: var(--hb-selected);
 }
-.m-sheet .hb-link-fields textarea {
+.m-web-import .hb-link-fields textarea {
   padding: 11px 12px;
   font-size: 15px;
   line-height: 22px;
 }
-.m-sheet .hb-link-fields textarea.awaiting-title:not(:focus) {
+.m-web-import .hb-link-fields textarea.awaiting-title:not(:focus) {
   background-image: linear-gradient(var(--hb-selected), var(--hb-selected));
   background-position: 12px 17px;
 }
-.m-sheet .hb-link-source {
+.m-web-import .hb-link-source {
   margin-top: -6px;
   padding-inline: 2px;
   font-size: 12.5px;

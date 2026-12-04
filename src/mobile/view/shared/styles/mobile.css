@@ -1,24 +1,59 @@
 /* 移动端独立样式系统：对齐 HamsterBase 桌面端 Linear 灰白克制风格，配色复用 --hb-* 主题变量。 */
 
 :root {
+  --m-safe-top: env(safe-area-inset-top, 0px);
+  --m-safe-right: env(safe-area-inset-right, 0px);
+  --m-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --m-safe-left: env(safe-area-inset-left, 0px);
   --m-gutter: 16px;
   --m-tabbar: 50px;
   --m-tabbar-radius: calc(var(--m-tabbar) / 2);
-  --m-tabbar-bottom: max(10px, env(safe-area-inset-bottom));
+  --m-tabbar-bottom: max(10px, var(--m-safe-bottom));
   --m-control-shadow: 0 2px 8px rgb(0 0 0 / 9%);
   --m-modal-shadow: var(--hb-compact-dialog-shadow);
   --m-float-shadow: var(--hb-menu-shadow);
   --m-float-shadow-strong: var(--hb-compact-dialog-shadow);
   --m-sheet-backdrop: rgb(0 0 0 / 20%);
-  --m-ref-backdrop: rgb(0 0 0 / 20%);
   --m-font-ui: var(--font-menu, var(--hb-font-ui));
   --m-font-mono: var(--hb-font-mono);
+
+  /* 移动组件库（@hamsterbase/ui/mobile）主题 */
+  --hbm-bg-panel: var(--hb-surface);
+  --hbm-bg-muted: var(--hb-soft);
+  --hbm-bg-pressed: var(--hb-selected);
+  --hbm-bg-selected: var(--hb-selected);
+  --hbm-bg-overlay: var(--m-sheet-backdrop);
+  --hbm-fg: var(--hb-ink);
+  --hbm-fg-muted: var(--hb-muted);
+  --hbm-fg-faint: var(--hb-faint);
+  --hbm-fg-danger: var(--hb-danger);
+  --hbm-primary-solid: var(--hb-accent);
+  --hbm-primary-contrast: var(--hb-accent-contrast);
+  --hbm-border: var(--hb-input-line);
+  --hbm-font-size-xs: 12px;
+  --hbm-font-size-sm: 13.5px;
+  --hbm-font-size-md: 14.5px;
+  --hbm-shadow-sm: var(--m-control-shadow);
+  --hbm-shadow-float: var(--m-float-shadow);
+  --hbm-shadow-modal: 0 0 0 0.5px var(--hb-line), var(--m-modal-shadow);
+  --hbm-radius-lg: 14px;
+  --hbm-radius-xl: 20px;
+  --hbm-row-height: 48px;
 }
 
 :root[data-theme='dark'] {
   --m-control-shadow: 0 2px 8px rgb(0 0 0 / 40%);
   --m-sheet-backdrop: rgb(0 0 0 / 56%);
-  --m-ref-backdrop: rgb(0 0 0 / 56%);
+}
+
+/* 旋转屏幕时避免页面滚动条挤窄弹层，长内容在面板内滚动。 */
+:root:has(dialog:modal) {
+  overflow: hidden;
+}
+
+/* 键盘弹出时弹层的底部留白会增大，输入框滚动到留白以上。 */
+.m-app dialog :is(input, textarea) {
+  scroll-margin-bottom: var(--hbm-inset-bottom);
 }
 
 /* 应用外壳与滚动容器 */
@@ -27,8 +62,6 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding-right: env(safe-area-inset-right);
-  padding-left: env(safe-area-inset-left);
   background: var(--hb-canvas);
   color: var(--hb-ink);
   font: 14.5px / 1.45 var(--m-font-ui);
@@ -61,16 +94,17 @@
 }
 
 .m-page {
+  padding-inline: var(--m-safe-left) var(--m-safe-right);
   flex: 1;
   min-height: 0;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-bottom: max(24px, var(--m-safe-bottom));
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 .m-page:not(:has(> .m-topbar)) {
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--m-safe-top);
 }
 
 .m-app.has-tabbar .m-page {
@@ -82,7 +116,7 @@
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
-  scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(88px + var(--m-safe-bottom));
 }
 
 .m-page.has-bottom-bar > * {
@@ -121,7 +155,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top) + 8px) var(--m-gutter) 8px;
+  padding: calc(var(--m-safe-top) + 8px) var(--m-gutter) 8px;
   pointer-events: none;
 }
 
@@ -228,9 +262,9 @@
 /* 悬浮底部导航栏：左侧待读/资料库/设置纯图标胶囊 + 右侧独立圆形搜索按钮 */
 .m-tabbar-dock {
   position: absolute;
-  right: var(--m-gutter);
+  right: calc(var(--m-gutter) + var(--m-safe-right));
   bottom: var(--m-tabbar-bottom);
-  left: var(--m-gutter);
+  left: calc(var(--m-gutter) + var(--m-safe-left));
   z-index: 20;
   display: flex;
   align-items: center;
@@ -403,9 +437,9 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  min-height: calc(56px + env(safe-area-inset-top));
+  min-height: calc(56px + var(--m-safe-top));
   margin: 0;
-  padding: calc(env(safe-area-inset-top) + 10px) var(--m-gutter) 10px;
+  padding: calc(var(--m-safe-top) + 10px) var(--m-gutter) 10px;
   background: color-mix(in srgb, var(--hb-canvas) 94%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -861,19 +895,13 @@ button.m-row {
   gap: 4px;
 }
 
-.m-setup-toolbar .m-select {
+.m-setup-language {
   height: 30px;
-  padding: 0 8px 0 10px;
   border-color: transparent;
   background: transparent;
   color: var(--hb-muted);
   box-shadow: none;
   font-size: 12.5px;
-}
-
-.m-setup-toolbar .m-select:active {
-  background: var(--hb-soft);
-  color: var(--hb-ink);
 }
 
 .m-setup-header {
@@ -900,7 +928,7 @@ button.m-row {
   font-variant-numeric: tabular-nums;
 }
 
-.m-unread-dot {
+.m-unopened-dot {
   flex: none;
   width: 6px;
   height: 6px;
@@ -1070,116 +1098,6 @@ button.m-row {
   opacity: 0.4;
 }
 
-/* 选择按钮与单选弹窗 */
-.m-select {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  max-width: 100%;
-  height: 32px;
-  padding: 0 9px 0 11px;
-  border: 0.5px solid var(--hb-line);
-  border-radius: 8px;
-  background: var(--hb-control);
-  color: var(--hb-ink);
-  box-shadow: var(--m-control-shadow);
-  font-size: 13px;
-  font-weight: 480;
-  white-space: nowrap;
-  transition: background-color 0.12s;
-}
-
-.m-select::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-
-.m-select:active {
-  background: var(--hb-soft);
-}
-
-.m-select-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.m-select-icon {
-  flex: none;
-  color: var(--hb-muted);
-}
-
-.m-ref-dialog {
-  position: fixed;
-  inset: 0;
-  width: clamp(0px, 78vw, 320px);
-  max-height: calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  margin: auto;
-  padding: 8px;
-  border: 0.5px solid var(--hb-line);
-  border-radius: 12px;
-  background: var(--hb-surface);
-  color: var(--hb-ink);
-  box-shadow: var(--m-modal-shadow);
-  font: 14.5px / 1.45 var(--m-font-ui);
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.m-ref-dialog button {
-  font: inherit;
-  color: inherit;
-}
-
-.m-ref-dialog::backdrop {
-  background: var(--m-ref-backdrop);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-.m-ref-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--hb-ink);
-  font-size: 14px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.m-ref-option::before {
-  content: '';
-  flex: none;
-  box-sizing: border-box;
-  width: 15px;
-  height: 15px;
-  border: 1.5px solid var(--hb-faint);
-  border-radius: 50%;
-}
-
-.m-ref-option[aria-pressed='true']::before {
-  border-color: var(--hb-ink);
-  background: radial-gradient(circle, var(--hb-ink) 0 42%, transparent 46%);
-}
-
-.m-ref-option:active {
-  background: var(--hb-soft);
-}
-
 /* 按钮与底部操作栏 */
 .m-bottom-bar {
   position: sticky;
@@ -1189,7 +1107,7 @@ button.m-row {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px var(--m-gutter) calc(12px + env(safe-area-inset-bottom));
+  padding: 12px var(--m-gutter) calc(12px + var(--m-safe-bottom));
   background: linear-gradient(
     to top,
     var(--hb-canvas) 78%,
@@ -1312,241 +1230,9 @@ button.m-row {
   color: var(--hb-faint);
 }
 
-/* 底部抽屉 Sheet：仅对遮罩背景色做淡入，保持抽屉卡片全程不透明避免底层内容透出。 */
-dialog.m-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: var(--m-sheet-backdrop);
-  color: var(--hb-ink);
-  font: 14.5px / 1.45 var(--m-font-ui);
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  animation: m-backdrop-fade 0.16s ease-out;
-}
-
-dialog.m-sheet-backdrop button {
-  font: inherit;
-  color: inherit;
-}
-
-dialog.m-sheet-backdrop:not([open]) {
-  display: none;
-}
-
-dialog.m-sheet-backdrop::backdrop {
-  background: transparent;
-}
-
-.m-sheet {
-  width: min(100%, 480px);
-  max-height: calc(100dvh - 48px - env(safe-area-inset-top));
-  padding: 10px max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
-  border-top: 0.5px solid var(--hb-line);
-  border-radius: 18px 18px 0 0;
-  background: var(--hb-surface);
-  color: var(--hb-ink);
-  box-shadow: var(--m-modal-shadow);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  animation: m-rise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-dialog.m-sheet-backdrop.is-centered {
-  align-items: center;
-  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-    calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-}
-
-dialog.m-sheet-backdrop.is-centered > .m-sheet {
-  width: min(100%, 360px);
-  max-height: 100%;
-  padding: 18px 16px 16px;
-  border: 0.5px solid var(--hb-line);
-  border-radius: 20px;
-}
-
-dialog.m-sheet-backdrop.is-centered .m-sheet-body {
-  padding: 0 2px 14px;
-}
-
-/* 居中弹窗右上角的图标关闭按钮，标题区为其留出空间。 */
-.m-sheet.has-close {
-  position: relative;
-}
-
-dialog.m-sheet-backdrop .m-sheet.has-close > .m-sheet-body {
-  padding-right: 40px;
-}
-
-dialog.m-sheet-backdrop .m-sheet-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--hb-muted);
-  transition:
-    background-color 0.12s,
-    color 0.12s,
-    transform 0.12s;
-}
-
-dialog.m-sheet-backdrop .m-sheet-close:active {
-  background: var(--hb-soft);
-  color: var(--hb-ink);
-  transform: scale(0.95);
-}
-
-.m-sheet-grabber {
-  width: 32px;
-  height: 3.5px;
-  margin: 0 auto 12px;
-  border-radius: 9999px;
-  background: var(--hb-input-line);
-}
-
-.m-sheet-body {
-  padding: 2px 2px 12px;
-}
-
-.m-sheet-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 560;
-  letter-spacing: -0.015em;
-}
-
-.m-sheet-message {
-  margin: 4px 0 0;
-  color: var(--hb-muted);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-
-.m-sheet-group {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--hb-soft);
-}
-
-.m-sheet-group + .m-sheet-group {
-  margin-top: 10px;
-}
-
-.m-sheet-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 16px;
-  border: 0;
-  background: transparent;
-  color: var(--hb-ink);
-  font-size: 14.5px;
-  font-weight: 400;
-  text-align: left;
-}
-
-.m-sheet-action > :first-child {
-  min-width: 0;
-}
-
-.m-sheet-group > .m-sheet-action + .m-sheet-action {
-  border-top: 1px solid var(--hb-surface);
-}
-
-.m-sheet-action:active {
-  background: var(--hb-selected);
-}
-
-.m-sheet-action:disabled {
-  opacity: 0.45;
-}
-
-/* 排序当前项与常规确认项保持灰白中性，对齐桌面端菜单选中态。 */
-.m-sheet-action.is-accent {
-  color: var(--hb-ink);
-  font-weight: 550;
-}
-
-.m-sheet-action.is-danger {
-  color: var(--hb-danger);
-}
-
-.m-sheet-action.is-cancel {
-  color: var(--hb-muted);
-}
-
-.m-sheet-icon {
-  flex: none;
-  color: var(--hb-muted);
-}
-
-.m-sheet-value {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  max-width: 60%;
-  color: var(--hb-muted);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.m-sheet-value > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.m-sheet-chevrons {
-  flex: none;
-  color: var(--hb-faint);
-}
-
-.m-sheet-action.is-danger .m-sheet-icon {
-  color: currentColor;
-}
-
 @keyframes m-fade {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes m-backdrop-fade {
-  from {
-    background-color: transparent;
-  }
-}
-
-@keyframes m-rise {
-  from {
-    transform: translateY(100%);
   }
 }
 
@@ -1710,41 +1396,6 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
   border-color: var(--hb-accent);
   background: var(--hb-accent);
   color: var(--hb-accent-contrast);
-}
-
-.m-switch {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  width: 44px;
-  height: 26px;
-  padding: 2px;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--hb-input-line);
-  transition: background-color 0.2s;
-}
-
-.m-switch[aria-checked='true'] {
-  background: var(--hb-accent);
-}
-
-.m-switch:disabled {
-  opacity: 0.45;
-}
-
-.m-switch-thumb {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--hb-accent-contrast);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.m-switch[aria-checked='true'] .m-switch-thumb {
-  transform: translateX(18px);
 }
 
 /* 分组卡片：设置页使用 */
@@ -1952,8 +1603,17 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
   left: 0;
   z-index: 25;
   height: 2px;
-  background: transparent;
   pointer-events: none;
+}
+
+/* 状态栏下方的正文由底色遮住，进度细线仍贴着屏幕上沿。 */
+.m-reader-progress::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--m-safe-top);
+  background: var(--hb-canvas);
+  content: '';
 }
 
 .m-reader-progress-fill {
@@ -1965,12 +1625,23 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
 .m-topbar.is-reader-bar {
   position: absolute;
   top: 0;
-  right: 0;
-  left: 0;
+  right: var(--m-safe-right);
+  left: var(--m-safe-left);
   z-index: 20;
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
+}
+
+/* 右侧有两个按钮时，中间的模式切换仍相对屏幕居中；窄屏放不下时自动让位。 */
+.m-topbar.is-reader-bar {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+}
+
+.m-topbar.is-reader-bar > .m-topbar-actions {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .m-reader-page.is-snapshot .m-topbar.is-reader-bar::before {
@@ -2003,9 +1674,9 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
 
 .m-reader-banner {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 52px);
-  right: var(--m-gutter);
-  left: var(--m-gutter);
+  top: calc(var(--m-safe-top) + 52px);
+  right: calc(var(--m-gutter) + var(--m-safe-right));
+  left: calc(var(--m-gutter) + var(--m-safe-left));
   z-index: 18;
   display: flex;
   align-items: center;
@@ -2021,6 +1692,7 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
 }
 
 .m-reader-stage {
+  margin-inline: var(--m-safe-left) var(--m-safe-right);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -2038,6 +1710,11 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
   height: 100%;
   border: 0;
   background: transparent;
+}
+
+/* 模态层关闭时同步恢复正文的触摸手势，避免 WebView 继续拦截 iframe 内的滑动。 */
+:root:has(dialog:modal) .m-reader-frame {
+  touch-action: none;
 }
 
 .m-reader-frame.is-fade-in {
@@ -2115,67 +1792,6 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
   margin-top: 8px;
 }
 
-.m-settings-group {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--hb-soft);
-}
-
-.m-settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 0;
-  background: transparent;
-  color: var(--hb-ink);
-  font-size: 14.5px;
-  font-weight: 400;
-  text-align: left;
-}
-
-.m-settings-group > .m-sheet-action {
-  min-height: 48px;
-  padding: 10px 16px;
-  font-weight: 400;
-}
-
-.m-settings-group > :is(.m-sheet-action, .m-settings-row) + :is(.m-sheet-action, .m-settings-row) {
-  border-top: 1px solid var(--hb-canvas);
-}
-
-a.m-settings-row:active,
-button.m-settings-row:active,
-.m-settings-group > .m-sheet-action:active {
-  background: var(--hb-selected);
-}
-
-.m-settings-row:disabled {
-  opacity: 0.45;
-}
-
-.m-settings-label {
-  flex: none;
-  color: var(--hb-ink);
-}
-
-.m-settings-trailing-icon {
-  flex: none;
-  color: var(--hb-faint);
-}
-
-.m-settings-row.is-danger,
-.m-settings-row.is-danger .m-settings-label,
-.m-settings-row.is-danger .m-settings-trailing-icon {
-  color: var(--hb-danger);
-}
-
 /* 操作按钮行 */
 .m-action-row {
   display: flex;
@@ -2188,8 +1804,6 @@ button.m-settings-row:active,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .m-sheet,
-  dialog.m-sheet-backdrop,
   .m-toast,
   .m-skeleton-row,
   .m-reader-frame.is-fade-in,
@@ -2201,10 +1815,8 @@ button.m-settings-row:active,
   .m-tabbar-search,
   .m-tabbar-search::before,
   .m-segmented-thumb,
-  .m-switch-thumb,
   .m-back,
   .m-top-action,
-  .m-select,
   .m-button,
   .m-float-action,
   .m-topbar.is-reader-bar,
@@ -2212,8 +1824,7 @@ button.m-settings-row:active,
   .m-nav-row,
   .m-nav-row-icon,
   .m-input-box,
-  .m-ack-row,
-  .m-sheet-close {
+  .m-ack-row {
     transition: none;
   }
 }

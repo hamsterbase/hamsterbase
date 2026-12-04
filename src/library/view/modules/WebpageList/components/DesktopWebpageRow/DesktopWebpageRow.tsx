@@ -110,6 +110,7 @@ export function DesktopWebpageRow({
             </span>
           )}
         </span>
+        {webpage.isOpened ? null : <span className={listStyles.UnopenedDot} aria-hidden />}
       </button>
       {anchor ? (
         <Menu

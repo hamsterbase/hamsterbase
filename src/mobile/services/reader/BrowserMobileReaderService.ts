@@ -3,10 +3,10 @@ import { Disposable, MutableDisposable, toDisposable } from '@hamsterbase/founda
 import { IMobileHostService, type MobileHostService } from '../host/mobileHostService';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
-import { bindReaderAppearance, createReaderDocument } from '@/base/webpage-reader/readerDocument';
+import { bindReaderDocument, createReaderDocument } from '@/base/webpage-reader/readerDocument';
+import { createReaderFrameUrl } from '@/base/webpage-reader/readerFrame';
 import { measureReadingScroll } from '@hamsterbase-vendor/reading-position';
 import { ReadingProgressController } from '@/base/webpage-reader/readingProgressController';
-import { WebpageAnnotationFrame } from '@/base/webpage-annotations/webpageAnnotations';
 import { configuredTranslationConnection } from '@/base/webpage-translation/translationConfig';
 import {
   ITranslationService,
@@ -27,9 +27,14 @@ import {
   type WebpageService,
   type WebpageSnapshot,
 } from '@/services/webpage/common/webpageService';
-import { MOBILE_TRANSLATION_PATH, parseMobileReaderWebpageId } from '../routes/mobileRoutes';
+import {
+  MOBILE_TRANSLATION_PATH,
+  parseMobileReaderWebpageId,
+  type MobileReaderLocationState,
+} from '../routes/mobileRoutes';
 import { IMobileRouterService, type MobileRouterService } from '../router/mobileRouterService';
 import { IMobileToastService, type MobileToastService } from '../toast/mobileToastService';
+import { MobileReaderAnnotations } from './MobileReaderAnnotations';
 import type {
   MobileReaderDocumentStatus,
   MobileReaderMode,
@@ -94,7 +99,7 @@ const MOBILE_SNAPSHOT_CSS = `
 function readSafeAreaTop(): number {
   const probe = document.createElement('div');
   probe.style.cssText =
-    'position:fixed;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)';
+    'position:fixed;top:0;visibility:hidden;pointer-events:none;padding-top:var(--m-safe-top)';
   document.body.append(probe);
   const value = Number.parseFloat(getComputedStyle(probe).paddingTop) || 0;
   probe.remove();
@@ -130,7 +135,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
   private readonly frameListeners = this._register(new MutableDisposable());
   private readonly progress: ReadingProgressController;
   readonly translation;
-  private readonly annotations = this._register(new MutableDisposable<WebpageAnnotationFrame>());
+  readonly annotations: MobileReaderAnnotations;
   private frameWindow: Window | undefined;
   private snapshot: WebpageSnapshot | undefined;
   private snapshotUrl: string | undefined;
@@ -166,11 +171,14 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.progress = this._register(
       new ReadingProgressController({
         clientId: clientIdService.clientId,
+        onUserScroll: (id) => this.webpageService.onReaderScroll(toWebpageId(id)),
         onSave: (id, progress) => {
           void this.webpageService.updateReadingProgress(toWebpageId(id), progress).catch(() => {});
         },
       }),
     );
+    this.annotations = this._register(new MobileReaderAnnotations(webpageService, toastService));
+    this._register(this.annotations.onDidChange(() => this.changeEmitter.fire()));
     this.translation = this._register(translations.createReader(() => this.changeEmitter.fire()));
     this._register(translations.onDidChange(() => this.translation.configChanged()));
     this._register(routerService.onDidChangeLocation(() => this.syncRoute()));
@@ -264,7 +272,24 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.changeEmitter.fire();
   }
 
-  attachFrame(frame: HTMLIFrameElement, documentUrl: string): (() => void) | undefined {
+  revealAnnotation(annotationId: string): void {
+    const elements = this.annotations.elementsFor(annotationId);
+    if (elements.length === 0) {
+      this.annotations.edit(annotationId);
+      return;
+    }
+    this.progress.markProgrammaticJump();
+    if (this.frameWindow?.document.documentElement.dataset.hbTranslateMode === 'translated-only') {
+      this.translation.reveal(elements);
+    }
+    this.annotations.focus(annotationId);
+  }
+
+  attachFrame(
+    frame: HTMLIFrameElement,
+    documentUrl: string,
+    noteIcon: SVGSVGElement | null,
+  ): (() => void) | undefined {
     const webpageId = this.snapshot?.webpageId;
     if (!webpageId || documentUrl !== this.documentUrlValue || this.routeWebpageId !== webpageId)
       return;
@@ -274,12 +299,8 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
 
     this.frameWindow = contentWindow;
     this.applyMobileReaderStyle();
+    this.annotations.attach(contentWindow, noteIcon);
     if (this.resolveDisplayMode() === 'reader') {
-      // 手机只展示同步的原文高亮，正文轻点仍由工具栏处理。
-      this.annotations.value = new WebpageAnnotationFrame(contentWindow, {});
-      this.annotations.value.setAnnotations(
-        this.webpageService.getState().info.value?.annotations ?? [],
-      );
       this.translation.attach(contentWindow.document, webpageId, this.state.webpage?.title ?? '', {
         onWillDetach: () => this.progress.flush(),
         onLayoutScroll: () => this.progress.suppressScroll(),
@@ -293,7 +314,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     };
     const appearance =
       this.resolveDisplayMode() === 'reader'
-        ? bindReaderAppearance(
+        ? bindReaderDocument(
             contentWindow.document.documentElement,
             this.preferencesService,
             'mobile',
@@ -346,7 +367,8 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       const selection = contentWindow.getSelection();
       if (selection && !selection.isCollapsed) return;
       const target = event.target as Element | null;
-      if (target?.closest('a, button, input, textarea, select, label, summary')) return;
+      if (target?.closest('a, button, input, textarea, select, label, summary, video')) return;
+      if (this.annotations.handleTap(target)) return;
       this.chromeHiddenValue = !this.chromeHiddenValue;
       this.changeEmitter.fire();
     };
@@ -399,7 +421,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
   };
 
   /**
-   * 计算正文顶部额外留白：iframe 内的 `env(safe-area-inset-top)` 恒为 0，由外层补上顶部安全区；
+   * 计算正文顶部额外留白：iframe 无法读取宿主的安全区，由外层补上顶部留白；
    * 显示删除横幅时再按横幅实际底边补足。`compensate` 为真且正文已滚动时，按正文实际下移的距离
    * 同步滚动，保持正在阅读的文字不跳动；快照自带的 body 留白覆盖了预留值时不会产生位移。
    */
@@ -514,21 +536,19 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     if (nextId !== this.routeWebpageId) {
       this.translation.reset();
       this.progress.setWebpage(nextId, undefined);
+      this.annotations.setWebpage(nextId);
       this.routeWebpageId = nextId;
       this.scrollProgressValue = 0;
       this.chromeHiddenValue = false;
       if (!nextId) {
         this.clearSnapshot();
         this.updateLoading(false, undefined);
-        if (this.webpageService.getState().deletedSelected) {
-          void this.webpageService.select(undefined).catch(() => undefined);
-        }
+        void this.webpageService.select(undefined).catch(() => undefined);
         this.changeEmitter.fire();
         return;
       }
-      if (this.webpageService.selectedId !== nextId) {
-        void this.webpageService.select(nextId).catch(() => undefined);
-      }
+      const location = this.routerService.location.state as MobileReaderLocationState | null;
+      this.webpageService.open(nextId, location?.openSource ?? 'user');
     }
     this.syncFromWebpageService();
   }
@@ -559,7 +579,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const nextUrl =
       metadata?.id === this.routeWebpageId ? metadata.url : (listed?.url ?? undefined);
     this.setSnapshot(snapshot, nextUrl);
-    this.annotations.value?.setAnnotations(wpState.info.value?.annotations ?? []);
+    this.annotations.refresh();
     this.updateLoading(wpState.webpage.phase === 'loading', this.routeWebpageId);
     this.changeEmitter.fire();
   }
@@ -579,9 +599,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.fadeInValue = false;
     if (snapshotChanged) {
       if (this.snapshotUrl) URL.revokeObjectURL(this.snapshotUrl);
-      this.snapshotUrl = snapshot
-        ? URL.createObjectURL(new Blob([snapshot.safePreviewHtml], { type: 'text/html' }))
-        : undefined;
+      this.snapshotUrl = snapshot ? createReaderFrameUrl(snapshot.safePreviewHtml) : undefined;
       this.readerHtml = undefined;
       this.setReaderUrl(undefined);
       this.readerStatusValue = snapshot ? 'parsing' : 'idle';
@@ -636,9 +654,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const nextStatus: MobileReaderDocumentStatus = html ? 'ready' : 'unavailable';
     const nextDisplay: MobileReaderMode =
       this.preferredModeValue === 'reader' && nextStatus !== 'unavailable' ? 'reader' : 'snapshot';
-    const nextReaderUrl = html
-      ? URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-      : undefined;
+    const nextReaderUrl = html ? createReaderFrameUrl(html) : undefined;
     const nextDocUrl = nextDisplay === 'reader' ? nextReaderUrl : this.snapshotUrl;
     if (
       this.frameWindow &&
@@ -670,7 +686,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
 
   private detachFrame() {
     this.translation.detach();
-    this.annotations.clear();
+    this.annotations.detach();
     this.frameListeners.clear();
   }
 

@@ -1,3 +1,4 @@
+import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
 import './styles/accountPage.css';
 import { useState } from 'react';
 import { ArrowUpRight, Check, Copy, LogOut, RefreshCw } from 'lucide-react';
@@ -59,6 +60,45 @@ export function AccountPage() {
     }
   };
 
+  const externalIcon = <ArrowUpRight size={16} strokeWidth={1.75} />;
+  const externalLink = (id: string, title: string, href: string): SettingsItem => ({
+    id,
+    type: 'link',
+    title,
+    href,
+    icon: externalIcon,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'data-external-link': true,
+    onClick: host.onActiveChange
+      ? (event) => {
+          event.preventDefault();
+          host.openExternal(event.currentTarget.href);
+        }
+      : undefined,
+  });
+  const accountIdItem: SettingsItem = {
+    id: 'account-id',
+    type: 'label',
+    title: localize('account.id'),
+    description: accountId ? (
+      <span className="m-mono m-account-id-value">{accountId}</span>
+    ) : (
+      localize('account.idPending')
+    ),
+    value: accountId ? (
+      <button
+        type="button"
+        className="m-copy"
+        aria-label={localize('account.copyId')}
+        disabled={busy}
+        onClick={() => void copyAccountId(accountId)}
+      >
+        <Copy aria-hidden size={15} strokeWidth={1.7} />
+      </button>
+    ) : undefined,
+  };
+
   return (
     <main className="m-page m-account-page" data-testid="mobile-account-page">
       <MobileTopBar backTo={MOBILE_SETTINGS_PATH} />
@@ -68,124 +108,62 @@ export function AccountPage() {
       </div>
 
       <section className="m-section">
-        <h2 className="m-section-title">{localize('account.sectionPlan')}</h2>
-        <div className="m-settings-group">
-          <div className="m-settings-row m-account-status-row">
-            <div className="m-account-status-body">
-              <div className="m-settings-label">{localize('account.webpageStorage')}</div>
-              <div className="m-account-status-desc">
-                {unlocked
-                  ? localize('account.unlimited')
-                  : localize('account.limitDescription', { limit: FREE_WEBPAGE_LIMIT })}
-              </div>
-            </div>
-            <span className={unlocked ? 'm-pill is-success' : 'm-pill is-muted'}>
-              {unlocked ? <Check aria-hidden size={12} strokeWidth={2.2} /> : null}
-              {localize(unlocked ? 'account.unlocked' : 'account.locked')}
-            </span>
-          </div>
-
-          {!unlocked ? (
-            <a
-              onClick={
-                host.onActiveChange
-                  ? (event) => {
-                      event.preventDefault();
-                      host.openExternal(event.currentTarget.href);
-                    }
-                  : undefined
-              }
-              data-external-link
-              href={website + 'pricing/'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="m-settings-row"
-            >
-              <span className="m-settings-label">{localize('account.buy')}</span>
-              <ArrowUpRight
-                aria-hidden
-                size={16}
-                strokeWidth={1.75}
-                className="m-settings-trailing-icon"
-              />
-            </a>
-          ) : null}
-
-          {!unlocked && account ? (
-            <a
-              onClick={
-                host.onActiveChange
-                  ? (event) => {
-                      event.preventDefault();
-                      host.openExternal(event.currentTarget.href);
-                    }
-                  : undefined
-              }
-              data-external-link
-              href={redeem.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="m-settings-row"
-            >
-              <span className="m-settings-label">{localize('account.redeem')}</span>
-              <ArrowUpRight
-                aria-hidden
-                size={16}
-                strokeWidth={1.75}
-                className="m-settings-trailing-icon"
-              />
-            </a>
-          ) : null}
-        </div>
+        <SettingsGroup
+          title={localize('account.sectionPlan')}
+          items={[
+            {
+              id: 'plan',
+              type: 'label',
+              title: localize('account.webpageStorage'),
+              description: unlocked
+                ? localize('account.unlimited')
+                : localize('account.limitDescription', { limit: FREE_WEBPAGE_LIMIT }),
+              value: (
+                <span className={unlocked ? 'm-pill is-success' : 'm-pill is-muted'}>
+                  {unlocked ? <Check aria-hidden size={12} strokeWidth={2.2} /> : null}
+                  {localize(unlocked ? 'account.unlocked' : 'account.locked')}
+                </span>
+              ),
+            },
+            ...(unlocked
+              ? []
+              : [externalLink('buy', localize('account.buy'), website + 'pricing/')]),
+            ...(!unlocked && account
+              ? [externalLink('redeem', localize('account.redeem'), redeem.href)]
+              : []),
+          ]}
+        />
       </section>
 
       {account ? (
         <>
           <section className="m-section">
-            <h2 className="m-section-title">{localize('account.sectionAccount')}</h2>
-            <div className="m-settings-group">
-              <div className="m-settings-row">
-                <span className="m-settings-label">{localize('account.email')}</span>
-                <span className="m-account-value">{account.account}</span>
-              </div>
-
-              {!unlocked ? (
-                <div className="m-settings-row m-account-id-row">
-                  <span className="m-settings-label">{localize('account.id')}</span>
-                  {accountId ? (
-                    <div className="m-account-id-line">
-                      <span className="m-mono m-account-id-value">{accountId}</span>
-                      <button
-                        type="button"
-                        className="m-copy"
-                        aria-label={localize('account.copyId')}
-                        disabled={busy}
-                        onClick={() => void copyAccountId(accountId)}
-                      >
-                        <Copy aria-hidden size={15} strokeWidth={1.7} />
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="m-account-status-desc">{localize('account.idPending')}</span>
-                  )}
-                </div>
-              ) : null}
-
-              <button
-                type="button"
-                className="m-settings-row"
-                disabled={busy}
-                onClick={() => void run(() => accounts.refresh(), 'account.refreshed')}
-              >
-                <span className="m-settings-label">{localize('account.refresh')}</span>
-                <RefreshCw
-                  aria-hidden
-                  size={16}
-                  strokeWidth={1.75}
-                  className={busy ? 'm-settings-trailing-icon m-spin' : 'm-settings-trailing-icon'}
-                />
-              </button>
-            </div>
+            <SettingsGroup
+              title={localize('account.sectionAccount')}
+              items={[
+                {
+                  id: 'email',
+                  type: 'label',
+                  title: localize('account.email'),
+                  value: account.account,
+                },
+                ...(unlocked ? [] : [accountIdItem]),
+                {
+                  id: 'refresh',
+                  type: 'button',
+                  title: localize('account.refresh'),
+                  icon: (
+                    <RefreshCw
+                      size={16}
+                      strokeWidth={1.75}
+                      className={busy ? 'm-spin' : undefined}
+                    />
+                  ),
+                  disabled: busy,
+                  onClick: () => void run(() => accounts.refresh(), 'account.refreshed'),
+                },
+              ]}
+            />
           </section>
 
           {error ? (
@@ -197,22 +175,19 @@ export function AccountPage() {
           ) : null}
 
           <section className="m-section">
-            <div className="m-settings-group">
-              <button
-                type="button"
-                className="m-settings-row is-danger"
-                disabled={busy}
-                onClick={() => void run(() => accounts.logout())}
-              >
-                <span className="m-settings-label">{localize('account.logout')}</span>
-                <LogOut
-                  aria-hidden
-                  size={17}
-                  strokeWidth={1.75}
-                  className="m-settings-trailing-icon"
-                />
-              </button>
-            </div>
+            <SettingsGroup
+              items={[
+                {
+                  id: 'logout',
+                  type: 'button',
+                  title: localize('account.logout'),
+                  icon: <LogOut size={17} strokeWidth={1.75} />,
+                  danger: true,
+                  disabled: busy,
+                  onClick: () => void run(() => accounts.logout()),
+                },
+              ]}
+            />
           </section>
         </>
       ) : (

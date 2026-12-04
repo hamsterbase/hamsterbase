@@ -1,5 +1,5 @@
 import { currentBrowserTheme, onDidChangeBrowserTheme } from '@/base/browser/browserPreferences';
-import { localize } from '@/base/locales/nls';
+import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
 import { Emitter } from '@hamsterbase/foundation/event';
 import type { MobileHost } from '../common/mobileHost';
@@ -10,7 +10,7 @@ import type { NativePlugin, SystemBarInsets } from './nativePlugin';
 function applySystemBarInsets(insets: SystemBarInsets): void {
   const { style } = document.documentElement;
   for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    style.setProperty(`--hb-android-inset-${side}`, `${insets[side]}px`);
+    style.setProperty(`--m-safe-${side}`, `${insets[side]}px`);
   }
 }
 
@@ -33,7 +33,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
       applySystemBarInsets(insets);
     });
   }
-  const [{ debug, isIPad, systemBarInsets }] = await Promise.all([
+  const [{ debug, isIPad, hideTranslationEntries, systemBarInsets }] = await Promise.all([
     plugin.info(),
     plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
     plugin.addListener('back', () => back.fire()),
@@ -55,6 +55,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     },
     webImport: {
       platform,
+      hideTranslationEntries: platform === 'ios' && hideTranslationEntries === true,
       readClipboard: (previous, manual = false) => plugin.readClipboard({ previous, manual }),
       copy: (text) => plugin.copyText({ text }),
       fetchUrlMetadata: async (url) => (await plugin.fetchUrlMetadata({ url })).title,
@@ -66,36 +67,13 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
               remove: (name) => plugin.removeBookmark({ name }),
             }
           : undefined,
-      async capture(url) {
-        const result = await plugin.captureWebpage({
+      capture: (url) =>
+        captureMobileWebpage(
           url,
-          dark: currentBrowserTheme() === 'dark',
-          labels: {
-            cancel: localize('common.cancel'),
-            updateWebView: localize('import.updateWebView'),
-            captureError: localize('import.captureError'),
-            save: localize('import.saveSnapshot'),
-            hint: localize('import.captureHint'),
-            saving: localize('upload.saving'),
-            back: localize('import.back'),
-            forward: localize('import.forward'),
-            reload: localize('import.reload'),
-            stop: localize('import.stop'),
-          },
-        });
-        if (!result.path) return undefined;
-        try {
-          const bytes = await files.readFile(result.path);
-          if (!bytes?.length) throw new Error(localize('mobile.incompleteRead'));
-          return {
-            file: new File([bytes], platform === 'ios' ? 'capture.webarchive' : 'capture.mht'),
-            url: result.url,
-            title: result.title,
-          };
-        } finally {
-          await files.remove(result.path);
-        }
-      },
+          files,
+          platform === 'ios' ? 'capture.webarchive' : 'capture.mht',
+          (args) => plugin.captureWebpage(args),
+        ),
     },
     saveFile:
       platform === 'ios'

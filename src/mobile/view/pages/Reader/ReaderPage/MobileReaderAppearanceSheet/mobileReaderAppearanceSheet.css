@@ -1,21 +1,21 @@
-.m-sheet:has(> .hb-reader-appearance-fields) {
-  max-height: min(65dvh, calc(100dvh - 48px - env(safe-area-inset-top)));
+.m-reader-appearance-panel {
+  max-height: min(65dvh, calc(100dvh - 48px - var(--hbm-inset-top)));
 }
 
-.m-sheet .hb-reader-appearance-fields {
+.m-reader-appearance-panel .hb-reader-appearance-fields {
   padding: 0 2px 12px;
 }
 
-.m-sheet .hb-reader-appearance-field input[type='range'] {
+.m-reader-appearance-panel .hb-reader-appearance-field input[type='range'] {
   height: 36px;
 }
 
-.m-sheet .hb-reader-appearance-field .m-segmented-item {
+.m-reader-appearance-panel .hb-reader-appearance-field .m-segmented-item {
   padding-inline: clamp(4px, 2vw, 12px);
 }
 
 @media (width < 768px) {
-  .m-sheet .hb-reader-appearance-field[data-field='columnWidth'] {
+  .m-reader-appearance-panel .hb-reader-appearance-field[data-field='columnWidth'] {
     display: none;
   }
 }
@@ -44,4 +44,5 @@
 
 .m-reader-appearance-track .m-segmented-item {
   height: 38px;
+  font: inherit;
 }

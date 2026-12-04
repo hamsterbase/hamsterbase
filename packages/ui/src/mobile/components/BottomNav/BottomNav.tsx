@@ -2,9 +2,8 @@ import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithoutRef, ComponentPropsWithRef, CSSProperties, ReactElement, ReactNode } from 'react';
 import { clsx } from 'clsx/lite';
 import { ChevronsUpDown } from 'lucide-react';
+import type { DataAttributes } from '../../utils/dataAttributes';
 import { bottomNavStyles as styles } from './styles';
-
-type DataAttributes = { readonly [attribute: `data-${string}`]: string | number | boolean | undefined };
 
 export interface BottomNavLinkProps extends ComponentPropsWithoutRef<'a'>, DataAttributes {
   readonly href: string;

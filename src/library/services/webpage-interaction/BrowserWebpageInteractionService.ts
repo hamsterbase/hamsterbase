@@ -368,7 +368,7 @@ export class BrowserWebpageInteractionService
       this.clear();
       this.navigationService.navigate(
         neighbor ? desktopWebpagePath(neighbor.id, scope) : desktopWebpageListPath(scope),
-        { replace: true },
+        { replace: true, state: 'auto' },
       );
     }
     this.showUndo(localize('webpage.deleted'), async () => {
@@ -380,7 +380,10 @@ export class BrowserWebpageInteractionService
           pathname.startsWith(DESKTOP_WEBPAGES_LIBRARY_PATH + '/')) &&
         current.webpages.some((entry) => entry.id === id)
       )
-        this.navigationService.navigate(desktopWebpagePath(id, current.scope), { replace: true });
+        this.navigationService.navigate(desktopWebpagePath(id, current.scope), {
+          replace: true,
+          state: 'auto',
+        });
     });
   }
   async deleteAnnotation(annotationId: string): Promise<void> {

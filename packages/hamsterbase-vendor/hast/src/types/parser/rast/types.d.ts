@@ -49,6 +49,16 @@ export interface ImageElement {
     url: string;
     alt?: string;
     title?: string;
+    role?: 'emoji';
+}
+export interface LivePhotoElement {
+    type: 'LivePhotoElement';
+    image: ImageElement;
+    videoUrl: string;
+}
+export interface ImageGalleryElement {
+    type: 'ImageGalleryElement';
+    content: Array<ImageElement | LivePhotoElement>;
 }
 export interface VideoElement {
     type: 'VideoElement';
@@ -89,7 +99,7 @@ export interface TableCellElement {
 export interface BreakElement {
     type: 'BreakElement';
 }
-export type RastBlockElement = HeadingElement | ParagraphElement | BlockquoteElement | AdmonitionElement | ReferenceCardElement | VideoElement | CodeBlockElement | MathBlockElement | TableElement | ListElement;
+export type RastBlockElement = HeadingElement | ImageGalleryElement | LivePhotoElement | ParagraphElement | BlockquoteElement | AdmonitionElement | ReferenceCardElement | VideoElement | CodeBlockElement | MathBlockElement | TableElement | ListElement;
 export type RastInlineElement = TextElement | ImageElement | BreakElement | MathInlineElement;
 export type RastElement = RastBlockElement | RastInlineElement | ListItemElement | TableRowElement | TableCellElement;
 export declare function isListItemElement(element: RastElement): element is ListItemElement;

@@ -1,5 +1,6 @@
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
+import { enableLivePhotos } from './chunks/BhrVnSHc.mjs';
 
 function withoutControl(value) {
   return value.replace(/[\u0000-\u0020\u007f]/g, '');
@@ -113,7 +114,51 @@ function transformNode(context, element) {
       );
     }
     case 'ParagraphElement': {
-      return h('p', {}, ...transformRastElements(context, element.content));
+      const visible = element.content.filter(
+        (node) =>
+          node.type !== 'BreakElement' &&
+          (node.type !== 'TextElement' || node.value.trim())
+      );
+      const imagesOnly =
+        visible.length > 0 &&
+        visible.every(
+          (node) => node.type === 'ImageElement' && node.role !== 'emoji'
+        );
+      return h(
+        'p',
+        imagesOnly ? { className: 'rich-text-images' } : {},
+        ...transformRastElements(context, element.content)
+      );
+    }
+    case 'ImageGalleryElement': {
+      const count = element.content.length;
+      return h(
+        'div',
+        { className: 'rich-text-gallery' },
+        h(
+          'label',
+          { className: 'gallery-layout' },
+          h('input', { type: 'checkbox' }),
+          '\u9010\u5F20\u67E5\u770B'
+        ),
+        h(
+          'div',
+          {
+            className: 'gallery-track',
+            role: 'group',
+            'aria-label': '\u56FE\u7247\u96C6',
+            tabIndex: 0,
+          },
+          ...element.content.map((image, index) =>
+            h(
+              'figure',
+              {},
+              transformNode(context, image),
+              h('figcaption', {}, `${index + 1} / ${count}`)
+            )
+          )
+        )
+      );
     }
     case 'HeadingElement': {
       switch (element.level) {
@@ -207,7 +252,33 @@ function transformNode(context, element) {
       if (element.title) {
         props.title = element.title;
       }
+      if (element.role === 'emoji') props.className = 'rich-text-emoji';
       return h('img', props);
+    }
+    case 'LivePhotoElement': {
+      const src = playableUrl(element.videoUrl);
+      if (!src)
+        return h(
+          'p',
+          { className: 'rich-text-images' },
+          transformNode(context, element.image)
+        );
+      return h(
+        'div',
+        { className: 'live-photo-frame' },
+        h('video', {
+          className: 'rich-text-live-photo',
+          'aria-label':
+            element.image.alt || '\u64AD\u653E\u5B9E\u51B5\u7167\u7247',
+          title: element.image.title,
+          src,
+          poster: safeUrl(element.image.url, true),
+          controls: true,
+          playsInline: true,
+          preload: 'none',
+        }),
+        h('span', { className: 'live-photo-badge' }, '\u25B6 LIVE')
+      );
     }
     case 'VideoElement': {
       const src = playableUrl(element.url);
@@ -573,6 +644,8 @@ const context = {
     (await import('./chunks/C4-bEh_M.mjs')).renderMath(...args),
 };
 async function render(document) {
+  if (typeof globalThis.document !== 'undefined')
+    enableLivePhotos(globalThis.document);
   const tree =
     'type' in document
       ? renderRichText(context, document)

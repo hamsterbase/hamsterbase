@@ -4,6 +4,7 @@ import type { ReaderTranslation } from '@/base/webpage-translation/readerTransla
 import type { WebpageId } from '@/core/domainTypes';
 import type { WebpageResourcePhase } from '@/services/webpage/common/webpageService';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
+import type { MobileReaderAnnotations } from './MobileReaderAnnotations';
 
 export type MobileReaderMode = 'snapshot' | 'reader';
 export type MobileReaderDocumentStatus = 'idle' | 'parsing' | 'ready' | 'unavailable';
@@ -28,12 +29,19 @@ export interface MobileReaderService {
   readonly state: Readonly<MobileReaderState>;
   readonly onDidChange: Event<void>;
   readonly translation: ReaderTranslation;
+  readonly annotations: MobileReaderAnnotations;
+  /** 滚动到正文中的批注；正文中已找不到对应文字时打开批注详情。 */
+  revealAnnotation(annotationId: string): void;
   toggleTranslation(): void;
   showTranslation(restart?: boolean): void;
   openTranslationSettings(): void;
   setPreferredMode(mode: MobileReaderMode): void;
   setChromeHidden(hidden: boolean): void;
-  attachFrame(frame: HTMLIFrameElement, documentUrl: string): (() => void) | undefined;
+  attachFrame(
+    frame: HTMLIFrameElement,
+    documentUrl: string,
+    noteIcon: SVGSVGElement | null,
+  ): (() => void) | undefined;
   /**
    * 作为删除横幅的 ref 回调：横幅显示期间把正文下移横幅的高度，避免遮住开头标题。
    * 引用保持不变，可直接传给 `ref`。

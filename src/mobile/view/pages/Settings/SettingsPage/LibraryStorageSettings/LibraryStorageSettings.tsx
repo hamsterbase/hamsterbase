@@ -1,3 +1,4 @@
+import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
 import { useCallback, useState } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
@@ -7,7 +8,6 @@ import { formatBytes } from '@/base/utils/formatBytes';
 import { errorMessage } from '@/base/utils/error';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import { MobileConfirmSheet } from '@/mobile/view/shared/components/MobileConfirmSheet/MobileConfirmSheet';
-import { MobileSwitch } from '@/mobile/view/shared/components/MobileSwitch/MobileSwitch';
 
 export function LibraryStorageSettings() {
   const { storage } = useService(IMobileHostService);
@@ -61,56 +61,63 @@ export function LibraryStorageSettings() {
                 ? 'folder.ready'
                 : 'folder.onDemandReady',
         );
+  const syncItems: readonly SettingsItem[] = storage.synced
+    ? [
+        {
+          id: 'auto-download',
+          type: 'switch',
+          title: localize('mobile.autoDownload'),
+          description: localize('mobile.autoDownloadHint'),
+          checked: storage.backgroundDownload,
+          disabled: busy,
+          onChange: (enabled) => void run(() => storage.setBackgroundDownload(enabled)),
+        },
+        {
+          id: 'sync-status',
+          type: 'label',
+          title: localize('mobile.syncStatus'),
+          value: (
+            <span role="status">
+              {statusText}
+              {remaining ? ' · ' + localize('mobile.syncRemaining', { count: remaining }) : ''}
+            </span>
+          ),
+        },
+        {
+          id: 'sync-now',
+          type: 'button',
+          title: localize('folder.syncNow'),
+          disabled: busy || status === 'syncing',
+          onClick: () => void run(() => storage.sync()),
+        },
+      ]
+    : [];
   return (
     <section className="m-section" ref={measure}>
-      <h2 className="m-section-title">{localize('library.title')}</h2>
-      <div className="m-settings-group">
-        <div className="m-settings-row">
-          <span className="m-settings-label">{localize('mobile.storageBytes')}</span>
-          <span>{bytes === undefined ? '…' : formatBytes(bytes, getCurrentLocale())}</span>
-        </div>
-        {storage.synced && (
-          <>
-            <div className="m-settings-row">
-              <div className="m-nav-row-body">
-                <div className="m-settings-label">{localize('mobile.autoDownload')}</div>
-                <div className="m-nav-row-subtitle is-wrap">
-                  {localize('mobile.autoDownloadHint')}
-                </div>
-              </div>
-              <MobileSwitch
-                checked={storage.backgroundDownload}
-                disabled={busy}
-                label={localize('mobile.autoDownload')}
-                onChange={(enabled) => void run(() => storage.setBackgroundDownload(enabled))}
-              />
-            </div>
-            <div className="m-settings-row">
-              <span className="m-settings-label">{localize('mobile.syncStatus')}</span>
-              <span role="status">
-                {statusText}
-                {remaining ? ' · ' + localize('mobile.syncRemaining', { count: remaining }) : ''}
+      <SettingsGroup
+        title={localize('library.title')}
+        items={[
+          {
+            id: 'storage',
+            type: 'label',
+            title: localize('mobile.storageBytes'),
+            value: (
+              <span data-testid="mobile-storage-bytes">
+                {bytes === undefined ? '…' : formatBytes(bytes, getCurrentLocale())}
               </span>
-            </div>
-            <button
-              type="button"
-              className="m-settings-row"
-              disabled={busy || status === 'syncing'}
-              onClick={() => void run(() => storage.sync())}
-            >
-              {localize('folder.syncNow')}
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className="m-settings-row is-danger"
-          disabled={busy}
-          onClick={() => setConfirm(true)}
-        >
-          {localize('mobile.deleteLibrary')}
-        </button>
-      </div>
+            ),
+          },
+          ...syncItems,
+          {
+            id: 'delete',
+            type: 'button',
+            title: localize('mobile.deleteLibrary'),
+            danger: true,
+            disabled: busy,
+            onClick: () => setConfirm(true),
+          },
+        ]}
+      />
       {error && (
         <p className="m-error-box" role="alert">
           {error}

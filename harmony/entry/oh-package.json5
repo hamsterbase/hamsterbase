@@ -1,5 +1,5 @@
 {
   "name": "entry",
   "version": "0.1.0",
-  "dependencies": {}
+  "dependencies": { "libhamstersearch.so": "file:./src/main/cpp/types/libhamstersearch" }
 }

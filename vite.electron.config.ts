@@ -31,6 +31,10 @@ export default defineConfig({
     ssr: 'src/electron/main/main.ts',
     target: 'node22',
     outDir: 'dist-electron',
-    rolldownOptions: { external: ['electron'], output: { entryFileNames: 'main.js' } },
+    // updater 使用 CommonJS 延迟加载平台实现，由 electron-builder 连同生产依赖放入 asar。
+    rolldownOptions: {
+      external: ['electron', 'electron-updater', 'js-yaml'],
+      output: { entryFileNames: 'main.js' },
+    },
   },
 });

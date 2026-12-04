@@ -1,7 +1,27 @@
 /* 扫码入口沿用设置分组的浅灰圆角行，图标与说明文案与初始化入口列表保持一致。 */
 .m-restore-scan-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   min-height: 64px;
-  padding-block: 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hb-soft);
+  text-align: left;
+}
+
+.m-restore-scan-row > svg {
+  flex: none;
+}
+
+.m-restore-scan-row:active {
+  background: var(--hb-selected);
+}
+
+.m-restore-scan-row:disabled {
+  opacity: 0.45;
 }
 
 .m-restore-scan-row .m-nav-row-title,

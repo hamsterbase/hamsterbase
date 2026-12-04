@@ -1,50 +1,6 @@
 /* 移动端账户二级页私有样式 */
-.m-account-status-row {
-  align-items: center;
-  padding-block: 12px;
-}
-
-.m-account-status-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.m-account-status-desc {
-  margin-top: 2px;
-  color: var(--hb-muted);
-  font-size: 12.5px;
-  line-height: 1.4;
-}
-
-.m-account-value {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--hb-muted);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.m-account-id-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  padding-block: 11px;
-}
-
-.m-account-id-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
 .m-account-id-value {
-  min-width: 0;
-  color: var(--hb-muted);
   font-size: 12px;
-  line-height: 1.4;
   overflow-wrap: anywhere;
   user-select: all;
 }

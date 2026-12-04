@@ -3,6 +3,7 @@ import {
   type SmartViewService,
 } from '@/services/smart-view/common/smartViewService';
 import { evaluateSmartView, type ViewMatches } from '@/core/filter/evaluateSmartView';
+import { ToReadSnapshot } from '@/core/filter/toReadSnapshot';
 import { SMART_VIEW_SCHEMA_VERSION, type SmartView } from '@/core/smartViewModels';
 import {
   DEFAULT_WEBPAGE_SORT,
@@ -31,7 +32,6 @@ import {
   desktopWebpageListPath,
   desktopWebpagePath,
   getDesktopWebpageScope,
-  type DesktopWebpageFilter,
 } from '@/library/services/desktop-routes/desktopRoutes';
 import { ILayoutService, type LayoutService } from '@/library/workbench/layout/layoutService';
 import {
@@ -62,6 +62,8 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
   private scopeChanged = true;
   private onRoute = false;
   private routeWebpageId: string | undefined;
+  private routeNeedsOpen = false;
+  private inbox?: ToReadSnapshot;
   private reportedIds: readonly string[] = [];
   private reportedSelectedId: string | undefined;
   private items: WebpageServiceState['items'] | undefined;
@@ -103,19 +105,31 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     const onRoute =
       location.pathname === DESKTOP_WEBPAGES_LIBRARY_PATH ||
       location.pathname.startsWith(`${DESKTOP_WEBPAGES_LIBRARY_PATH}/`);
-    if (this.onRoute && !onRoute) this.leave();
+    const leaving = this.onRoute && !onRoute;
     this.onRoute = onRoute;
+    if (leaving) this.leave();
     const segment = location.pathname.slice(DESKTOP_WEBPAGES_LIBRARY_PATH.length + 1);
     const routeWebpageId = onRoute && segment ? decodeURIComponent(segment) : undefined;
+    this.routeNeedsOpen = Boolean(routeWebpageId);
     const scope = getDesktopWebpageScope(location.search);
     if (desktopWebpageListPath(scope) !== desktopWebpageListPath(this.current.scope)) {
       this.scopeChanged = true;
       this.lockedView = undefined;
+      this.inbox = undefined;
       this.current.scope = scope;
     }
     this.current.filter = scope.kind === 'builtin' ? scope.filter : 'all';
     if (onRoute && routeWebpageId !== this.routeWebpageId) {
       this.routeWebpageId = routeWebpageId;
+      // 后退到已移出「待读」的网页时，重新计算列表把它包含进来。
+      if (
+        this.current.filter === 'unread' &&
+        routeWebpageId &&
+        !this.inbox?.contains(routeWebpageId)
+      ) {
+        this.inbox = undefined;
+        this.scopeChanged = true;
+      }
       this.listNavigation.setOpened(routeWebpageId);
     }
     this.sync();
@@ -125,12 +139,14 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
   private leave(): void {
     const wasDeleted = this.current.selectedDeleted;
     this.lockedView = undefined;
+    this.inbox = undefined;
     this.routeWebpageId = undefined;
     this.reportedIds = [];
     this.reportedSelectedId = undefined;
     this.listNavigation.reset();
     this.layoutService.reset([desktopParts.details, desktopParts.webpageList]);
-    if (wasDeleted) void this.webpageService.select(undefined).catch(() => undefined);
+    if (wasDeleted || this.webpageService.getState().info.phase === 'loading')
+      void this.webpageService.select(undefined).catch(() => undefined);
   }
 
   async setSort(change: Partial<WebpageSort>): Promise<void> {
@@ -161,8 +177,8 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     const catalogChanged = state.items !== this.items || views !== this.views;
     const needsLock =
       this.onRoute &&
-      this.current.scope.kind === 'view' &&
-      !this.lockedView &&
+      ((this.current.scope.kind === 'view' && !this.lockedView) ||
+        (filter === 'unread' && !this.inbox && state.catalogReady)) &&
       views.ready &&
       state.phase !== 'loading';
     const enteringScope = this.scopeChanged || needsLock;
@@ -183,14 +199,25 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
       this.current.viewStatus = matches?.status ?? (scope.kind === 'view' ? 'not-found' : 'ok');
       this.current.ruleError = matches?.ruleError;
       this.current.sort = sort;
-      if (scope.kind !== 'view') this.lockedView = undefined;
-      const visible =
-        scope.kind === 'view'
-          ? this.resolveSmartViewItems(active, matches, state, views.ready, sort)
-          : sortCatalogEntries(
-              state.items.filter((item) => this.matches(item, filter)),
-              sort,
-            );
+      let visible: readonly CatalogEntry[];
+      if (scope.kind === 'view') {
+        const source =
+          active && matches?.status === 'ok'
+            ? { id: active.id, rule: active.rule, items: matches.items }
+            : undefined;
+        visible = this.resolveLockedItems(source, state, views.ready, sort);
+      } else if (filter === 'unread') {
+        // 刷新页面或后退时，正在阅读的网页即使已打开过也留在列表中。
+        const snapshot = this.inbox ?? new ToReadSnapshot(state.items, sort, this.routeWebpageId);
+        if (this.onRoute && views.ready && state.catalogReady) this.inbox = snapshot;
+        visible = snapshot.update(state.items, sort);
+      } else {
+        this.lockedView = undefined;
+        visible = sortCatalogEntries(
+          filter === 'favorites' ? state.items.filter((item) => item.isFavorite) : state.items,
+          sort,
+        );
+      }
       this.current.webpages = visible;
     }
     const webpages = this.current.webpages;
@@ -270,33 +297,34 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     return membershipChanged;
   }
 
-  /** 智能视图内冻结成员快照：保留进入视图时已命中的网页，切走再切回或修改规则后重新计算；修改排序时即时重排当前成员。 */
-  private resolveSmartViewItems(
-    active: SmartView | undefined,
-    matches: ViewMatches | undefined,
+  /** 智能视图保留已命中的成员，同时接纳新匹配的网页。 */
+  private resolveLockedItems(
+    source:
+      | { readonly id: string; readonly rule: string; readonly items: readonly CatalogEntry[] }
+      | undefined,
     state: WebpageServiceState,
     viewsReady: boolean,
     sort: WebpageSort,
   ): readonly CatalogEntry[] {
-    if (!active || matches?.status !== 'ok') {
+    if (!source) {
       this.lockedView = undefined;
       return [];
     }
     const sortKey = webpageSortKey(sort);
     if (!this.onRoute || !viewsReady || state.phase === 'loading') {
       this.lockedView = undefined;
-      return sortCatalogEntries(matches.items, sort);
+      return sortCatalogEntries(source.items, sort);
     }
     if (
       !this.lockedView ||
-      this.lockedView.viewId !== active.id ||
-      this.lockedView.rule !== active.rule
+      this.lockedView.viewId !== source.id ||
+      this.lockedView.rule !== source.rule
     ) {
-      const sorted = sortCatalogEntries(matches.items, sort);
+      const sorted = sortCatalogEntries(source.items, sort);
       const order = sorted.map((item) => item.id);
       this.lockedView = {
-        viewId: active.id,
-        rule: active.rule,
+        viewId: source.id,
+        rule: source.rule,
         sortKey,
         order,
         retained: new Set(order),
@@ -304,7 +332,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
       return sorted;
     }
     const newIds: WebpageId[] = [];
-    for (const item of matches.items) {
+    for (const item of source.items) {
       if (!this.lockedView.retained.has(item.id)) {
         this.lockedView.retained.add(item.id);
         newIds.push(item.id);
@@ -332,7 +360,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     webpages: readonly CatalogEntry[],
     previousPages: readonly CatalogEntry[],
   ): void {
-    if (state.phase === 'loading' || state.phase === 'error') return;
+    if (!state.catalogReady || state.phase === 'loading' || state.phase === 'error') return;
     // 正在阅读尚未入库的临时剪藏草稿时保持当前阅读视图，直到用户保存或主动切换其他网页。
     if (state.draft && state.selectedId === state.draft.id && !this.routeWebpageId) return;
     // 已打开的网页经同步删除后仍保留当前路由和阅读位置。
@@ -345,6 +373,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
       if (next) {
         this.navigationService.navigate(desktopWebpagePath(next.id, filter), {
           replace: true,
+          state: 'auto',
         });
         return;
       }
@@ -357,13 +386,19 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
         next && !next.remoteOnly
           ? desktopWebpagePath(next.id, filter)
           : desktopWebpageListPath(filter),
-        { replace: true },
+        { replace: true, state: 'auto' },
       );
       return;
     }
     const entry = state.items.find((candidate) => candidate.id === item?.id);
-    if (state.selectedId !== entry?.id) {
-      void this.webpageService.select(entry?.id).catch(() => undefined);
+    if (entry && (this.routeNeedsOpen || state.selectedId !== entry.id)) {
+      this.routeNeedsOpen = false;
+      this.webpageService.open(
+        entry.id,
+        this.navigationService.location.state === 'auto' ? 'auto' : 'user',
+      );
+    } else if (!entry && state.selectedId) {
+      void this.webpageService.select(undefined).catch(() => undefined);
     }
   }
 
@@ -371,9 +406,5 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     return (
       ids.length === this.reportedIds.length && ids.every((id, i) => id === this.reportedIds[i])
     );
-  }
-
-  private matches(item: CatalogEntry, filter: DesktopWebpageFilter): boolean {
-    return filter === 'unread' ? !item.isRead : filter === 'favorites' ? item.isFavorite : true;
   }
 }

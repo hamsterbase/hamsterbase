@@ -1,4 +1,5 @@
 import Capacitor
+import StoreKit
 import UIKit
 
 extension CAPPluginCall {
@@ -34,8 +35,12 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
         #else
             let debug = false
         #endif
-        DispatchQueue.main.async {
-            call.resolve(["debug": debug, "isIPad": UIDevice.current.userInterfaceIdiom == .pad])
+        Task { @MainActor in
+            let storefront = await Storefront.current
+            call.resolve([
+                "debug": debug, "isIPad": UIDevice.current.userInterfaceIdiom == .pad,
+                "hideTranslationEntries": storefront?.countryCode == "CHN",
+            ])
         }
     }
 
@@ -185,7 +190,8 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
                 let file = try self.files.resolve(".tmp-\(UUID().uuidString)-capture.webarchive")
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 let controller = WebpageCaptureController(url: url, destination: file,
-                    labels: call.getObject("labels") as? [String: String] ?? [:], dark: call.getBool("dark") == true) { result in
+                    labels: call.getObject("labels") as? [String: String] ?? [:],
+                    colors: call.getObject("colors") as? [String: String] ?? [:], dark: call.getBool("dark") == true) { result in
                     switch result {
                     case .success(let value): call.resolve(value)
                     case .failure(let error): call.reject(error.localizedDescription, "IO", error)

@@ -37,6 +37,8 @@ export type WebpageCatalogSummary = {
   readonly url: string;
   /** Synapse ItemSummary 不接受 boolean，Catalog 内以 0/1 投影。 */
   readonly isRead: 0 | 1;
+  /** 没打开过时省略。 */
+  readonly isOpened?: 1;
   readonly isDeleted?: 0 | 1;
   readonly isFavorite: 0 | 1;
   readonly tags: readonly string[];
@@ -54,6 +56,8 @@ export interface WebpageContent {
   readonly title: string;
   readonly url: string;
   readonly isRead: boolean;
+  /** 用户打开过，或已标为已读。 */
+  readonly isOpened: boolean;
   readonly isFavorite: boolean;
   readonly tags: readonly string[];
   readonly createdAt: number;
@@ -183,6 +187,14 @@ export class WebpageDocument {
 
   updateReadState(isRead: boolean): void {
     this.document.getMap('webpage').set('isRead', isRead);
+  }
+
+  /** 记录网页已打开过；只写入一次，不会改回未打开。 */
+  markOpened(): boolean {
+    const map = this.document.getMap('webpage');
+    if (map.get('isOpened') === true) return false;
+    map.set('isOpened', true);
+    return true;
   }
 
   updateFavorite(isFavorite: boolean): void {
@@ -328,6 +340,7 @@ export class WebpageDocument {
       url: map.get('url') as string,
       ...(typeof deleted === 'boolean' ? { isDeleted: deleted ? 1 : 0 } : {}),
       isRead: map.get('isRead') === true ? 1 : 0,
+      ...(map.get('isOpened') === true ? { isOpened: 1 } : {}),
       isFavorite: map.get('isFavorite') === true ? 1 : 0,
       tags: this.getTags(),
       createdAt: map.get('createdAt') as number,

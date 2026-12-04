@@ -1,5 +1,5 @@
+import { ConfirmDialog } from '@hamsterbase/ui/mobile';
 import { localize } from '@/base/locales/nls';
-import { MobileSheet } from '../MobileSheet/MobileSheet';
 
 export interface MobileConfirmSheetProps {
   readonly open: boolean;
@@ -12,46 +12,17 @@ export interface MobileConfirmSheetProps {
   readonly onClose: () => void;
 }
 
-export function MobileConfirmSheet({
-  open,
-  title,
-  description,
-  confirmLabel,
-  danger = false,
-  busy = false,
-  onConfirm,
-  onClose,
-}: MobileConfirmSheetProps) {
+/** 为移动端确认弹窗提供产品文案和测试定位。 */
+export function MobileConfirmSheet({ busy, onClose, ...props }: MobileConfirmSheetProps) {
   return (
-    <MobileSheet
-      open={open}
-      title={title}
-      message={description}
-      testId="mobile-confirm-sheet"
-      onClose={busy ? () => undefined : onClose}
-    >
-      <div className="m-sheet-group">
-        <button
-          type="button"
-          className={danger ? 'm-sheet-action is-danger' : 'm-sheet-action is-accent'}
-          disabled={busy}
-          data-testid="mobile-confirm-accept"
-          onClick={onConfirm}
-        >
-          <span>{confirmLabel}</span>
-        </button>
-      </div>
-      <div className="m-sheet-group">
-        <button
-          type="button"
-          className="m-sheet-action is-cancel"
-          disabled={busy}
-          data-testid="mobile-confirm-cancel"
-          onClick={onClose}
-        >
-          <span>{localize('common.cancel')}</span>
-        </button>
-      </div>
-    </MobileSheet>
+    <ConfirmDialog
+      {...props}
+      loading={busy}
+      cancelLabel={localize('common.cancel')}
+      data-testid="mobile-confirm-sheet"
+      confirmButtonProps={{ 'data-testid': 'mobile-confirm-accept' }}
+      cancelButtonProps={{ 'data-testid': 'mobile-confirm-cancel' }}
+      onCancel={onClose}
+    />
   );
 }

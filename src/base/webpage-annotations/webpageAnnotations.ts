@@ -46,6 +46,11 @@ export interface WebpageAnnotationFrameOptions {
   readonly onKeyDown?: (event: KeyboardEvent) => void;
 }
 
+const annotationStyleClasses = [
+  ...webpageAnnotationColors.map((color) => `hamsterbase-annotation-${color}`),
+  'hamsterbase-annotation-note',
+];
+
 const annotationStyle = `
 .hamsterbase-annotation-highlight {
   background: #f5e7b2;
@@ -88,7 +93,8 @@ export class WebpageAnnotationFrame {
   private readonly highlighter: Highlighter;
   private readonly marker: Marker;
   private readonly styleElement: HTMLStyleElement;
-  private annotationSignature = '';
+  private anchorSignature = '';
+  private styleSignature = '';
   private activeId: string | undefined;
   private lastSelectionSignature = '';
   private lastSelectionAt = 0;
@@ -134,40 +140,50 @@ export class WebpageAnnotationFrame {
   }
 
   setAnnotations(annotations: readonly FrameAnnotation[]): void {
-    const signature = JSON.stringify(
-      annotations.map(({ id, before, text, after, color, note }) => [
-        id,
-        before,
-        text,
-        after,
-        color,
-        note,
-      ]),
+    const anchors = JSON.stringify(
+      annotations.map(({ id, before, text, after }) => [id, before, text, after]),
     );
-    if (signature === this.annotationSignature) return;
-    this.annotationSignature = signature;
-    this.highlighter.removeAll();
+    const styles = JSON.stringify(
+      annotations.map(({ color, note }) => [color, Boolean(note?.trim())]),
+    );
+    const anchorsChanged = anchors !== this.anchorSignature;
+    if (!anchorsChanged && styles === this.styleSignature) return;
+    this.anchorSignature = anchors;
+    this.styleSignature = styles;
+
+    if (anchorsChanged) {
+      this.highlighter.removeAll();
+      for (const annotation of annotations) {
+        // 高亮会拆分并替换文本节点，必须在当前 DOM 上逐条恢复，避免后续 Range 随之偏移。
+        const restored = this.marker.batchDeserializeRange([
+          {
+            textBefore: annotation.before,
+            text: annotation.text,
+            textAfter: annotation.after,
+          },
+        ]);
+        const result = restored.results[0];
+        if (!result) continue;
+        this.highlighter.fromRange(
+          result.range,
+          {
+            textBefore: annotation.before,
+            textAfter: annotation.after,
+            temporary: true,
+          },
+          annotation.id,
+        );
+      }
+      this.setActive(this.activeId);
+    } else {
+      // 仅改颜色或笔记时保留正文节点。先清理旧样式，再依次应用，兼容重叠的批注。
+      for (const element of this.highlighter.getDoms()) {
+        element.classList.remove(...annotationStyleClasses);
+        element.style.removeProperty('--hamsterbase-note-icon');
+      }
+    }
 
     for (const annotation of annotations) {
-      // 高亮会拆分并替换文本节点，必须在当前 DOM 上逐条恢复，避免后续 Range 随之偏移。
-      const restored = this.marker.batchDeserializeRange([
-        {
-          textBefore: annotation.before,
-          text: annotation.text,
-          textAfter: annotation.after,
-        },
-      ]);
-      const result = restored.results[0];
-      if (!result) continue;
-      this.highlighter.fromRange(
-        result.range,
-        {
-          textBefore: annotation.before,
-          textAfter: annotation.after,
-          temporary: true,
-        },
-        annotation.id,
-      );
       this.highlighter.addClass(
         `hamsterbase-annotation-${displayAnnotationColor(annotation.color)}`,
         annotation.id,
@@ -178,7 +194,6 @@ export class WebpageAnnotationFrame {
         last?.style.setProperty('--hamsterbase-note-icon', `url("${this.options.noteIconUrl}")`);
       }
     }
-    this.setActive(this.activeId);
   }
 
   setActive(annotationId: string | undefined): void {
@@ -194,6 +209,12 @@ export class WebpageAnnotationFrame {
   elementsFor(annotationId: string): HTMLElement[] {
     // 段首选区可能在上一段末尾产生空包装。只定位包含实际高亮文字的段落。
     return this.highlighter.getDoms(annotationId).filter((element) => element.textContent?.trim());
+  }
+
+  /** 返回元素所在高亮对应的批注 id。 */
+  annotationIdAt(element: Element): string | undefined {
+    const highlight = element.closest<HTMLElement>('.hamsterbase-annotation-highlight');
+    return highlight ? this.highlighter.getIdByDom(highlight) || undefined : undefined;
   }
 
   focus(annotationId: string): boolean {
@@ -244,11 +265,16 @@ export class WebpageAnnotationFrame {
     const range = this.document.createRange();
     range.setStart(first, 0);
     range.setEnd(last, (last as Text).length);
-    this.emitSelection(range, rect, initialNote);
+    this.emitSelection(this.describeSelection(range, rect, initialNote));
   }
 
   private readonly handleSelection = (event?: Event): void => {
     if ((event?.target as Element | null)?.closest?.('[data-hb-translation]')) return;
+    this.emitSelection(this.readSelection());
+  };
+
+  /** 读取当前可批注的原文选区；没有选区或选中译文时返回空。 */
+  readSelection(): FrameSelection | undefined {
     const selection = this.contentWindow.getSelection();
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
@@ -285,24 +311,22 @@ export class WebpageAnnotationFrame {
       )
         return;
     }
-    this.emitSelection(range, range.getBoundingClientRect());
-  };
+    return this.describeSelection(range, range.getBoundingClientRect());
+  }
 
-  private emitSelection(range: Range, rect: DOMRect, initialNote?: string) {
+  private describeSelection(
+    range: Range,
+    rect: DOMRect,
+    initialNote?: string,
+  ): FrameSelection | undefined {
     const serialized = this.marker.serializeRange(range);
-    if (!serialized) return;
-    const anchor: TextQuoteAnchor = {
-      before: serialized.textBefore,
-      text: serialized.text,
-      after: serialized.textAfter,
-    };
-    const signature = JSON.stringify([anchor, initialNote]);
-    const now = Date.now();
-    if (signature === this.lastSelectionSignature && now - this.lastSelectionAt < 300) return;
-    this.lastSelectionSignature = signature;
-    this.lastSelectionAt = now;
-    this.options.onSelection?.({
-      anchor,
+    if (!serialized) return undefined;
+    return {
+      anchor: {
+        before: serialized.textBefore,
+        text: serialized.text,
+        after: serialized.textAfter,
+      },
       initialNote,
       rect: {
         top: rect.top,
@@ -312,6 +336,16 @@ export class WebpageAnnotationFrame {
         width: rect.width,
         height: rect.height,
       },
-    });
+    };
+  }
+
+  private emitSelection(selection: FrameSelection | undefined): void {
+    if (!selection) return;
+    const signature = JSON.stringify([selection.anchor, selection.initialNote]);
+    const now = Date.now();
+    if (signature === this.lastSelectionSignature && now - this.lastSelectionAt < 300) return;
+    this.lastSelectionSignature = signature;
+    this.lastSelectionAt = now;
+    this.options.onSelection?.(selection);
   }
 }

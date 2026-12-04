@@ -4,6 +4,7 @@ import { MobileBridgeFiles } from '../common/MobileBridgeFiles';
 import { mobileBridgeRequest } from '../common/mobileBridgeRequest';
 import type { MobileHost } from '../common/mobileHost';
 import type { MobileNativeBridge } from '../common/mobileNativeBridge';
+import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import type { HarmonyBridge } from './harmonyBridge';
 
 export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<MobileHost> {
@@ -50,6 +51,26 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
     debug,
     files,
     request: mobileBridgeRequest(files, native),
+    async searchIndex(libraryId, request) {
+      const { rows } = await call<{ rows: string }>('searchIndex', {
+        libraryId,
+        op: request.op,
+        input: JSON.stringify(request.op === 'remove' ? request.ids : request),
+      });
+      return JSON.parse(rows);
+    },
+    webImport: {
+      platform: 'harmony',
+      readClipboard: (previous, manual = false) => call('readClipboard', { previous, manual }),
+      copy: (text) => call('copyText', { text }),
+      async fetchUrlMetadata(url) {
+        const { title } = await call<{ title: string }>('fetchUrlMetadata', { url });
+        return new DOMParser().parseFromString('<title>' + title + '</title>', 'text/html').title;
+      },
+      openExternal: (url) => call('openExternal', { url }),
+      capture: (url) =>
+        captureMobileWebpage(url, files, 'capture.mht', (args) => call('captureWebpage', args)),
+    },
     openExternal: (url) => call('openExternal', { url }),
     minimize: () => call('minimize'),
     onActiveChange: active.event,

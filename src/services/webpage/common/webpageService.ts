@@ -14,7 +14,11 @@ import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export type WebpageServicePhase = 'loading' | 'ready' | 'syncing' | 'error';
 
-export const FREE_WEBPAGE_LIMIT = 200;
+export let FREE_WEBPAGE_LIMIT = 200;
+
+export function setFreeWebpageLimit(limit: number) {
+  FREE_WEBPAGE_LIMIT = limit;
+}
 
 export type WebpageImportStatus = 'done' | 'ignored' | 'error';
 
@@ -42,6 +46,7 @@ export interface WebpageImportItem {
 }
 
 export type WebpageResourcePhase = 'idle' | 'loading' | 'ready' | 'error';
+export type WebpageOpenSource = 'auto' | 'user';
 
 export interface WebpageResourceState<T> {
   readonly phase: WebpageResourcePhase;
@@ -82,6 +87,8 @@ export interface WebpageDraftState {
 
 export interface WebpageServiceState {
   readonly phase: WebpageServicePhase;
+  /** 已读到本地目录，或空目录的首次同步已结束，可以固定本次列表。 */
+  readonly catalogReady: boolean;
   readonly items: readonly CatalogEntry[];
   readonly selectedId?: WebpageId;
   /** 当前正打开的网页经远端同步删除后保留的摘要，切换网页或恢复后清除。 */
@@ -122,6 +129,9 @@ export interface WebpageService {
   addTag(tag: string): Promise<void>;
   removeTag(tag: string): Promise<void>;
   updateReadState(isRead: boolean, id?: WebpageId): Promise<void>;
+  /** 进入阅读器，主动打开在内容就绪时记录，自动预览等待正文滚动。 */
+  open(id: WebpageId, source: WebpageOpenSource): void;
+  onReaderScroll(id: WebpageId): void;
   updateFavorite(isFavorite: boolean, id?: WebpageId): Promise<void>;
   createAnnotation(webpageId: WebpageId, input: WebpageAnnotationInput): Promise<WebpageAnnotation>;
   updateAnnotation(

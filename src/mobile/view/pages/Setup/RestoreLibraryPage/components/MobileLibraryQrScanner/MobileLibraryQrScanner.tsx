@@ -1,10 +1,10 @@
 import './mobileLibraryQrScanner.css';
+import { Sheet } from '@hamsterbase/ui/mobile';
 import { CameraOff, LoaderCircle } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { parseLibraryConnectionQr, type LibraryConnection } from '@/core/libraryConnectionQr';
-import { MobileSheet } from '@/mobile/view/shared/components/MobileSheet/MobileSheet';
 import { IQrCameraService } from '@/platform/qr-camera/common/qrCameraService';
 
 /** 扫描电脑端展示的资料库连接二维码。 */
@@ -68,15 +68,14 @@ export function MobileLibraryQrScanner({
         : localize('libraryConnectionQr.scanning');
 
   return (
-    <MobileSheet
+    <Sheet
       open
       placement="center"
-      title={localize('libraryConnectionQr.scan')}
-      message={localize('libraryConnectionQr.cameraHint')}
-      testId="mobile-library-qr-scanner"
-      closeButton
+      aria-label={localize('libraryConnectionQr.scan')}
+      data-testid="mobile-library-qr-scanner"
       onClose={onClose}
     >
+      <p className="m-library-qr-hint">{localize('libraryConnectionQr.cameraHint')}</p>
       {error ? (
         <div className="m-library-qr-unavailable" role="alert">
           <span className="m-library-qr-unavailable-icon" aria-hidden>
@@ -108,6 +107,6 @@ export function MobileLibraryQrScanner({
       >
         {status}
       </p>
-    </MobileSheet>
+    </Sheet>
   );
 }

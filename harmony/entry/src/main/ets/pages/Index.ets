@@ -2,13 +2,24 @@ import { abilityAccessCtrl, common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
 import { HarmonyHost } from '../bridge/HarmonyHost';
 import { APP_ORIGIN, BRIDGE_PERMISSION, BundledWeb } from '../web/BundledWeb';
+import { CaptureOptions, CaptureSession } from '../bridge/CaptureSession';
+import { WebpageCapture } from './WebpageCapture/WebpageCapture';
 
 @Entry
 @Component
 struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
   private context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-  private host: HarmonyHost = new HarmonyHost(this.context);
+  @State private capture?: CaptureSession = undefined;
+  private host: HarmonyHost = new HarmonyHost(this.context, (options: CaptureOptions) => {
+    if (this.capture) return Promise.reject(new Error('Capture already active'));
+    return new Promise<string>(resolve => {
+      this.capture = new CaptureSession(options, this.context.filesDir + '/hamsterbase', result => {
+        this.capture = undefined;
+        resolve(result);
+      });
+    });
+  });
   private bundle: BundledWeb = new BundledWeb(this.context.resourceManager);
   private attached: boolean = false;
 
@@ -25,6 +36,7 @@ struct Index {
   }
 
   onBackPress(): boolean {
+    if (this.capture) { this.capture.cancel(); return true; }
     if (!this.attached) return false;
     this.controller.runJavaScript("window.dispatchEvent(new Event('hamsterbase-back', { cancelable: true }))")
       .then((unhandled: string) => {
@@ -58,10 +70,13 @@ struct Index {
   }
 
   build() {
-    Column() {
+    Stack() {
       Web({ src: APP_ORIGIN + '/', controller: this.controller })
         .width('100%')
         .height('100%')
+        .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+          [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM, SafeAreaEdge.START, SafeAreaEdge.END])
+        .visibility(this.capture ? Visibility.Hidden : Visibility.Visible)
         .javaScriptAccess(true)
         .domStorageAccess(true)
         .fileAccess(false)
@@ -73,6 +88,9 @@ struct Index {
         .onPermissionRequest((event) => {
           if (event) this.requestCamera(event.request);
         })
+      if (this.capture) {
+        WebpageCapture({ session: this.capture })
+      }
     }
   }
 }

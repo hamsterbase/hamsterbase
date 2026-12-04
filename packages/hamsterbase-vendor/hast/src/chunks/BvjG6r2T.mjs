@@ -1,0 +1,28 @@
+import { HtmlNodeType } from './CU85co_V.mjs';
+
+const rule = {
+  parse: ({ content, url, utils }) => {
+    const heading = content.query('table table td > img[alt]');
+    const title = heading?.attr('alt')?.trim();
+    const body = heading?.parent()?.query(':scope > font');
+    if (!title || !body) return null;
+    const first = body.children()[0];
+    const date =
+      first?.nodeType === HtmlNodeType.Text
+        ? first
+            .text()
+            .trim()
+            .match(/^[A-Z][a-z]+ \d{4}/)?.[0]
+        : void 0;
+    return {
+      article: {
+        pageUrl: url,
+        title,
+        content: { html: body },
+        date: utils.parseTime(date, 'MMMM YYYY'),
+      },
+    };
+  },
+};
+
+export { rule };

@@ -13,7 +13,8 @@ export interface SharedBookmark {
   createdAt: number;
 }
 export interface WebImportNative {
-  platform: 'ios' | 'android';
+  platform: 'ios' | 'android' | 'harmony';
+  readonly hideTranslationEntries?: boolean;
   readClipboard(previous?: string, manual?: boolean): Promise<{ token?: string; text?: string }>;
   copy(text: string): Promise<{ token: string }>;
   fetchUrlMetadata(url: string): Promise<string>;

@@ -3,7 +3,8 @@ import { recoveryFileName, recoveryFileText } from '@/base/recoveryFile';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import type { LibraryDocuments } from '@/services/synapse/common/libraryDocuments';
-import { updateLibraryMenus } from './libraryMenus';
+import { refreshUpdateMenu, updateLibraryMenus } from './libraryMenus';
+import { AppUpdater } from './appUpdater';
 import {
   app,
   BrowserWindow,
@@ -19,7 +20,8 @@ import type { FolderCreation, FolderWindowTarget, RecentFolder } from '@/core/fo
 import {
   ELECTRON_PACKAGED_ARGUMENT,
   type ElectronFolderCommands,
-  type FolderChange,
+  type DesktopChange,
+  type ElectronBridge,
 } from '@/electron/common/electronBridge';
 import {
   createFolderLibrary,
@@ -68,6 +70,14 @@ export class LibraryWindows {
   private opening: Promise<unknown> = Promise.resolve();
   private quitting = false;
   private quitReady = false;
+  private readonly updater = new AppUpdater(
+    (update, previous) => {
+      this.notify({ update });
+      if (update.status !== previous.status || update.automatic !== previous.automatic)
+        refreshUpdateMenu(update);
+    },
+    (install) => this.quitAfterSaving(install),
+  );
   constructor(
     private readonly registry: LibraryRegistry,
     private readonly url: URL,
@@ -95,7 +105,7 @@ export class LibraryWindows {
     s.window.show();
     s.window.focus();
   }
-  private notify(change: FolderChange, session?: Session) {
+  private notify(change: DesktopChange, session?: Session) {
     for (const item of session ? [session] : this.sessions.values())
       if (!item.window.isDestroyed()) item.window.webContents.send('hb:changed', change);
   }
@@ -109,7 +119,35 @@ export class LibraryWindows {
       this.recent(),
       (page) => this.picker({ page }),
       (folder) => this.openRecent(folder),
+      this.updater,
     );
+  }
+
+  private async quitAfterSaving(install?: () => void) {
+    if (this.quitting) return;
+    this.quitting = true;
+    try {
+      if (install) await this.opening.catch(() => undefined);
+      await this.registry.save().catch((error) => {
+        if (install) throw error;
+        console.error(error);
+      });
+      if (install) {
+        await Promise.all(
+          [...this.sessions.values()].map((session) => {
+            session.inbox?.close();
+            return session.library?.close();
+          }),
+        );
+      }
+      this.quitReady = true;
+      if (install) install();
+      else app.quit();
+    } catch (error) {
+      this.quitting = false;
+      this.quitReady = false;
+      throw error;
+    }
   }
 
   private async make(target: FolderWindowTarget, library?: FolderLibrary) {
@@ -361,6 +399,22 @@ export class LibraryWindows {
   }
 
   async start() {
+    const updaterReady = this.updater.start();
+    const updates = {
+      getState: async () => {
+        await updaterReady;
+        return this.updater.state;
+      },
+      ignore: (version) => this.updater.ignore(version),
+      download: () => this.updater.download(),
+      install: () => this.updater.install(),
+    } satisfies Omit<ElectronBridge['updates'], 'onChange'>;
+    ipcMain.handle('hb:updates', (event, method: keyof typeof updates, ...args: unknown[]) => {
+      this.sender(event);
+      if (!Object.hasOwn(updates, method))
+        throw new Error(localize('folder.error.unknownOperation'));
+      return Reflect.apply(updates[method], updates, args);
+    });
     ipcMain.handle('hb:clipboard-write', (event, text: string) => {
       this.sender(event);
       clipboard.writeText(text);
@@ -383,23 +437,16 @@ export class LibraryWindows {
     app.on('before-quit', (event) => {
       if (this.quitReady) return;
       event.preventDefault();
-      if (this.quitting) return;
-      this.quitting = true;
-      void this.registry
-        .save()
-        .catch(console.error)
-        .finally(() => {
-          this.quitReady = true;
-          app.quit();
-        });
+      if (this.updater.state.status === 'installing') return;
+      void this.quitAfterSaving().catch(console.error);
     });
     app.on('activate', () => {
       if (!this.sessions.size) void this.openLastUsed();
     });
-    this.menus();
     const interrupted = this.registry.state.starting;
     this.registry.state.starting = true;
-    await this.registry.save();
+    await Promise.all([this.registry.save(), updaterReady]);
+    this.menus();
     if (interrupted || this.registry.loadError || process.argv.includes('--library-picker')) {
       await this.picker({
         error:

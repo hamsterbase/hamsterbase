@@ -84,33 +84,26 @@ export function RestoreLibraryPage() {
 
       {setupService.canScanQr && (
         <section className="m-section m-form-section">
-          <div className="m-settings-group">
-            <button
-              type="button"
-              className="m-settings-row m-restore-scan-row"
-              disabled={busy}
-              data-testid="mobile-restore-scan-qr"
-              onClick={() => setScannerOpen(true)}
-            >
-              <span className="m-nav-row-icon" aria-hidden="true">
-                <ScanLine size={18} strokeWidth={1.65} />
+          <button
+            type="button"
+            className="m-restore-scan-row"
+            disabled={busy}
+            data-testid="mobile-restore-scan-qr"
+            onClick={() => setScannerOpen(true)}
+          >
+            <span className="m-nav-row-icon" aria-hidden="true">
+              <ScanLine size={18} strokeWidth={1.65} />
+            </span>
+            <span className="m-nav-row-body">
+              <span className="m-nav-row-title">
+                {localize(scan ? 'libraryConnectionQr.rescan' : 'libraryConnectionQr.scan')}
               </span>
-              <span className="m-nav-row-body">
-                <span className="m-nav-row-title">
-                  {localize(scan ? 'libraryConnectionQr.rescan' : 'libraryConnectionQr.scan')}
-                </span>
-                <span className="m-nav-row-subtitle is-wrap">
-                  {localize('libraryConnectionQr.scanDescription')}
-                </span>
+              <span className="m-nav-row-subtitle is-wrap">
+                {localize('libraryConnectionQr.scanDescription')}
               </span>
-              <ChevronRight
-                aria-hidden
-                size={16}
-                strokeWidth={1.75}
-                className="m-settings-trailing-icon"
-              />
-            </button>
-          </div>
+            </span>
+            <ChevronRight aria-hidden size={16} strokeWidth={1.75} className="m-nav-row-chevron" />
+          </button>
           <p
             className="m-restore-scan-result"
             role="status"

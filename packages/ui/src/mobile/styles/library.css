@@ -4,9 +4,13 @@
 @import './internal-tokens.css';
 @import './theme.css';
 @source '../components';
+@source '../utils';
 
 @keyframes hbm-fade-in {
   from { opacity: 0; }
+}
+@keyframes hbm-overlay-in {
+  from { background-color: transparent; }
 }
 @keyframes hbm-rise {
   from { transform: translateY(100%); }

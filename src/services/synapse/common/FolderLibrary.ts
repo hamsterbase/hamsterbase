@@ -147,7 +147,8 @@ export class FolderLibrary {
       edit: use(async (id, change) => {
         await this.available(id);
         const result = await data.edit(id, change);
-        if (change.kind !== 'readingProgress') this.schedule({ kind: 'item', id });
+        if (change.kind !== 'readingProgress' && change.kind !== 'opened')
+          this.schedule({ kind: 'item', id });
         return result;
       }),
       readWebpage: use(async (id) => {

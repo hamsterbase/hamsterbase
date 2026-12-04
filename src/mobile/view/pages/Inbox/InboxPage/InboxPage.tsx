@@ -17,7 +17,7 @@ import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/M
 import { MobileSortControl } from '@/mobile/view/shared/components/MobileSortControl/MobileSortControl';
 import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
 
-/** 移动端默认首页「待读」：聚焦未读阅读队列。 */
+/** 移动端默认首页「待读」：最近添加、还没打开过的网页。 */
 export function InboxPage({ onImport }: { onImport(): void }) {
   const webpageService = useService(IWebpageService);
   const smartViewService = useService(ISmartViewService);
@@ -90,7 +90,6 @@ export function InboxPage({ onImport }: { onImport(): void }) {
                 key={webpage.id}
                 webpage={webpage}
                 dateFormatter={dateFormatter}
-                showUnreadDot={false}
                 readerState={readerState}
               />
             ))}

@@ -49,13 +49,17 @@ export function DesktopUploadDialog() {
   if (!controller) return null;
   const draft = controller.link;
   const linkTab = controller.tab === 'link';
+  const snapshotAvailable =
+    !!draft.host.native && (!draft.existing || draft.existing.fileType === 'url');
   const save = async (snapshot: boolean) => {
     const result = await draft.submit(snapshot);
     if (!result || controller.disposed) return;
     controller.close();
     if (result.kind === 'snapshot') interaction.setPreferredReaderMode('reader');
     const open = () => {
-      void navigate(desktopWebpagePath(result.id));
+      void navigate(desktopWebpagePath(result.id), {
+        state: result.kind === 'snapshot' ? 'auto' : undefined,
+      });
     };
     if (result.kind !== 'bookmark') open();
     void commands.executeCommand(SHOW_TOAST_COMMAND_ID, {
@@ -92,7 +96,7 @@ export function DesktopUploadDialog() {
           {linkTab ? (
             <>
               <Button
-                variant={draft.host.native ? 'secondary' : 'primary'}
+                variant={snapshotAvailable ? 'secondary' : 'primary'}
                 disabled={controller.busy || !draft.url}
                 data-testid="save-bookmark"
                 icon={<Link2 aria-hidden size={14} strokeWidth={1.75} />}
@@ -100,7 +104,7 @@ export function DesktopUploadDialog() {
               >
                 {localize(draft.existing ? 'import.openExisting' : 'import.saveBookmark')}
               </Button>
-              {draft.host.native && (!draft.existing || draft.existing.fileType === 'url') && (
+              {snapshotAvailable && (
                 <Button
                   disabled={controller.busy || !draft.url}
                   data-testid="save-snapshot"
@@ -180,7 +184,7 @@ export function DesktopUploadDialog() {
                   {localize('account.limitReached', { limit: FREE_WEBPAGE_LIMIT })}
                 </p>
               </div>
-              {!controller.busy ? (
+              {!controller.busy && draft.host.native?.platform !== 'ios' ? (
                 <Link
                   className={dialogStyles.LimitBannerLink}
                   to={DESKTOP_SETTINGS_ACCOUNT_PATH}

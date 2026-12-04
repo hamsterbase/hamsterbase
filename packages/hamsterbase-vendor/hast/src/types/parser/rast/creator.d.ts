@@ -1,4 +1,4 @@
-import { AdmonitionElement, BreakElement, CodeBlockElement, HeadingElement, HeadingElementLevel, ImageElement, ListElement, ListItemElement, ParagraphElement, RastElement, RastInlineElement, RichTextDocument, BlockquoteElement, BoldMark, CodeMark, LinkMark, Mark, MathInlineElement, MathBlockElement, RastBlockElement, ReferenceCardElement, TableCellElement, TableElement, TableRowElement, TextElement, VideoElement } from './types.js';
+import { AdmonitionElement, BreakElement, CodeBlockElement, HeadingElement, HeadingElementLevel, ImageElement, ImageGalleryElement, LivePhotoElement, ListElement, ListItemElement, ParagraphElement, RastElement, RastInlineElement, RichTextDocument, BlockquoteElement, BoldMark, CodeMark, LinkMark, Mark, MathInlineElement, MathBlockElement, RastBlockElement, ReferenceCardElement, TableCellElement, TableElement, TableRowElement, TextElement, VideoElement } from './types.js';
 export declare function textElement(value: string, marks: Mark[]): TextElement;
 export declare function breakElement(): BreakElement;
 export declare function boldMark(): BoldMark;
@@ -19,7 +19,10 @@ export declare function tableCellElement(content: Array<RastBlockElement>): Tabl
 export declare function imageElement(url: string, option: {
     alt?: string;
     title?: string;
+    role?: ImageElement['role'];
 }): ImageElement;
+export declare function livePhotoElement(image: ImageElement, videoUrl: string): LivePhotoElement;
+export declare function imageGalleryElement(content: ImageGalleryElement['content']): ImageGalleryElement;
 export declare function videoElement(url: string | undefined, option?: {
     pageUrl?: string;
     poster?: string;

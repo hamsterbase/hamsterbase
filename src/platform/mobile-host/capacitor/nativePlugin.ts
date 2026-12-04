@@ -1,3 +1,4 @@
+import type { CaptureOptions, CaptureResult } from '../common/captureMobileWebpage';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { MobileNativeBridge } from '../common/mobileNativeBridge';
 import type { MobileLegacyExportProgress, MobileLegacyExportResult } from '../common/mobileHost';
@@ -17,16 +18,17 @@ export interface NativePlugin extends MobileNativeBridge {
   }): Promise<{ token?: string; text?: string }>;
   copyText(options: { text: string }): Promise<{ token: string }>;
   fetchUrlMetadata(options: { url: string }): Promise<{ title: string }>;
-  captureWebpage(options: {
-    url: string;
-    dark: boolean;
-    labels: Record<string, string>;
-  }): Promise<{ path?: string; url: string; title: string }>;
+  captureWebpage(options: CaptureOptions): Promise<CaptureResult>;
   pendingBookmarks(): Promise<{
     items: import('@/platform/web-import/common/webImportHost').SharedBookmark[];
   }>;
   removeBookmark(options: { name: string }): Promise<void>;
-  info(): Promise<{ debug: boolean; isIPad?: boolean; systemBarInsets?: SystemBarInsets }>;
+  info(): Promise<{
+    debug: boolean;
+    isIPad?: boolean;
+    hideTranslationEntries?: boolean;
+    systemBarInsets?: SystemBarInsets;
+  }>;
   setSystemBarsAppearance(options: { lightBackground: boolean }): Promise<void>;
   exportFile(options: { id: string; fileName: string }): Promise<{ saved: boolean }>;
   detectLegacyData(): Promise<{ exists: boolean }>;

@@ -70,5 +70,5 @@
 }
 
 .m-app:has(.m-legacy-bottom-bar) .m-toast {
-  bottom: calc(132px + env(safe-area-inset-bottom));
+  bottom: calc(132px + var(--m-safe-bottom));
 }

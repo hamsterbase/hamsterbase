@@ -1,5 +1,9 @@
 import type { ClipboardService } from '@/platform/clipboard/common/clipboardService';
 import type {
+  AppUpdateCommands,
+  AppUpdateState,
+} from '@/platform/app-update/common/appUpdateService';
+import type {
   FolderCreation,
   FolderWindowTarget,
   FolderSyncState,
@@ -13,6 +17,7 @@ import type {
 } from '@/services/synapse/common/libraryDocuments';
 
 export type FolderChange = 'libraries' | 'sync' | { documents: DocumentChangeScope } | 'target';
+export type DesktopChange = FolderChange | { update: AppUpdateState };
 
 /** 主进程创建窗口时传给 preload 的命令行参数，表示当前运行的是正式安装包。 */
 export const ELECTRON_PACKAGED_ARGUMENT = '--hamsterbase-packaged';
@@ -28,6 +33,10 @@ export interface ElectronBridge {
   readonly clipboard: Pick<ClipboardService, 'writeText'>;
   readonly folders: ElectronFolderCommands;
   readonly documents: LibraryDocuments;
+  readonly updates: AppUpdateCommands & {
+    getState(): Promise<AppUpdateState>;
+    onChange(listener: (state: AppUpdateState) => void): () => void;
+  };
   onChange(listener: (change: FolderChange) => void): () => void;
 }
 

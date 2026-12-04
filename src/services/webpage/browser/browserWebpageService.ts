@@ -32,6 +32,7 @@ import type {
   WebpageImportCheck,
   WebpageImportInput,
   WebpageImportItem,
+  WebpageOpenSource,
   WebpageService,
   WebpageServiceState,
   WebpageSnapshot,
@@ -73,6 +74,7 @@ export class BrowserWebpageService implements WebpageService {
 
   private selectionVersion = 0;
   private readRevision = 0;
+  private openIntent?: { id: WebpageId; source: WebpageOpenSource };
   private readonly locallyDeletedIds = new Set<WebpageId>();
   private draftSession:
     | {
@@ -104,6 +106,7 @@ export class BrowserWebpageService implements WebpageService {
   }
 
   async select(targetId: WebpageId | undefined): Promise<void> {
+    if (this.openIntent?.id !== targetId) this.openIntent = undefined;
     if (this.draftSession && targetId === this.draftSession.id) {
       return;
     }
@@ -147,7 +150,7 @@ export class BrowserWebpageService implements WebpageService {
     await this.refreshSelected(namespace, targetId);
     void namespace
       .fixSummary(targetId)
-      .then(() => this.refreshItems(namespace, targetId))
+      .then(() => this.enqueue(() => this.refreshItems(namespace, targetId)))
       .catch((error) => this.setSyncState('error', toError(error).message));
   }
 
@@ -170,6 +173,36 @@ export class BrowserWebpageService implements WebpageService {
 
   updateReadState(isRead: boolean, id = this.selectedId): Promise<void> {
     return this.updateSelected({ kind: 'read', value: isRead }, id);
+  }
+
+  open(id: WebpageId, source: WebpageOpenSource): void {
+    if (id === this.draftSession?.id) return;
+    this.openIntent = { id, source };
+    if (this.selectedId !== id || this.state.info.phase === 'error') {
+      void this.select(id).catch(() => undefined);
+    } else if (source === 'user' && this.state.info.phase === 'ready') {
+      this.saveOpened(id);
+    }
+  }
+
+  onReaderScroll(id: WebpageId): void {
+    if (
+      this.openIntent?.id === id &&
+      this.openIntent.source === 'auto' &&
+      this.state.info.phase === 'ready' &&
+      this.state.info.value?.metadata.id === id
+    ) {
+      this.saveOpened(id);
+    }
+  }
+
+  private saveOpened(id: WebpageId): void {
+    this.openIntent = undefined;
+    void this.enqueue(async () => {
+      const namespace = await this.requireNamespace();
+      await namespace.edit(id, { kind: 'opened' });
+      await this.refreshItems(namespace, id);
+    }).catch(() => undefined);
   }
 
   updateFavorite(isFavorite: boolean, id = this.selectedId): Promise<void> {
@@ -473,6 +506,7 @@ export class BrowserWebpageService implements WebpageService {
       title,
       url,
       isRead: false,
+      isOpened: false,
       isFavorite: false,
       tags: [],
       createdAt: metadata?.createTime || input.file.lastModified || now,
@@ -579,7 +613,12 @@ export class BrowserWebpageService implements WebpageService {
       this.namespace = namespace;
       await this.refreshItems(namespace);
       this.setSyncState('idle');
-      void this.syncCoordinator.sync(namespace).catch(() => undefined);
+      void this.syncCoordinator
+        .sync(namespace)
+        .catch(() => undefined)
+        .finally(() => {
+          if (!this.state.catalogReady) this.updateState({ catalogReady: true });
+        });
     } catch (error) {
       this.namespace = undefined;
       this.updateState({
@@ -674,7 +713,11 @@ export class BrowserWebpageService implements WebpageService {
       }
     }
     this.librarySearch.update(namespace, items);
-    this.updateState({ items, deletedSelected });
+    this.updateState({
+      items,
+      deletedSelected,
+      catalogReady: this.state.catalogReady || (!ids && items.length > 0),
+    });
   }
 
   private createSyncHost(): WebpageSyncHost {
@@ -763,6 +806,7 @@ export class BrowserWebpageService implements WebpageService {
               })
             : { phase: 'ready' },
       });
+      if (this.openIntent?.id === id && this.openIntent.source === 'user') this.saveOpened(id);
     } catch (error) {
       if (current()) {
         const message = toError(error).message;
@@ -780,7 +824,6 @@ export class BrowserWebpageService implements WebpageService {
     return id;
   }
 
-  /** 在写入队列内读取当前库的清单；当前未超 200 篇（≤ 200）时允许恢复，超过 200 篇后需解锁。 */
   private async ensureCapacity(namespace: LibraryDocuments, restoreId?: WebpageId): Promise<void> {
     if (this.accountService.account?.allProductsUnlocked === true) return;
     const active = (await namespace.entries()).filter(({ summary }) => summary.isDeleted !== 1);
@@ -845,6 +888,7 @@ function webpageInput(
 
 function initialState(): WebpageServiceState {
   return {
+    catalogReady: false,
     phase: 'loading',
     items: [],
     info: idleResource(),

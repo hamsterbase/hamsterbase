@@ -1,5 +1,5 @@
 import { ElectronLibraryWindowService } from './services/window/ElectronLibraryWindowService';
-import { initializeBrowserPreferences } from '@/base/browser/browserPreferences';
+import { refreshBrowserTheme } from '@/base/browser/browserPreferences';
 import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktopRoutes';
 import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
@@ -12,7 +12,7 @@ export async function startElectronApp(
   if (bridge.runtime.packaged)
     new BrowserAnalytics(bridge.runtime.os, [DESKTOP_WEBPAGE_ROUTE]).start();
   window.addEventListener('storage', (event) => {
-    if (event.key === 'theme') initializeBrowserPreferences();
+    if (event.key === 'theme') refreshBrowserTheme();
     if (event.key === 'language') window.location.reload();
   });
   const windows = new ElectronLibraryWindowService(bridge);

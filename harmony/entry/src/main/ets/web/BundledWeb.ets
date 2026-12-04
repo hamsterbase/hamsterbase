@@ -10,7 +10,8 @@ const MIME: Record<string, string> = {
   'html': 'text/html', 'js': 'text/javascript', 'css': 'text/css', 'wasm': 'application/wasm',
   'png': 'image/png', 'svg': 'image/svg+xml', 'woff': 'font/woff', 'woff2': 'font/woff2', 'ttf': 'font/ttf',
 };
-const POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+// MHTML 快照中的 CSS @import 会指向内嵌的 data: 样式表。
+const POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' data:; " +
   "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; " +
   "frame-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' https: http: blob: data:; " +
   "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";

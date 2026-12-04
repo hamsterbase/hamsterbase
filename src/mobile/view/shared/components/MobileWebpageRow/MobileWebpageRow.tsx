@@ -13,7 +13,6 @@ export interface MobileWebpageRowProps {
   readonly webpage: CatalogEntry;
   readonly dateFormatter: Intl.DateTimeFormat;
   readonly snippet?: string;
-  readonly showUnreadDot?: boolean;
   readonly readerState?: MobileReaderLocationState;
 }
 
@@ -21,7 +20,6 @@ export function MobileWebpageRow({
   webpage,
   dateFormatter,
   snippet,
-  showUnreadDot = true,
   readerState,
 }: MobileWebpageRowProps) {
   const domain = webpageDomain(webpage.url) || localize('library.localSnapshot');
@@ -30,7 +28,7 @@ export function MobileWebpageRow({
     <li className="m-article-item" data-testid="mobile-webpage-item">
       <Link to={mobileReaderPath(webpage.id)} state={readerState} className="m-article-link">
         <div className="m-article-title-row">
-          {showUnreadDot && !webpage.isRead ? <span className="m-unread-dot" aria-hidden /> : null}
+          {!webpage.isOpened && <span className="m-unopened-dot" aria-hidden />}
           <div className={webpage.isRead ? 'm-article-title is-read' : 'm-article-title'}>
             {webpage.title}
           </div>

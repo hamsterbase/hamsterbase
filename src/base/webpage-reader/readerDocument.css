@@ -40,7 +40,7 @@ ul,
 ol,
 blockquote,
 pre,
-figure,
+figure:not(.gallery-track > figure),
 table {
   margin: 0 0 1.1em;
 }
@@ -50,13 +50,13 @@ a {
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 0.18em;
 }
-img,
+img:not(.rich-text-emoji),
 video {
   max-width: 100%;
   height: auto;
   border-radius: 6px;
 }
-figcaption {
+figcaption:not(.gallery-track figcaption) {
   margin-top: 0.5em;
   color: var(--hb-muted);
   font-size: 0.85em;

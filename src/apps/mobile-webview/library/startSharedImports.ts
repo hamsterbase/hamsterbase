@@ -1,5 +1,6 @@
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
+import { parseHttpUrl } from '@/core/webpageUrl';
 import { desktopWebpagePath } from '@/library/services/desktop-routes/desktopRoutes';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { INavigationService } from '@/library/workbench/navigation/navigationService';
@@ -23,6 +24,14 @@ export function startSharedImports(
   const [pages, library, imports] = services.invokeFunction(
     (a) => [a.get(IWebpageService), a.get(ILibraryService), a.get(IWebImportHost)] as const,
   );
+  // 剪贴板链接已在资料库中时视为已处理，不再提示保存。
+  const skipSavedLink = () => {
+    const url = imports.candidate?.url;
+    if (url && pages.getState().items.some((item) => parseHttpUrl(item.url) === url))
+      imports.dismiss();
+  };
+  imports.onDidChange(skipSavedLink);
+  pages.onDidChange(skipSavedLink);
   const queue = imports.native?.sharedBookmarks;
   const notify = (message: string, id?: WebpageId, error = false) =>
     services.invokeFunction((a) => {
@@ -33,14 +42,22 @@ export function startSharedImports(
         void a.get(ICommandService).executeCommand(SHOW_TOAST_COMMAND_ID, {
           message,
           variant,
-          action: id && { label, onClick: () => nav.navigate(desktopWebpagePath(id)) },
+          action: id && {
+            label,
+            onClick: () => void nav.navigate(desktopWebpagePath(id)),
+          },
         });
       } else {
         const nav = a.get(IMobileRouterService);
         a.get(IMobileToastService).show({
           message,
           variant,
-          action: id ? { label, run: () => nav.navigate(mobileReaderPath(id)) } : undefined,
+          action: id
+            ? {
+                label,
+                run: () => nav.navigate(mobileReaderPath(id)),
+              }
+            : undefined,
         });
       }
     });

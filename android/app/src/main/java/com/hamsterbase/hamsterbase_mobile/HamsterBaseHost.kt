@@ -64,9 +64,9 @@ class HamsterBaseHost : Plugin() {
     @PluginMethod fun info(call: PluginCall) {
         host.runOnUiThread {
             val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            call.resolve(JSObject()
-                .put("debug", debug)
-                .put("systemBarInsets", systemBarInsetsJson(host.systemBarInsets)))
+            val result = JSObject().put("debug", debug)
+            host.systemBarInsets?.let { result.put("systemBarInsets", systemBarInsetsJson(it)) }
+            call.resolve(result)
         }
     }
 
@@ -303,6 +303,7 @@ class HamsterBaseHost : Plugin() {
         if (!WebpageCaptureActivity.allowed(url)) { call.reject("Invalid URL"); return }
         val intent = Intent(activity, WebpageCaptureActivity::class.java)
             .putExtra("url", url).putExtra("dark", call.getBoolean("dark") == true)
+            .putExtra("colors", call.getObject("colors")?.toString())
             .putExtra("labels", call.getObject("labels")?.toString())
         startActivityForResult(call, intent, "finishCapture")
     }

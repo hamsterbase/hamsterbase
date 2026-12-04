@@ -1,3 +1,4 @@
+import { Select } from '@hamsterbase/ui/mobile';
 import {
   Archive,
   ChevronRight,
@@ -24,7 +25,6 @@ import {
   MOBILE_SETUP_RESTORE_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
-import { MobileSelectDialog } from '@/mobile/view/shared/components/MobileSelectDialog/MobileSelectDialog';
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 
 /** 移动端资料库初始化入口页：无框开放式入口列表，与内容页保持统一，新建与连接已有资料库平级呈现。 */
@@ -122,12 +122,13 @@ export function SetupIndexPage() {
       <div className="m-setup-toolbar">
         <span className="m-setup-brand">HamsterBase</span>
         <div className="m-setup-toolbar-actions">
-          <MobileSelectDialog
-            label={localize('common.language')}
+          <Select
+            aria-label={localize('common.language')}
+            className="m-setup-language"
             value={preferences.locale}
             options={languageOptions}
             disabled={busy}
-            testId="mobile-setup-language"
+            data-testid="mobile-setup-language"
             onChange={(next) => {
               if (next !== preferences.locale) preferences.setLocale(next);
             }}

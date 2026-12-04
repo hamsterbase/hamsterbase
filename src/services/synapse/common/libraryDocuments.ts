@@ -23,6 +23,7 @@ import type { BuiltinWebpageSorts, WebpageListScope, WebpageSort } from '@/core/
 export type WebpageEdit =
   | { kind: 'title' | 'url' | 'addTag' | 'removeTag'; value: string }
   | { kind: 'read' | 'favorite' | 'deleted'; value: boolean }
+  | { kind: 'opened' }
   | { kind: 'addAnnotation'; annotation: WebpageAnnotation }
   | { kind: 'editAnnotation'; id: string; changes: WebpageAnnotationChanges }
   | { kind: 'deleteAnnotation'; id: string; deleted: boolean }
@@ -100,6 +101,7 @@ export function catalogEntry(
     title: summary.title,
     url: summary.url,
     isRead: summary.isRead === 1,
+    isOpened: summary.isOpened === 1 || summary.isRead === 1,
     isFavorite: summary.isFavorite === 1,
     tags: summary.tags,
     createdAt: summary.createdAt,

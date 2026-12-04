@@ -78,7 +78,7 @@
 }
 .m-reader-stage .hb-bookmark-body {
   max-width: none;
-  padding: calc(env(safe-area-inset-top) + 76px) 20px calc(var(--m-tabbar-bottom) + 88px);
+  padding: calc(var(--m-safe-top) + 76px) 20px calc(var(--m-tabbar-bottom) + 88px);
 }
 .m-reader-stage .hb-bookmark-meta {
   font-size: 13px;

@@ -1,3 +1,4 @@
+import { SettingsGroup } from '@hamsterbase/ui/mobile';
 import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useCallback, useState, type FormEvent } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
@@ -11,15 +12,10 @@ import {
   translationLanguages,
   type TranslationConfig,
   type TranslationConnection,
-  type TranslationMode,
   type TranslationPreferences,
   type TranslationSettingsUpdate,
 } from '@/base/webpage-translation/translationConfig';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
-import {
-  MobileSelectDialog,
-  type MobileSelectOption,
-} from '@/mobile/view/shared/components/MobileSelectDialog/MobileSelectDialog';
 
 interface MobileTranslationSettingsActions {
   save(update: TranslationSettingsUpdate): Promise<void>;
@@ -105,16 +101,6 @@ export function MobileTranslationSettingsForm({
     }
   };
 
-  const languages: readonly MobileSelectOption<string>[] = translationLanguages.map((value) => ({
-    value,
-    label: languageName(value),
-  }));
-
-  const modeOptions: readonly MobileSelectOption<TranslationMode>[] = [
-    { value: 'bilingual', label: localize('translation.bilingual') },
-    { value: 'translated-only', label: localize('translation.translatedOnly') },
-  ];
-
   return (
     <>
       <form id={formId} ref={mount} noValidate onSubmit={(event) => void handleSubmit(event)}>
@@ -191,52 +177,61 @@ export function MobileTranslationSettingsForm({
         </section>
 
         <section className="m-section m-translation-section">
-          <h2 className="m-section-title">{localize('translation.preferences')}</h2>
-          <div className="m-settings-group">
-            <MobileSelectDialog
-              variant="sheet-row"
-              label={localize('translation.target')}
-              value={targetLanguage}
-              options={[{ value: 'app', label: languageName('app') }, ...languages]}
-              disabled={saving}
-              testId="mobile-translation-target"
-              onChange={(next) => changePreferences({ targetLanguage: next })}
-            />
-            <MobileSelectDialog
-              variant="sheet-row"
-              label={localize('translation.mode')}
-              value={displayMode}
-              options={modeOptions}
-              disabled={saving}
-              testId="mobile-translation-mode"
-              onChange={(next) => changePreferences({ displayMode: next })}
-            />
-          </div>
+          <SettingsGroup
+            title={localize('translation.preferences')}
+            items={[
+              {
+                id: 'target',
+                type: 'select',
+                title: localize('translation.target'),
+                value: targetLanguage,
+                options: ['app', ...translationLanguages].map((value) => ({
+                  value,
+                  label: languageName(value),
+                })),
+                disabled: saving,
+                'data-testid': 'mobile-translation-target',
+                onChange: (next) => changePreferences({ targetLanguage: next }),
+              },
+              {
+                id: 'mode',
+                type: 'select',
+                title: localize('translation.mode'),
+                value: displayMode,
+                options: [
+                  { value: 'bilingual', label: localize('translation.bilingual') },
+                  { value: 'translated-only', label: localize('translation.translatedOnly') },
+                ],
+                disabled: saving,
+                'data-testid': 'mobile-translation-mode',
+                onChange: (value) =>
+                  changePreferences({
+                    displayMode: value === 'bilingual' ? 'bilingual' : 'translated-only',
+                  }),
+              },
+            ]}
+          />
         </section>
 
         <section className="m-section m-translation-section">
-          <div className="m-settings-group">
-            <div className="m-settings-row">
-              <span className="m-settings-label">{localize('translation.cache')}</span>
-              <span className="m-translation-value">
-                {cacheBytes === undefined ? '…' : formatBytes(cacheBytes, getCurrentLocale())}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="m-settings-row"
-              disabled={saving || clearing}
-              onClick={() => void handleClearCache()}
-            >
-              <span className="m-settings-label">{localize('translation.clearCache')}</span>
-              <Trash2
-                aria-hidden
-                size={16}
-                strokeWidth={1.75}
-                className="m-settings-trailing-icon"
-              />
-            </button>
-          </div>
+          <SettingsGroup
+            items={[
+              {
+                id: 'cache',
+                type: 'label',
+                title: localize('translation.cache'),
+                value: cacheBytes === undefined ? '…' : formatBytes(cacheBytes, getCurrentLocale()),
+              },
+              {
+                id: 'clear-cache',
+                type: 'button',
+                title: localize('translation.clearCache'),
+                icon: <Trash2 size={16} strokeWidth={1.75} />,
+                disabled: saving || clearing,
+                onClick: () => void handleClearCache(),
+              },
+            ]}
+          />
         </section>
 
         {saveError ? (

@@ -10,6 +10,7 @@ export interface StringStorage {
 export type BrowserTheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'theme';
+const systemThemeQuery = '(prefers-color-scheme: dark)';
 const themeChanged = new Emitter<void>();
 export const onDidChangeBrowserTheme = themeChanged.event;
 export function currentBrowserTheme(): BrowserTheme {
@@ -29,18 +30,19 @@ export function browserLocalStorage(): StringStorage {
 }
 
 /** 主题用独立 key 同步读取，确保首帧渲染前即可生效。 */
-export function initializeBrowserPreferences(): {
-  readonly theme: BrowserTheme;
-} {
-  const theme = getBrowserTheme();
-  applyTheme(theme);
-  return { theme };
+export function initializeBrowserPreferences(): void {
+  refreshBrowserTheme();
+  window.matchMedia(systemThemeQuery).addEventListener('change', refreshBrowserTheme);
+}
+
+export function refreshBrowserTheme(): void {
+  applyTheme(getBrowserTheme());
 }
 
 export function getBrowserTheme(): BrowserTheme {
   const stored = readPreference(THEME_STORAGE_KEY);
   if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return window.matchMedia(systemThemeQuery).matches ? 'dark' : 'light';
 }
 
 export function setBrowserTheme(theme: BrowserTheme): void {

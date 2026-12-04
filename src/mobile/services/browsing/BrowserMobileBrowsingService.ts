@@ -4,6 +4,8 @@ import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import type { CatalogEntry } from '@/core/documentModels';
 import type { WebpageId } from '@/core/domainTypes';
+import { isToRead } from '@/core/filter/webpageRules';
+import { ToReadSnapshot } from '@/core/filter/toReadSnapshot';
 import { DEFAULT_WEBPAGE_SORT, sortCatalogEntries, type WebpageSort } from '@/core/webpageSort';
 import { parseHttpUrl } from '@/core/webpageUrl';
 import {
@@ -15,7 +17,12 @@ import {
   type SmartViewService,
 } from '@/services/smart-view/common/smartViewService';
 import { IWebpageService, type WebpageService } from '@/services/webpage/common/webpageService';
-import type { MobileCollectionId } from '../routes/mobileRoutes';
+import { IMobileRouterService, type MobileRouterService } from '../router/mobileRouterService';
+import {
+  MOBILE_INBOX_PATH,
+  parseMobileReaderWebpageId,
+  type MobileCollectionId,
+} from '../routes/mobileRoutes';
 import { IMobileToastService, type MobileToastService } from '../toast/mobileToastService';
 import type {
   MobileBrowsingService,
@@ -25,6 +32,8 @@ import type {
 
 export class BrowserMobileBrowsingService extends Disposable implements MobileBrowsingService {
   declare readonly _serviceBrand: undefined;
+  private inbox?: ToReadSnapshot;
+  private inboxWebpages: readonly CatalogEntry[] = [];
 
   constructor(
     @IMobileHostService private readonly host: MobileHostService,
@@ -32,8 +41,14 @@ export class BrowserMobileBrowsingService extends Disposable implements MobileBr
     @ISmartViewService private readonly smartViewService: SmartViewService,
     @IClipboardService private readonly clipboardService: ClipboardService,
     @IMobileToastService private readonly toastService: MobileToastService,
+    @IMobileRouterService routerService: MobileRouterService,
   ) {
     super();
+    const update = () => this.updateInbox(routerService.location.pathname);
+    this._register(routerService.onDidChangeLocation(update));
+    this._register(webpageService.onDidChange(update));
+    this._register(smartViewService.onDidChange(update));
+    update();
   }
 
   getCollectionCounts(): MobileCollectionCounts {
@@ -41,17 +56,28 @@ export class BrowserMobileBrowsingService extends Disposable implements MobileBr
     let unread = 0;
     let favorites = 0;
     for (const item of items) {
-      if (!item.isRead) unread += 1;
+      if (isToRead(item)) unread += 1;
       if (item.isFavorite) favorites += 1;
     }
     return { all: items.length, unread, favorites };
   }
 
   getInboxWebpages(): readonly CatalogEntry[] {
-    const { items } = this.webpageService.getState();
-    const unread = items.filter((item) => !item.isRead);
+    return this.inboxWebpages;
+  }
+
+  private updateInbox(path: string): void {
+    if (path !== MOBILE_INBOX_PATH && !parseMobileReaderWebpageId(path)) {
+      this.inbox = undefined;
+      this.inboxWebpages = [];
+      return;
+    }
+    const { items, catalogReady } = this.webpageService.getState();
     const sort = this.getSort({ kind: 'builtin', filter: 'unread' });
-    return sortCatalogEntries(unread, sort);
+    if (!this.inbox && path === MOBILE_INBOX_PATH && catalogReady) {
+      this.inbox = new ToReadSnapshot(items, sort);
+    }
+    if (this.inbox) this.inboxWebpages = this.inbox.update(items, sort, true);
   }
 
   getCollectionWebpages(collectionId: MobileCollectionId): readonly CatalogEntry[] {

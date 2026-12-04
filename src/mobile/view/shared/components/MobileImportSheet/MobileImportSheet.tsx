@@ -1,4 +1,5 @@
-import { Camera, ChevronRight, Link2, Upload, X, Star } from 'lucide-react';
+import { Sheet, Switch } from '@hamsterbase/ui/mobile';
+import { Camera, ChevronRight, Link2, Upload, Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { SnapshotDocument } from '@hamsterbase-vendor/snapshot-to-html';
@@ -11,8 +12,6 @@ import { fallbackTitle } from '@/core/snapshotFileName';
 import { mobileReaderPath } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
-import { MobileSheet } from '@/mobile/view/shared/components/MobileSheet/MobileSheet';
-import { MobileSwitch } from '@/mobile/view/shared/components/MobileSwitch/MobileSwitch';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import type { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
 import './mobileImportSheet.css';
@@ -34,7 +33,12 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
     close();
     if (result.kind === 'snapshot') reader.setPreferredMode('reader');
     const open = () => {
-      void navigate(mobileReaderPath(result.id), { state: { backTo: location.pathname } });
+      void navigate(mobileReaderPath(result.id), {
+        state: {
+          backTo: location.pathname,
+          openSource: result.kind === 'snapshot' ? 'auto' : undefined,
+        },
+      });
     };
     if (result.kind !== 'bookmark') open();
     toast.show({
@@ -78,28 +82,17 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
   const snapshotAvailable =
     !!draft.host.native && (!draft.existing || draft.existing.fileType === 'url');
   const heading = localize(draft.confirmation ? 'import.confirm' : 'import.heading');
+  const disabled = !draft.url || busy;
   return (
-    <MobileSheet
+    <Sheet
       open
-      label={heading}
-      testId="mobile-import-sheet"
-      onClose={() => {
-        if (!busy) close();
-      }}
+      title={heading}
+      closeLabel={localize('common.close')}
+      data-testid="mobile-import-sheet"
+      dismissible={!busy}
+      onClose={close}
     >
       <div className="m-web-import">
-        <header className="m-web-import-header">
-          <h2>{heading}</h2>
-          <button
-            type="button"
-            className="m-web-import-close"
-            disabled={busy}
-            aria-label={localize('common.close')}
-            onClick={close}
-          >
-            <X aria-hidden size={18} strokeWidth={2} />
-          </button>
-        </header>
         <LinkImportFields draft={draft} />
         {draft.confirmation && !draft.existing && (
           <div className="m-web-import-toggle">
@@ -107,8 +100,8 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
               <Star aria-hidden size={17} strokeWidth={1.75} />
               {localize('import.favorite')}
             </span>
-            <MobileSwitch
-              label={localize('import.favorite')}
+            <Switch
+              aria-label={localize('import.favorite')}
               checked={draft.favorite}
               disabled={busy}
               onChange={(v) => draft.setFavorite(v)}
@@ -119,7 +112,7 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
           <button
             type="button"
             className={snapshotAvailable ? 'm-button' : 'm-button is-primary'}
-            disabled={!draft.url || busy}
+            disabled={disabled}
             data-testid="save-bookmark"
             onClick={() => void done(false)}
           >
@@ -130,7 +123,7 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
             <button
               type="button"
               className="m-button is-primary"
-              disabled={!draft.url || busy}
+              disabled={disabled}
               data-testid="save-snapshot"
               onClick={() => void done(true)}
             >
@@ -139,9 +132,6 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
             </button>
           )}
         </div>
-        {draft.confirmation && draft.host.native && (
-          <p className="m-web-import-hint">{localize('import.captureHint')}</p>
-        )}
         {!draft.confirmation && (
           <>
             <input
@@ -171,6 +161,6 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
           </>
         )}
       </div>
-    </MobileSheet>
+    </Sheet>
   );
 }

@@ -1,9 +1,19 @@
 import { common } from '@kit.AbilityKit';
 import { NativeHttp, HttpOptions, validateHttpUrl } from './NativeHttp';
 import { PrivateFiles, FilePart } from './PrivateFiles';
+import { LocalSearch } from './LocalSearch';
+import { Clipboard } from './Clipboard';
+import { fetchTitle } from './WebpageMetadata';
+import type { CaptureOptions } from './CaptureSession';
 
 interface HostOptions extends FilePart {
   id: string;
+  libraryId: string;
+  op: string;
+  input: string;
+  manual: boolean;
+  previous: string;
+  text: string;
   source: string;
   destination: string;
   url: string;
@@ -16,7 +26,14 @@ export class HarmonyHost {
 
   private readonly context: common.UIAbilityContext;
 
-  constructor(context: common.UIAbilityContext) {
+  private readonly search: LocalSearch;
+  private readonly clipboard: Clipboard;
+  private readonly capture: (options: CaptureOptions) => Promise<string>;
+
+  constructor(context: common.UIAbilityContext, capture: (options: CaptureOptions) => Promise<string>) {
+    this.capture = capture;
+    this.search = new LocalSearch(context);
+    this.clipboard = new Clipboard(context);
     this.context = context;
     this.files = new PrivateFiles(context.filesDir + '/hamsterbase');
     this.http = new NativeHttp(this.files.root);
@@ -27,6 +44,17 @@ export class HarmonyHost {
       if (method === 'request') return await this.http.send(JSON.parse(payload) as HttpOptions);
       const args = JSON.parse(payload) as HostOptions;
       switch (method) {
+        case 'searchIndex':
+          return await this.search.run(args.libraryId, args.op, args.input);
+        case 'readClipboard':
+          return await this.clipboard.read(args.previous, args.manual);
+        case 'copyText':
+          return await this.clipboard.copy(args.text);
+        case 'fetchUrlMetadata':
+          return JSON.stringify({ title: await fetchTitle(args.url) });
+        case 'captureWebpage':
+          validateHttpUrl(args.url);
+          return await this.capture(JSON.parse(payload) as CaptureOptions);
         case 'info':
           return JSON.stringify({ debug: this.context.applicationInfo.debug });
         case 'readFile':

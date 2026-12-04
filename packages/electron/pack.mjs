@@ -1,6 +1,9 @@
 import { notarize } from '@electron/notarize';
 import { Arch, build, Platform } from 'electron-builder';
+import { load } from 'js-yaml';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,6 +19,11 @@ if (process.platform !== 'darwin' || !['arm64', 'x64'].includes(values.arch)) {
 }
 
 const project = path.resolve(import.meta.dirname, '../..');
+const entitlements = path.join(project, 'packages/electron/entitlements.plist');
+const pkg = JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8'));
+const version = /^\d{4}\.\d{2}\.\d{4}$/.test(pkg.version)
+  ? pkg.version.split('.').map(Number).join('.')
+  : pkg.version;
 
 async function signingOptions() {
   const contents = await readFile(path.join(project, 'electronPackEnv.json'), 'utf8').catch(
@@ -62,19 +70,29 @@ async function notarizeArtifact(file, credentials) {
 }
 
 const signing = values.release ? await signingOptions() : undefined;
-const releaseDir = path.join(project, 'release');
-await mkdir(releaseDir, { recursive: true });
-const output = signing
-  ? await mkdtemp(path.join(releaseDir, '.notarize-'))
-  : path.join(releaseDir, 'local');
+const feed = signing && process.env.HAMSTERBASE_MAC_UPDATE_URL;
+if (feed) {
+  const url = URL.parse(feed);
+  if (url?.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    throw new Error('HAMSTERBASE_MAC_UPDATE_URL 需要不含凭据、查询参数和片段的 HTTPS 目录地址。');
+  }
+}
+const releaseDir = path.join(project, 'release', signing ? '' : 'local');
+const updateDir = path.join(releaseDir, 'updates', `darwin-${values.arch}`);
+await mkdir(updateDir, { recursive: true });
+const output = signing ? await mkdtemp(path.join(releaseDir, '.notarize-')) : updateDir;
 
 try {
   const artifacts = await build({
     projectDir: project,
-    targets: Platform.MAC.createTarget('dmg', Arch[values.arch]),
+    targets: Platform.MAC.createTarget(['dmg', 'zip'], Arch[values.arch]),
     publish: 'never',
     config: {
       appId: 'com.electron.hamsterbase',
+      extraMetadata: { version },
+      artifactName: '${productName}-${version}-darwin-${arch}.${ext}',
+      // 空地址仍生成可校验的本地清单。只有正式签名包会携带可用的更新源。
+      publish: { provider: 'generic', url: feed || '', useMultipleRangeRequest: false },
       directories: { output },
       files: ['dist-electron/**/*', 'dist/**/*', '!dist/**/*.map'],
       // 主进程的 JS 和 WASM 依赖随包分发，无需按 Electron ABI 重新编译。
@@ -98,8 +116,8 @@ try {
         type: 'distribution',
         identity: signing ? signing.identity : '-',
         hardenedRuntime: Boolean(signing),
-        entitlements: 'packages/electron/entitlements.plist',
-        entitlementsInherit: 'packages/electron/entitlements.plist',
+        entitlements,
+        entitlementsInherit: entitlements,
         notarize: false,
       },
       afterSign: signing
@@ -110,22 +128,44 @@ try {
             )
         : undefined,
       dmg: {
-        artifactName: '${productName}-${version}-darwin-${arch}.${ext}',
         sign: Boolean(signing),
+        // DMG 随后还要装订公证票据。Squirrel.Mac 只使用已公证 .app 的 ZIP 及其差量文件。
         writeUpdateInfo: false,
       },
     },
   });
   const dmg = artifacts.find((file) => file.endsWith('.dmg'));
-  if (!dmg) throw new Error('打包没有生成 DMG。');
+  const zip = artifacts.find((file) => file.endsWith('.zip'));
+  const manifest = path.join(output, 'latest-mac.yml');
+  if (!dmg || !zip || !artifacts.includes(zip + '.blockmap')) {
+    throw new Error('打包没有生成完整的 DMG、ZIP 与 ZIP 差量文件。');
+  }
+  // builder 在收集 artifactPaths 之后才写清单，直接校验最终落盘的文件。
+  const info = load(await readFile(manifest, 'utf8'));
+  const filename = `${pkg.productName}-${version}-darwin-${values.arch}.zip`;
+  const hash = createHash('sha512');
+  for await (const chunk of createReadStream(zip)) hash.update(chunk);
+  const sha512 = hash.digest('base64');
+  if (
+    info.version !== version ||
+    info.path !== filename ||
+    info.files?.length !== 1 ||
+    info.files[0].url !== filename ||
+    info.sha512 !== sha512 ||
+    info.files[0].sha512 !== sha512 ||
+    path.basename(zip) !== filename
+  ) {
+    throw new Error('更新清单的版本、文件名或 SHA-512 与 ZIP 不匹配。');
+  }
   if (signing) {
     await notarizeArtifact(dmg, signing.credentials);
-    const destination = path.join(releaseDir, path.basename(dmg));
-    await rename(dmg, destination);
-    console.log(`公证安装包：${destination}`);
-  } else {
-    console.log(`本地安装包：${dmg}`);
+    for (const file of [zip, zip + '.blockmap', manifest]) {
+      await rename(file, path.join(updateDir, path.basename(file)));
+    }
   }
+  const destination = path.join(releaseDir, path.basename(dmg));
+  await rename(dmg, destination);
+  console.log(`安装包：${destination}\n更新产物：${updateDir}`);
 } finally {
   if (signing) await rm(output, { recursive: true, force: true });
 }

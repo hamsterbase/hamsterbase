@@ -8,6 +8,7 @@ HamsterBase 随包提供 SQLite FTS5 的 `simple 0` 分词器和结巴查询词�
 | `desktop/win32-{ia32,x64,arm64}/simple.dll` | Windows x86、x64 和 ARM64。C++ 运行时静态链接，词典支持中文安装路径。 |
 | `desktop/linux-{x64,arm64}/libsimple.so` | Linux x64 和 ARM64，目标为 glibc 2.28，C++ 运行时静态链接。 |
 | `android/<ABI>` | 四种 Android ABI 的 JNI 动态库，静态包含 Simple、结巴、C++ 运行时和启用 FTS5 的 SQLite 3.54.1。Gradle 直接复制入包。 |
+| `harmony/{arm64-v8a,x86_64}` | 鸿蒙 ArkTS 通过 Node-API 在 TaskPool 中执行同一套 SQLite、Simple 和结巴查询。 |
 | `ios/{iphoneos,iphonesimulator}` | 真机 arm64 以及 arm64、x86_64 模拟器的静态库，由 Xcode 链接系统 SQLite。 |
 | `search-data/` | 各宿主共用的 SQL 操作与五个 UTF-8 词典。移动桥只接收操作名和绑定参数。Android 在首次正文搜索时将词典从 APK 解包到应用私有目录。 |
 | `licenses/` | 随应用分发的第三方许可。Simple 采用其双授权中的 MIT 许可。 |
@@ -27,7 +28,9 @@ python3 native/rebuild.py --platform windows linux \
   --simple /path/to/simple --jieba /path/to/cppjieba
 ```
 
-省略 `--platform` 会在同一台 Mac 上生成全部五个平台的库。额外准备 Xcode、Android NDK 和 SQLite 源码。Zig 已在 PATH 中时可省略 `--zig`。
+鸿蒙可单独指定 `--platform harmony --harmony-native /path/to/sdk/default/openharmony/native`，并提供相同的 `--simple`、`--jieba` 和 `--sqlite`。
+
+省略 `--platform` 会在同一台 Mac 上生成桌面、iOS 和 Android 的库。额外准备 Xcode、Android NDK 和 SQLite 源码。Zig 已在 PATH 中时可省略 `--zig`。
 
 ```sh
 python3 native/rebuild.py --simple /path/to/simple --jieba /path/to/cppjieba \

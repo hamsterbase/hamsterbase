@@ -1,0 +1,8 @@
+.m-selection-bar {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.m-selection-bar > .m-reader-dock-btn {
+  color: var(--hb-ink);
+}

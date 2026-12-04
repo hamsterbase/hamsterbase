@@ -1,4 +1,5 @@
 import { Event } from '@hamsterbase/foundation/event';
+import { enableLivePhotos, parseWebpage, render } from '@hamsterbase-vendor/hast/index.mjs';
 import hastStyle from '@hamsterbase-vendor/hast/style.css?inline';
 import { captureReadingPosition } from '@hamsterbase-vendor/reading-position';
 import type { BrowserTheme } from '@/base/browser/browserPreferences';
@@ -42,8 +43,8 @@ function readerStyleProperties(
   };
 }
 
-/** 文档加载后同步最新排版，后续变更只更新根元素，保留选区、滚动位置与批注。 */
-export function bindReaderAppearance(
+/** 在正文 iframe 内绑定实况照片播放并同步排版，保留选区、滚动位置与批注。 */
+export function bindReaderDocument(
   root: HTMLElement,
   preferences: ReaderDocumentPreferences & {
     readonly onDidChangeTheme: Event<void>;
@@ -52,6 +53,7 @@ export function bindReaderAppearance(
   device: ReaderDevice,
   onLayoutChange?: () => void,
 ) {
+  enableLivePhotos(root.ownerDocument);
   const apply = () => {
     const { theme, paperTheme, variables } = readerStyleProperties(preferences, device);
     root.dataset.theme = theme;
@@ -110,7 +112,6 @@ export async function createReaderDocument(
 }
 
 async function renderWithHast(snapshotHtml: string, url: string): Promise<string | undefined> {
-  const { parseWebpage, render } = await import('@hamsterbase-vendor/hast/index.mjs');
   const result = await parseWebpage(snapshotHtml, { url });
   if (result.status !== 'ready' || !result.document) return undefined;
   return render(result.document);

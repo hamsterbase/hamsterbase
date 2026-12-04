@@ -12,11 +12,12 @@ import type {
 
 function readWindowLocation(): MobileRouterLocation {
   // 路由把历史记录标识写在 history.state 中；挂载路由前没有时使用与路由相同的默认值。
-  const state = window.history.state as { readonly key?: unknown } | null;
+  const state = window.history.state as { readonly key?: unknown; readonly usr?: unknown } | null;
   return {
     pathname: window.location.pathname,
     search: window.location.search,
     hash: window.location.hash,
+    state: state?.usr,
     key: typeof state?.key === 'string' ? state.key : 'default',
   };
 }

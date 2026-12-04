@@ -1,3 +1,4 @@
+import { Switch } from '@hamsterbase/ui/mobile';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { localize } from '@/base/locales/nls';
@@ -6,7 +7,6 @@ import {
   type MobileS3FormSubmission,
   type MobileS3FormValues,
 } from '@/mobile/services/setup/mobileS3FormSchema';
-import { MobileSwitch } from '../MobileSwitch/MobileSwitch';
 
 export interface MobileS3FormProps {
   readonly sessionToken?: boolean;
@@ -255,11 +255,11 @@ export function MobileS3Form({
               {localize('mobile.pathStyleDescription')}
             </div>
           </div>
-          <MobileSwitch
+          <Switch
             checked={values.forcePathStyle}
             disabled={busy}
-            label={localize('onboarding.pathStyle')}
-            testId="mobile-s3-path-style"
+            aria-label={localize('onboarding.pathStyle')}
+            data-testid="mobile-s3-path-style"
             onChange={(next) => update('forcePathStyle', next)}
           />
         </div>

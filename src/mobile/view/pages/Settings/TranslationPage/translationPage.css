@@ -6,18 +6,3 @@
 .m-translation-section {
   margin-top: 18px;
 }
-
-.m-translation-page .m-settings-group > .m-sheet-action > :first-child {
-  line-height: 1.35;
-}
-
-.m-translation-page .m-settings-group > .m-sheet-action .m-sheet-value {
-  max-width: 52%;
-}
-
-.m-translation-value {
-  min-width: 0;
-  color: var(--hb-muted);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}

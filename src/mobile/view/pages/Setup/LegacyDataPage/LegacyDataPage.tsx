@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '@hamsterbase/ui/mobile';
 import { useCallback, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
@@ -9,7 +10,6 @@ import { MOBILE_SETUP_PATH } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { LegacyConfirmAlert } from './LegacyConfirmAlert/LegacyConfirmAlert';
 import './legacyDataPage.css';
 
 /** 旧版历史数据页面：展示说明、页内导出进度（仅在退出页面时确认取消）、导出与删除操作。 */
@@ -196,21 +196,23 @@ export function LegacyDataPage() {
         </button>
       </div>
 
-      <LegacyConfirmAlert
+      <ConfirmDialog
+        layout="inline"
         open={leaveConfirmOpen && Boolean(progress)}
         title={localize('mobile.legacyDataLeaveTitle')}
         description={localize('mobile.legacyDataLeaveDescription')}
-        secondaryLabel={localize('mobile.legacyDataLeaveStay')}
-        primaryLabel={localize('mobile.legacyDataLeaveConfirm')}
-        busy={leaving}
-        testId="mobile-legacy-leave-alert"
-        secondaryTestId="mobile-legacy-leave-stay"
-        primaryTestId="mobile-legacy-leave-confirm"
-        onSecondary={() => setLeaveConfirmOpen(false)}
-        onPrimary={() => void confirmLeave()}
+        cancelLabel={localize('mobile.legacyDataLeaveStay')}
+        confirmLabel={localize('mobile.legacyDataLeaveConfirm')}
+        loading={leaving}
+        data-testid="mobile-legacy-leave-alert"
+        cancelButtonProps={{ 'data-testid': 'mobile-legacy-leave-stay' }}
+        confirmButtonProps={{ 'data-testid': 'mobile-legacy-leave-confirm' }}
+        onCancel={() => setLeaveConfirmOpen(false)}
+        onConfirm={() => void confirmLeave()}
       />
 
-      <LegacyConfirmAlert
+      <ConfirmDialog
+        layout="inline"
         open={deleteConfirmOpen && !progress}
         title={localize('mobile.legacyDataDeleteAction')}
         description={localize(
@@ -218,15 +220,15 @@ export function LegacyDataPage() {
             ? 'mobile.legacyDataDeleteExportedHint'
             : 'mobile.legacyDataDeleteHint',
         )}
-        secondaryLabel={localize('common.cancel')}
-        primaryLabel={localize('mobile.legacyDataDeleteConfirm')}
+        cancelLabel={localize('common.cancel')}
+        confirmLabel={localize('mobile.legacyDataDeleteConfirm')}
         danger
-        busy={deleting}
-        testId="mobile-legacy-delete-alert"
-        secondaryTestId="mobile-legacy-delete-cancel"
-        primaryTestId="mobile-legacy-delete-confirm"
-        onSecondary={() => setDeleteConfirmOpen(false)}
-        onPrimary={() => void confirmDelete()}
+        loading={deleting}
+        data-testid="mobile-legacy-delete-alert"
+        cancelButtonProps={{ 'data-testid': 'mobile-legacy-delete-cancel' }}
+        confirmButtonProps={{ 'data-testid': 'mobile-legacy-delete-confirm' }}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void confirmDelete()}
       />
     </main>
   );

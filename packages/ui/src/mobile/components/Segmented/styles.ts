@@ -10,8 +10,7 @@ export const segmentedStyles = {
   Item: clsx(
     'hbm:relative hbm:flex hbm:min-h-(--hbm-touch-size) hbm:min-w-0 hbm:items-center hbm:justify-center hbm:gap-1',
     'hbm:rounded-full hbm:border-0 hbm:bg-transparent hbm:px-3 hbm:py-0',
-    'hbm:text-sm hbm:font-medium hbm:text-muted-fg hbm:aria-pressed:text-fg hbm:disabled:opacity-40',
-    'hbm:focus-visible:outline-2 hbm:focus-visible:-outline-offset-2 hbm:focus-visible:outline-focus',
+    'hbm:text-sm hbm:font-medium hbm:text-muted-fg hbm:aria-pressed:text-fg hbm:disabled:opacity-40 hbm:outline-none',
   ),
   Icon: 'hbm:inline-flex hbm:shrink-0',
   Label: 'hbm:truncate',

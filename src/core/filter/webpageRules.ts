@@ -6,6 +6,7 @@ export const ruleFields = {
   url: 'string',
   domain: 'string',
   isRead: 'boolean',
+  isOpened: 'boolean',
   isFavorite: 'boolean',
   tags: 'list',
   fileType: 'enum',
@@ -38,6 +39,14 @@ export function ruleConstants(now: number) {
     KB: 1024,
     MB: 1024 * 1024,
   };
+}
+/** 内置「待读」列表：没打开过，且最近 14 天内添加。 */
+export function isToRead(
+  entry: Pick<WebpageContent, 'isOpened' | 'importedAt'>,
+  now = Date.now(),
+): boolean {
+  const { TODAY, DAY } = ruleConstants(now);
+  return !entry.isOpened && entry.importedAt >= TODAY - 14 * DAY;
 }
 export const ruleStarters = [
   { name: 'view.starterFavorite', rule: 'item.isFavorite && !item.isRead' },

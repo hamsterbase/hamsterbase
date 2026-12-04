@@ -60,7 +60,7 @@
 
 /* 手机：悬浮在底部导航上方，与导航栏同为柔和玻璃质感的大圆角浮层。 */
 .m-app .hb-clipboard-banner {
-  inset-inline: 16px;
+  inset-inline: calc(16px + var(--m-safe-left)) calc(16px + var(--m-safe-right));
   bottom: calc(var(--m-tabbar) + var(--m-tabbar-bottom) + 10px);
   width: auto;
   gap: 12px;

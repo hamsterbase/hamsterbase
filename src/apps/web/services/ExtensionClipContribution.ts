@@ -113,7 +113,10 @@ export class ExtensionClipContribution extends Disposable implements StartupCont
         .items.find((item) => normalizeClipUrl(item.url) === normalized);
       if (existing) {
         await this.extensionHost.deletePendingClip(clipId).catch(() => undefined);
-        await this.navigationService.navigate(desktopWebpagePath(existing.id), { replace: true });
+        await this.navigationService.navigate(desktopWebpagePath(existing.id), {
+          replace: true,
+          state: autoSave ? 'auto' : undefined,
+        });
         return;
       }
     }

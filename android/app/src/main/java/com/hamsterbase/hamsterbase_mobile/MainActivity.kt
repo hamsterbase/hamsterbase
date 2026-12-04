@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.webkit.WebView
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -13,7 +14,7 @@ import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
     private var lightSystemBars: Boolean? = null
-    var systemBarInsets: Insets = Insets.NONE
+    var systemBarInsets: Insets? = null
         private set
     var onSystemBarInsetsChange: ((Insets) -> Unit)? = null
 
@@ -21,20 +22,24 @@ class MainActivity : BridgeActivity() {
         registerPlugin(HamsterBaseHost::class.java)
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)
-        val content = findViewById<View>(android.R.id.content)
+        // WebView 144 起可在普通应用窗口中通过 CSS env() 上报系统栏和挖孔安全区。
+        val webViewVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull() else null
+        val needsInsetFallback = (webViewVersion ?: 0) < 144
+        val content = bridge.webView.parent as View
         ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
             val keyboardBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            // WebView 绘制到系统栏下方，软键盘仍由原生窗口避让。
             view.setPadding(0, 0, 0, keyboardBottom)
-            val safe = Insets.of(bars.left, bars.top, bars.right, (bars.bottom - keyboardBottom).coerceAtLeast(0))
-            if (safe != systemBarInsets) {
-                systemBarInsets = safe
-                onSystemBarInsetsChange?.invoke(safe)
+            // 只扣除原生窗口已避让的键盘高度，剩余安全区交给 WebView。
+            val remaining = insets.inset(0, 0, 0, keyboardBottom)
+            if (needsInsetFallback) {
+                val safe = remaining.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                if (safe != systemBarInsets) {
+                    systemBarInsets = safe
+                    onSystemBarInsetsChange?.invoke(safe)
+                }
             }
-            WindowInsetsCompat.CONSUMED
+            remaining
         }
         ViewCompat.requestApplyInsets(content)
     }

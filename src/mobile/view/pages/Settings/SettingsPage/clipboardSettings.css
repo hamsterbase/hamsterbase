@@ -1,24 +1,6 @@
-/* 带说明的开关行：说明文字换行收缩，开关保持右侧垂直居中，避免撑宽分组卡片。 */
-.m-import-setting-row {
-  padding-block: 12px;
-}
-
-.m-import-setting-row > .m-settings-label {
-  flex: 1;
-  min-width: 0;
-}
-
-.m-import-setting-hint {
-  margin-top: 3px;
-  color: var(--hb-muted);
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.45;
-}
-
 .m-import-setting-footnote {
   margin: 8px 0 0;
-  padding-inline: 2px;
+  padding-inline: 16px;
   color: var(--hb-muted);
   font-size: 12px;
   line-height: 1.5;

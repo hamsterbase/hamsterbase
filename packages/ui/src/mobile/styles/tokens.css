@@ -7,12 +7,20 @@
   --hbm-bg-overlay: rgb(0 0 0 / 18%);
   --hbm-fg: #202124;
   --hbm-fg-muted: #60646c;
+  --hbm-fg-faint: #8b8f97;
   --hbm-fg-danger: #ad0707;
+  --hbm-primary-solid: #1264ce;
+  --hbm-primary-contrast: #fff;
   --hbm-border: #e5e5e5;
-  --hbm-focus-ring: #1264ce;
+  --hbm-font-size-xs: 13px;
   --hbm-font-size-sm: 14px;
   --hbm-font-size-md: 15.5px;
   --hbm-shadow-sm: 0 1px 4px rgb(0 0 0 / 10%), 0 3px 10px rgb(0 0 0 / 6%);
   --hbm-shadow-float: 0 2px 8px rgb(0 0 0 / 3.5%), 0 6px 30px rgb(0 0 0 / 10%);
   --hbm-shadow-modal: 0 12px 42px rgb(0 0 0 / 18%);
+  /* 宿主自行处理系统栏时可覆盖。 */
+  --hbm-inset-top: env(safe-area-inset-top, 0px);
+  --hbm-inset-right: env(safe-area-inset-right, 0px);
+  --hbm-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --hbm-inset-left: env(safe-area-inset-left, 0px);
 }

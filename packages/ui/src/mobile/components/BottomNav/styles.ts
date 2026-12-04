@@ -1,7 +1,5 @@
 import { clsx } from 'clsx/lite';
 
-const focus = 'hbm:focus-visible:outline-2 hbm:focus-visible:-outline-offset-2 hbm:focus-visible:outline-focus';
-
 export const bottomNavStyles = {
   Root: 'hbm:relative hbm:isolate hbm:w-full hbm:max-w-(--hbm-panel-max-width)',
   Backdrop: 'hbm:fixed hbm:inset-0 hbm:bg-overlay hbm:opacity-25',
@@ -27,8 +25,7 @@ export const bottomNavStyles = {
   Item: clsx(
     'hbm:relative hbm:box-border hbm:flex hbm:h-12 hbm:min-w-0 hbm:items-center hbm:justify-center',
     'hbm:rounded-full hbm:border-0 hbm:bg-transparent hbm:p-0 hbm:no-underline',
-    'hbm:text-muted-fg hbm:aria-[current=page]:text-fg hbm:active:bg-selected',
-    focus,
+    'hbm:text-muted-fg hbm:aria-[current=page]:text-fg hbm:active:bg-selected hbm:outline-none',
   ),
   Icon: 'hbm:relative hbm:inline-flex hbm:shrink-0',
   OverflowButton: '',
@@ -48,8 +45,7 @@ export const bottomNavStyles = {
   PanelItem: clsx(
     'hbm:box-border hbm:flex hbm:min-h-(--hbm-row-height) hbm:items-center hbm:gap-3.5',
     'hbm:rounded-full hbm:px-3.5 hbm:text-md hbm:text-fg hbm:no-underline',
-    'hbm:aria-[current=page]:bg-selected hbm:aria-[current=page]:font-medium hbm:active:bg-selected',
-    focus,
+    'hbm:aria-[current=page]:bg-selected hbm:aria-[current=page]:font-medium hbm:active:bg-selected hbm:outline-none',
   ),
   Label: 'hbm:min-w-0 hbm:break-words',
 } as const;
