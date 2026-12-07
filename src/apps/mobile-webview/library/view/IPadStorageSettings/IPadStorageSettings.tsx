@@ -11,6 +11,7 @@ import { formatBytes } from '@/base/utils/formatBytes';
 import { folderSyncLabel } from '@/core/folderSyncLabel';
 import { OPEN_CONFIRM_DIALOG_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
+import { GoogleDriveStorageSettings } from '@/library/view/shared/components/GoogleDriveStorageSettings/GoogleDriveStorageSettings';
 import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
 
 export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage }) {
@@ -43,7 +44,13 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
       id: 'storage-type',
       type: 'label',
       title: localize('settings.libraryStorageType'),
-      value: localize(storage.synced ? 'mobile.localAndS3' : 'mobile.localOnly'),
+      value: localize(
+        storage.syncProvider === 'google-drive'
+          ? 'mobile.localAndGoogleDrive'
+          : storage.synced
+            ? 'mobile.localAndS3'
+            : 'mobile.localOnly',
+      ),
       variant: 'strong',
     },
     {
@@ -128,6 +135,18 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
         />
       )}
       <SettingsGroup title={localize('folder.storageGroup')} items={items} />
+      {storage.googleDriveTarget && storage.renameLibrary && storage.reauthorizeGoogleDrive ? (
+        <GoogleDriveStorageSettings
+          config={storage.googleDriveTarget}
+          initialName={storage.libraryName ?? ''}
+          showStorageType={false}
+          onRename={(nextName) => storage.renameLibrary!(nextName)}
+          onReauthorize={async () => {
+            await storage.reauthorizeGoogleDrive!();
+            return storage.googleDriveTarget?.email;
+          }}
+        />
+      ) : null}
     </>
   );
 }

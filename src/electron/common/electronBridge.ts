@@ -11,6 +11,7 @@ import type {
 } from '@/core/folderLibrary';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
 import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
 import type {
   DocumentChangeScope,
   LibraryDocuments,
@@ -47,6 +48,9 @@ export interface ElectronFolderCommands {
   chooseFolder(): Promise<string | undefined>;
   validateFolder(name: string): Promise<string>;
   prepareS3(connection: S3ConnectionConfig): Promise<string>;
+  listGoogleDriveLibraries(
+    tokens: GoogleDriveTokens,
+  ): Promise<readonly GoogleDriveRemoteLibrarySummary[]>;
   exportPreparedRecoveryFile(phrase: string): Promise<void>;
   create(options: FolderCreation): Promise<void>;
   pickExisting(): Promise<void>;
@@ -56,6 +60,8 @@ export interface ElectronFolderCommands {
   close(): Promise<void>;
   reveal(folder?: string): Promise<void>;
   setBackgroundDownload(enabled: boolean): Promise<void>;
+  rename(name: string): Promise<void>;
+  reauthorizeGoogleDrive(tokens: GoogleDriveTokens): Promise<void>;
   syncState(): Promise<FolderSyncState>;
   sync(): Promise<void>;
   cacheBytes(): Promise<number>;

@@ -17,6 +17,7 @@ interface HostOptions extends FilePart {
   source: string;
   destination: string;
   url: string;
+  lightBackground?: boolean;
   themePreference?: string;
 }
 
@@ -30,12 +31,12 @@ export class HarmonyHost {
   private readonly search: LocalSearch;
   private readonly clipboard: Clipboard;
   private readonly capture: (options: CaptureOptions) => Promise<string>;
-  private readonly setStartupTheme: (theme?: string) => Promise<void>;
+  private readonly setStartupTheme: (theme?: string, lightBackground?: boolean) => Promise<void>;
 
   constructor(
     context: common.UIAbilityContext,
     capture: (options: CaptureOptions) => Promise<string>,
-    setStartupTheme: (theme?: string) => Promise<void>,
+    setStartupTheme: (theme?: string, lightBackground?: boolean) => Promise<void>,
   ) {
     this.capture = capture;
     this.setStartupTheme = setStartupTheme;
@@ -65,7 +66,7 @@ export class HarmonyHost {
         case 'info':
           return JSON.stringify({ debug: this.context.applicationInfo.debug });
         case 'setStartupTheme':
-          await this.setStartupTheme(args.themePreference);
+          await this.setStartupTheme(args.themePreference, args.lightBackground);
           break;
         case 'readFile':
           return JSON.stringify(await this.files.readPart(args));

@@ -27,6 +27,7 @@ import {
   MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
+import { MobileAppUpdateDialog } from '@/mobile/view/shared/components/MobileAppUpdateDialog/MobileAppUpdateDialog';
 import { MobileTabBar } from '@/mobile/view/shared/components/MobileTabBar/MobileTabBar';
 import { MobileToastHost } from '@/mobile/view/shared/components/MobileToastHost/MobileToastHost';
 import { CollectionPage } from '@/mobile/view/pages/Collection/CollectionPage/CollectionPage';
@@ -119,6 +120,7 @@ export function MobileLibraryApp() {
           }}
         />
       )}
+      <MobileAppUpdateDialog />
       <MobileToastHost />
     </div>
   );

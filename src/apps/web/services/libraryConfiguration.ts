@@ -1,6 +1,7 @@
-import type { S3StorageConnection } from '@/core/storageConnection';
+import type { GoogleDriveStorageConnection, S3StorageConnection } from '@/core/storageConnection';
+import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
 
-export interface LibraryConfiguration {
+export interface S3LibraryConfiguration {
   readonly libraryId: string;
   readonly libraryScope: string;
   readonly name?: string;
@@ -8,6 +9,17 @@ export interface LibraryConfiguration {
   readonly storage: S3StorageConnection;
   readonly recoveryPhrase: string;
 }
+
+export interface GoogleDriveLibraryConfiguration {
+  readonly libraryId: string;
+  readonly libraryScope: string;
+  readonly name?: string;
+  readonly createdAt: number;
+  readonly storage: GoogleDriveStorageConnection;
+  readonly recoveryPhrase: string;
+}
+
+export type LibraryConfiguration = S3LibraryConfiguration | GoogleDriveLibraryConfiguration;
 
 export interface CreateLibraryRequest {
   readonly storage: S3StorageConnection;
@@ -23,11 +35,31 @@ export interface RestoreLibraryRequest {
   readonly recoveryPhrase: string;
 }
 
+export interface CreateGoogleDriveLibraryRequest {
+  readonly name: string;
+  readonly rootId?: string;
+  readonly tokens: GoogleDriveTokens;
+  readonly createdAt?: number;
+}
+
+export interface RestoreGoogleDriveLibraryRequest {
+  readonly name: string;
+  readonly rootId: string;
+  readonly tokens: GoogleDriveTokens;
+}
+
 export interface WebLibraryConfigurationStore {
   list(): Promise<readonly LibraryConfiguration[]>;
   prepare(storage: S3StorageConnection): Promise<string>;
   create(request: CreateLibraryRequest): Promise<LibraryConfiguration>;
   restore(request: RestoreLibraryRequest): Promise<LibraryConfiguration>;
+  createGoogleDrive(request: CreateGoogleDriveLibraryRequest): Promise<LibraryConfiguration>;
+  listGoogleDriveLibraries(
+    tokens: GoogleDriveTokens,
+  ): Promise<readonly GoogleDriveRemoteLibrarySummary[]>;
+  restoreGoogleDrive(request: RestoreGoogleDriveLibraryRequest): Promise<LibraryConfiguration>;
+  rename(id: string, name: string): Promise<LibraryConfiguration>;
+  reauthorizeGoogleDrive(id: string, tokens: GoogleDriveTokens): Promise<LibraryConfiguration>;
   delete(id: string): Promise<void>;
   current(id?: string): Promise<LibraryConfiguration | undefined>;
 }

@@ -1,6 +1,7 @@
 import { localize } from '@/base/locales/nls';
 import type { Event } from '@hamsterbase/foundation/event';
 import type { S3StorageConnection } from '@/core/storageConnection';
+import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export class ExistingMobileLibraryError extends Error {
@@ -15,7 +16,10 @@ export class ExistingMobileLibraryError extends Error {
 export interface MobileConfiguredLibrary {
   readonly libraryId: string;
   readonly name?: string;
-  readonly storage: { readonly kind: 's3' | 'folder'; readonly displayName: string };
+  readonly storage: {
+    readonly kind: 's3' | 'google-drive' | 'folder';
+    readonly displayName: string;
+  };
 }
 
 export interface MobileCreateLibraryInput {
@@ -28,6 +32,18 @@ export interface MobileRestoreLibraryInput {
   readonly storage: S3StorageConnection;
   readonly name?: string;
   readonly recoveryPhrase: string;
+}
+
+export interface MobileGoogleDriveLibraryInput {
+  readonly name: string;
+  readonly rootId?: string;
+  readonly tokens: GoogleDriveTokens;
+}
+
+export interface MobileRestoreGoogleDriveLibraryInput {
+  readonly name: string;
+  readonly rootId: string;
+  readonly tokens: GoogleDriveTokens;
 }
 
 export type MobileLegacyExportState =
@@ -62,6 +78,12 @@ export interface MobileSetupService {
   prepare(storage: S3StorageConnection): Promise<string>;
   create(request: MobileCreateLibraryInput): Promise<void>;
   restore(request: MobileRestoreLibraryInput): Promise<void>;
+  authorizeGoogleDrive(signal?: AbortSignal): Promise<GoogleDriveTokens>;
+  createGoogleDrive(request: MobileGoogleDriveLibraryInput): Promise<void>;
+  listGoogleDriveLibraries(
+    tokens: GoogleDriveTokens,
+  ): Promise<readonly GoogleDriveRemoteLibrarySummary[]>;
+  restoreGoogleDrive(request: MobileRestoreGoogleDriveLibraryInput): Promise<void>;
   enterExperience?(): Promise<void>;
   exportLegacyData?(): Promise<void>;
   cancelLegacyDataExport?(): Promise<void>;

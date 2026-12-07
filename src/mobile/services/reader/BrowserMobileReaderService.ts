@@ -1,8 +1,9 @@
-import { Emitter } from '@hamsterbase/foundation/event';
+import { Emitter, Event } from '@hamsterbase/foundation/event';
 import { Disposable, MutableDisposable, toDisposable } from '@hamsterbase/foundation/lifecycle';
 import { IMobileHostService, type MobileHostService } from '../host/mobileHostService';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
+import { resolveReaderPaperTheme } from '@/base/webpage-reader/readerAppearance';
 import { bindReaderDocument, createReaderDocument } from '@/base/webpage-reader/readerDocument';
 import { createReaderFrameUrl } from '@/base/webpage-reader/readerFrame';
 import { measureReadingScroll } from '@hamsterbase-vendor/reading-position';
@@ -14,6 +15,10 @@ import {
 } from '@/services/translation/common/translationService';
 import { webpageId as toWebpageId, type WebpageId } from '@/core/domainTypes';
 import { parseHttpUrl } from '@/core/webpageUrl';
+import {
+  IClipboardService,
+  type ClipboardService,
+} from '@/platform/clipboard/common/clipboardService';
 import {
   IClientIdService,
   type ClientIdService,
@@ -52,7 +57,7 @@ const DELETED_BANNER_GAP = 16;
 /** 移动端为悬浮工具栏留出空间，字体和颜色由两端共用的阅读样式控制。 */
 const MOBILE_READER_CSS = `
     body {
-      padding: calc(${READER_TOP_PADDING}px + var(--m-reader-top-inset, 0px)) clamp(20px, 5vw, 32px) 184px;
+      padding: calc(${READER_TOP_PADDING}px + var(--m-reader-top-inset, 0px)) var(--hb-reader-padding-inline, clamp(20px, 5vw, 32px)) 184px;
       -webkit-text-size-adjust: 100%;
     }
     @media (width < 768px) {
@@ -86,6 +91,10 @@ const MOBILE_READER_CSS = `
     img, video {
       border-radius: 10px !important;
     }
+    .hamsterbase-annotation-active {
+      outline: 1.5px solid rgb(40 37 31 / 42%);
+      outline-offset: 1px;
+    }
   `;
 
 /** 原网页快照仅在首屏预留顶栏高度，避免悬浮顶栏遮挡开头标题。 */
@@ -93,6 +102,10 @@ const MOBILE_SNAPSHOT_CSS = `
     body {
       padding-top: calc(${SNAPSHOT_TOP_PADDING}px + var(--m-reader-top-inset, 0px));
       padding-bottom: 96px;
+    }
+    .hamsterbase-annotation-active {
+      outline: 1.5px solid rgb(40 37 31 / 42%);
+      outline-offset: 1px;
     }
   `;
 
@@ -166,6 +179,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     @IMobileRouterService private readonly routerService: MobileRouterService,
     @IPreferencesService private readonly preferencesService: PreferencesService,
     @IMobileToastService private readonly toastService: MobileToastService,
+    @IClipboardService clipboardService: ClipboardService,
     @IClientIdService clientIdService: ClientIdService,
   ) {
     super();
@@ -178,23 +192,47 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
         },
       }),
     );
-    this.annotations = this._register(new MobileReaderAnnotations(webpageService, toastService));
+    this.annotations = this._register(
+      new MobileReaderAnnotations(webpageService, toastService, clipboardService),
+    );
     this._register(this.annotations.onDidChange(() => this.changeEmitter.fire()));
     this.translation = this._register(translations.createReader(() => this.changeEmitter.fire()));
     this._register(translations.onDidChange(() => this.translation.configChanged()));
     this._register(routerService.onDidChangeLocation(() => this.syncRoute()));
     this._register(webpageService.onDidChange(() => this.syncFromWebpageService()));
+    const syncSurfaceTheme = () => {
+      this.host.setSurfaceTheme?.(
+        this.routeWebpageId && this.resolveDisplayMode() === 'reader'
+          ? resolveReaderPaperTheme(
+              this.preferencesService.readerAppearance.paperTheme,
+              this.preferencesService.theme,
+            )
+          : undefined,
+      );
+    };
+    this._register(
+      Event.any(
+        this.onDidChange,
+        this.preferencesService.onDidChangeReaderAppearance,
+        this.preferencesService.onDidChangeTheme,
+      )(syncSurfaceTheme),
+    );
     this._register(
       toDisposable(() => {
         this.clearSnapshot();
         this.clearLoadingTimer();
+        this.host.setSurfaceTheme?.(undefined);
       }),
     );
     // 旋转屏幕会改变顶部安全区和横幅高度，需要重新计算正文顶部留白。
-    const handleResize = () => this.updateTopInset(true);
+    const handleResize = () => {
+      this.updateTopInset(true);
+      if (this.frameWindow) this.annotations.handleViewportChange(this.frameWindow.scrollY);
+    };
     window.addEventListener('resize', handleResize);
     this._register(toDisposable(() => window.removeEventListener('resize', handleResize)));
     this.syncRoute();
+    syncSurfaceTheme();
   }
 
   get state(): Readonly<MobileReaderState> {
@@ -363,7 +401,10 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       if (changed) this.changeEmitter.fire();
     };
 
-    const handleScroll = () => updateScrollMetrics();
+    const handleScroll = () => {
+      updateScrollMetrics();
+      this.annotations.handleViewportChange(contentWindow.scrollY);
+    };
     const handleClick = (event: MouseEvent) => {
       const selection = contentWindow.getSelection();
       if (selection && !selection.isCollapsed) return;

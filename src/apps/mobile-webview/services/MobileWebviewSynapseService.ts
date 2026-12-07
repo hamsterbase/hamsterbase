@@ -2,6 +2,7 @@ import { Emitter } from '@hamsterbase/foundation/event';
 import { localize } from '@/base/locales/nls';
 import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
+import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 import { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
 import { inspectFolderLibrary } from '@/services/synapse/common/folderLibraryConfig';
 import { folderReplicaStorage } from '@/services/synapse/common/folderReplicaStorage';
@@ -23,10 +24,23 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     private readonly host: MobileHost,
     private readonly entry: PrivateLibraryEntry,
     readonly deleteLibrary: () => Promise<void>,
+    private readonly onRenamed?: (name: string) => Promise<void>,
   ) {}
 
   get synced() {
     return this.entry.synced;
+  }
+  get syncProvider() {
+    return (
+      this.entry.syncProvider ??
+      (this.library?.info.googleDriveTarget ? 'google-drive' : this.entry.synced ? 's3' : undefined)
+    );
+  }
+  get googleDriveTarget() {
+    return this.library?.info.googleDriveTarget;
+  }
+  get libraryName() {
+    return this.library?.info.name ?? this.entry.name;
   }
   get syncState() {
     return this.library?.syncState ?? { status: 'local' as const };
@@ -79,12 +93,31 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
   setBackgroundDownload(enabled: boolean) {
     return this.instance.setBackgroundDownload(enabled);
   }
+  async renameLibrary(name: string) {
+    await this.instance.renameLocal(name);
+    await this.onRenamed?.(this.instance.info.name);
+    this.changes.fire();
+  }
+  async reauthorizeGoogleDrive() {
+    const transport = mobileS3Transport(this.host);
+    const tokens = await authorizeGoogleDrive({
+      fetch: transport.fetch,
+      openExternal: (url) => this.host.openExternal(url),
+    });
+    await this.instance.reauthorizeGoogleDrive(tokens);
+    this.changes.fire();
+  }
   flushPreferences() {
     return this.instance.flushPreferences();
   }
   async confirmDeletion() {
     // 同时核对登记与磁盘，配置损坏或缺失时也不能当作纯本地库静默删除。
-    if (this.synced || this.instance.info.syncTarget || this.instance.syncState.status === 'error')
+    if (
+      this.synced ||
+      this.instance.info.syncTarget ||
+      this.instance.info.googleDriveTarget ||
+      this.instance.syncState.status === 'error'
+    )
       await this.instance.confirmUploaded();
   }
   async close() {

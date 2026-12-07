@@ -20,6 +20,7 @@ export class AnnotationListViewModel extends Disposable implements AnnotationLis
   private frame: number | undefined;
   private visible: boolean;
   private annotationCount: number;
+  private selectedId: string | undefined;
 
   constructor(
     @IWebpageService private readonly webpageService: WebpageService,
@@ -30,13 +31,19 @@ export class AnnotationListViewModel extends Disposable implements AnnotationLis
     super();
     this.visible = this.isVisible();
     this.annotationCount = this.annotationLength();
-    // 列表重新出现或批注数量变化时，把激活的批注重新定位到可见区域。
+    this.selectedId = webpageService.selectedId;
+    // 列表重新出现、切换网页或批注数量变化时，清理过期请求或把激活的批注重新定位到可见区域。
     const follow = () => {
       const visible = this.isVisible();
       const count = this.annotationLength();
-      const changed = (visible && !this.visible) || count !== this.annotationCount;
+      const nextSelectedId = this.webpageService.selectedId;
+      const selectionChanged = nextSelectedId !== this.selectedId;
+      const changed =
+        selectionChanged || (visible && !this.visible) || count !== this.annotationCount;
       this.visible = visible;
       this.annotationCount = count;
+      this.selectedId = nextSelectedId;
+      if (selectionChanged) this.pending = undefined;
       const active = this.interactionService.activeAnnotationId;
       if (changed && active) this.pending = active;
       if (this.pending) this.schedule();

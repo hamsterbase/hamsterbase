@@ -1,8 +1,49 @@
 .m-selection-bar {
+  gap: 2px;
+  padding-inline: 6px;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.m-selection-bar > .m-reader-dock-btn {
+.m-selection-bar.is-floating {
+  position: absolute;
+  right: calc(14px + var(--m-safe-right));
+  left: calc(14px + var(--m-safe-left));
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 28px - var(--m-safe-left) - var(--m-safe-right));
+  height: 46px;
+  margin-inline: auto;
+  border-radius: 9999px;
+  animation: m-selection-pop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.m-selection-sep {
+  flex: none;
+  width: 0.5px;
+  height: 18px;
+  margin-inline: 3px;
+  background: var(--hb-line);
+}
+
+.m-selection-action {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
   color: var(--hb-ink);
+}
+
+@keyframes m-selection-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-selection-bar.is-floating {
+    animation: none;
+  }
 }

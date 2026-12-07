@@ -1,5 +1,5 @@
 import { SettingsGroup, Spinner } from '@hamsterbase/ui';
-import { Cloud, HardDrive } from 'lucide-react';
+import { Cloud, Database, HardDrive } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { TitleDescription } from '@/initialization/view/shared/components/TitleDescription/TitleDescription';
 import { createFolderStyles as styles } from '../../styles/createFolderStyles';
@@ -7,10 +7,12 @@ import { createFolderStyles as styles } from '../../styles/createFolderStyles';
 export function SyncModeChoice({
   busy,
   onCreateLocal,
+  onConfigureGoogleDrive,
   onConfigureS3,
 }: {
   readonly busy: boolean;
   readonly onCreateLocal: () => void;
+  readonly onConfigureGoogleDrive: () => void;
   readonly onConfigureS3: () => void;
 }) {
   return (
@@ -34,11 +36,23 @@ export function SyncModeChoice({
             onClick: onCreateLocal,
           },
           {
+            id: 'google-drive',
+            type: 'label',
+            title: localize('folder.syncGoogleDrive'),
+            description: localize('folder.syncGoogleDriveHint'),
+            icon: <Cloud strokeWidth={1.7} />,
+            value: null,
+            chevron: true,
+            disabled: busy,
+            variant: 'strong',
+            onClick: onConfigureGoogleDrive,
+          },
+          {
             id: 's3',
             type: 'label',
             title: localize('folder.sync'),
             description: localize('folder.syncHint'),
-            icon: <Cloud strokeWidth={1.7} />,
+            icon: <Database strokeWidth={1.7} />,
             value: null,
             chevron: true,
             disabled: busy,

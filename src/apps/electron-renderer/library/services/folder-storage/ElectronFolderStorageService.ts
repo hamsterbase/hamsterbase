@@ -2,6 +2,7 @@ import { Emitter } from '@hamsterbase/foundation/event';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 import type { FolderLibraryInfo, FolderSyncState } from '@/core/folderLibrary';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
+import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 import type { FolderStorageService } from './folderStorageService';
 
 export class ElectronFolderStorageService implements FolderStorageService {
@@ -38,6 +39,16 @@ export class ElectronFolderStorageService implements FolderStorageService {
   }
   setBackgroundDownload(enabled: boolean) {
     return this.bridge.folders.setBackgroundDownload(enabled);
+  }
+  async rename(name: string) {
+    await this.bridge.folders.rename(name);
+    await this.refresh();
+  }
+  async reauthorizeGoogleDrive() {
+    const tokens = await authorizeGoogleDrive({ openMode: 'tab' });
+    await this.bridge.folders.reauthorizeGoogleDrive(tokens);
+    await this.refresh();
+    return tokens.email;
   }
   connectionQr() {
     return this.bridge.folders.connectionQr();

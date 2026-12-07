@@ -1,4 +1,6 @@
+import type { BrowserTheme } from '@/base/browser/browserPreferences';
 import type { SearchIndexRequest, SearchIndexRows } from '@/core/localSearchStorage';
+import type { MobileAppUpdateNative } from '@/platform/app-update/common/mobileAppUpdateService';
 import type { WebImportNative } from '@/platform/web-import/common/webImportHost';
 import type { FsLike } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
 import type { Event } from '@hamsterbase/foundation/event';
@@ -52,6 +54,7 @@ export interface MobileHost {
   readonly platform: 'android' | 'ios' | 'harmony';
   readonly isIPad: boolean;
   readonly version?: string;
+  readonly appUpdate?: MobileAppUpdateNative;
   readonly webImport?: WebImportNative;
   readonly debug: boolean;
   readonly files: MobileFiles;
@@ -59,6 +62,8 @@ export interface MobileHost {
   saveFile?(bytes: Uint8Array, fileName: string): Promise<boolean>;
   request(input: MobileHttpRequest): Promise<MobileHttpResponse>;
   openExternal(url: string): Promise<void>;
+  /** 覆盖当前界面的背景深浅（如阅读器纸张主题），为空时恢复跟随应用主题，不改写启动主题偏好。 */
+  setSurfaceTheme?(theme: BrowserTheme | undefined): void;
   readonly onActiveChange: Event<boolean>;
   readonly onClipboardFocus?: Event<void>;
   readonly onBack: Event<void>;

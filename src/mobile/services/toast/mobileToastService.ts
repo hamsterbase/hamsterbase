@@ -26,6 +26,8 @@ export interface MobileToastItem {
 export interface MobileToastService {
   readonly _serviceBrand: undefined;
   readonly current: MobileToastItem | undefined;
+  /** 存在模态 dialog 时挂载到最顶层 dialog 内，避免被 Top Layer 遮住或标记为 inert。 */
+  readonly modalHost: HTMLElement | undefined;
   readonly onDidChange: Event<void>;
   show(options: MobileToastOptions): void;
   dismiss(id?: number): void;

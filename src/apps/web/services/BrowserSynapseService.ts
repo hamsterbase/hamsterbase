@@ -2,6 +2,7 @@ import { createIndexedDbBackend } from '@hamsterbase-vendor/synapse/providers/lo
 import { LocalSynapseService } from '@/services/synapse/common/LocalSynapseService';
 import type { OpenSynapseRequest } from '@/services/synapse/common/synapseService';
 import { estimateIndexedDbBytes } from './estimateIndexedDbBytes';
+import { createBrowserGoogleDriveTokenProvider } from './googleDriveTokenStore';
 
 function localDatabaseName(libraryScope: string): string {
   return `hamsterbase-synapse-v1-${libraryScope}`;
@@ -23,6 +24,9 @@ function requestPersistentStorage(): void {
 export class BrowserSynapseService extends LocalSynapseService {
   protected local(libraryScope: string) {
     return createIndexedDbBackend({ name: localDatabaseName(libraryScope) });
+  }
+  protected override googleDriveTokenProvider(libraryScope: string) {
+    return createBrowserGoogleDriveTokenProvider(libraryScope);
   }
   override async open(request: OpenSynapseRequest) {
     const session = await super.open(request);

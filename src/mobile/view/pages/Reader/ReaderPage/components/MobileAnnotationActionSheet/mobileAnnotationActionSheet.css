@@ -1,0 +1,59 @@
+.m-annotation-action-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14.5px;
+  font-weight: 450;
+}
+
+.m-annotation-action-group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--hb-soft);
+}
+
+.m-annotation-action-group.is-colors {
+  padding: 5px 12px;
+}
+
+.m-annotation-action-group.is-colors > .m-annotation-colors {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.m-annotation-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--hb-ink);
+  text-align: start;
+}
+
+.m-annotation-action-row + .m-annotation-action-row {
+  border-top: 1px solid var(--hb-surface);
+}
+
+.m-annotation-action-row:active:not(:disabled) {
+  background: var(--hb-selected);
+}
+
+.m-annotation-action-row:disabled {
+  opacity: 0.5;
+}
+
+.m-annotation-action-row.is-danger {
+  color: var(--hb-danger);
+}
+
+.m-annotation-action-icon {
+  flex: none;
+  opacity: 0.88;
+}

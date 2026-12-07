@@ -66,10 +66,22 @@ class HamsterBaseHost : Plugin() {
     @PluginMethod fun info(call: PluginCall) {
         host.runOnUiThread {
             val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            val result = JSObject().put("debug", debug).put("version", appVersion())
+            val result = JSObject()
+                .put("debug", debug)
+                .put("version", appVersion())
+                .put("canCheckUpdates", configuredUpdateUrl(debug) != null)
             host.systemBarInsets?.let { result.put("systemBarInsets", systemBarInsetsJson(it)) }
             call.resolve(result)
         }
+    }
+
+    private fun configuredUpdateUrl(
+        debug: Boolean = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+    ) = if (debug) null else AppUpdateFeed.parseConfiguredUrl(context.getString(R.string.hamsterbase_update_url))
+
+    @PluginMethod fun fetchUpdateManifest(call: PluginCall) = run(call) {
+        val feedUrl = configuredUpdateUrl() ?: error("Update source is not configured")
+        AppUpdateFeed.fetch(feedUrl)
     }
 
     @PluginMethod fun setSystemBarsAppearance(call: PluginCall) {

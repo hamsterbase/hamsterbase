@@ -27,10 +27,12 @@ export interface NativePlugin extends MobileNativeBridge {
   info(): Promise<{
     debug: boolean;
     version?: string;
+    canCheckUpdates?: boolean;
     isIPad?: boolean;
     hideTranslationEntries?: boolean;
     systemBarInsets?: SystemBarInsets;
   }>;
+  fetchUpdateManifest(): Promise<{ version: string; url: string }>;
   setSystemBarsAppearance(options: {
     lightBackground: boolean;
     themePreference?: BrowserTheme;

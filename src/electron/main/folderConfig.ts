@@ -7,7 +7,10 @@ import {
   libraryName,
 } from '@/services/synapse/common/folderLibraryConfig';
 import { folderFiles, missing } from './folderFiles';
-export { prepareS3Folder } from '@/services/synapse/common/folderLibraryConfig';
+export {
+  listGoogleDriveFolderLibraries,
+  prepareS3Folder,
+} from '@/services/synapse/common/folderLibraryConfig';
 
 export async function inspectFolder(directory: string) {
   let folder: string;

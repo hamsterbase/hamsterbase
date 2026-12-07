@@ -8,12 +8,15 @@ import {
   mobileReaderPath,
   type MobileReaderLocationState,
 } from '@/mobile/services/routes/mobileRoutes';
+import { MobileSearchHighlight } from '@/mobile/view/shared/components/MobileSearchHighlight/MobileSearchHighlight';
 
 export interface MobileWebpageRowProps {
   readonly webpage: CatalogEntry;
   readonly dateFormatter: Intl.DateTimeFormat;
   readonly snippet?: string;
   readonly readerState?: MobileReaderLocationState;
+  /** 搜索结果中需要高亮的关键词，标题、正文片段和域名中的匹配部分会被标出。 */
+  readonly highlightTerms?: readonly string[];
 }
 
 export function MobileWebpageRow({
@@ -21,6 +24,7 @@ export function MobileWebpageRow({
   dateFormatter,
   snippet,
   readerState,
+  highlightTerms,
 }: MobileWebpageRowProps) {
   const domain = webpageDomain(webpage.url) || localize('library.localSnapshot');
 
@@ -30,14 +34,20 @@ export function MobileWebpageRow({
         <div className="m-article-title-row">
           {!webpage.isOpened && <span className="m-unopened-dot" aria-hidden />}
           <div className={webpage.isRead ? 'm-article-title is-read' : 'm-article-title'}>
-            {webpage.title}
+            <MobileSearchHighlight text={webpage.title} terms={highlightTerms} />
           </div>
         </div>
 
-        {snippet && <div className="m-article-snippet">{snippet}</div>}
+        {snippet && (
+          <div className="m-article-snippet">
+            <MobileSearchHighlight text={snippet} terms={highlightTerms} />
+          </div>
+        )}
         <div className="m-article-meta">
           <WebpageKindIcon fileType={webpage.fileType} />
-          <span className="m-article-domain">{domain}</span>
+          <span className="m-article-domain">
+            <MobileSearchHighlight text={domain} terms={highlightTerms} />
+          </span>
           <span aria-hidden>·</span>
           <span>{dateFormatter.format(webpage.importedAt)}</span>
           {webpage.remoteOnly && (

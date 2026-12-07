@@ -8,6 +8,10 @@ import { registerMobileLibraryServices } from '@/mobile/registerMobileLibrarySer
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
+import {
+  IMobileAppUpdateService,
+  type MobileAppUpdateService,
+} from '@/platform/app-update/common/mobileAppUpdateService';
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { BrowserWebImportHost } from '@/platform/web-import/browser/BrowserWebImportHost';
 import { IFileDownloadService } from '@/platform/file-download/common/fileDownloadService';
@@ -31,6 +35,7 @@ export async function registerMobileWebviewLibraryServices(
   host: MobileHost,
   registry: PrivateLibraryRegistry,
   entry: PrivateLibraryEntry,
+  appUpdate: MobileAppUpdateService,
 ) {
   let waitForImports: (() => Promise<void>) | undefined;
   const flush = async () => {
@@ -49,11 +54,17 @@ export async function registerMobileWebviewLibraryServices(
   const navigation: MobileWebviewNavigation = new MobileWebviewNavigation(registry, flush, () =>
     synapse.close(),
   );
-  const synapse: MobileWebviewSynapseService = new MobileWebviewSynapseService(host, entry, () =>
-    navigation.change(async () => {
-      await synapse.confirmDeletion();
-      await registry.markForDeletion(entry.libraryId);
-    }),
+  const synapse: MobileWebviewSynapseService = new MobileWebviewSynapseService(
+    host,
+    entry,
+    () =>
+      navigation.change(async () => {
+        await synapse.confirmDeletion();
+        await registry.markForDeletion(entry.libraryId);
+      }),
+    async (nextName) => {
+      await registry.rename(entry.libraryId, nextName);
+    },
   );
   const launch = {
     mode: 'normal',
@@ -64,7 +75,13 @@ export async function registerMobileWebviewLibraryServices(
       createdAt: entry.createdAt,
       storage: {
         kind: 'folder',
-        displayName: localize(entry.synced ? 'mobile.localAndS3' : 'mobile.localOnly'),
+        displayName: localize(
+          entry.syncProvider === 'google-drive'
+            ? 'mobile.localAndGoogleDrive'
+            : entry.synced
+              ? 'mobile.localAndS3'
+              : 'mobile.localOnly',
+        ),
       },
     },
   } as const;
@@ -83,11 +100,13 @@ export async function registerMobileWebviewLibraryServices(
       )
     : registerMobileLibraryServices(launch, synapse, navigation, clipboard, (collection) => {
         collection.set(IWebImportHost, webImport);
+        collection.set(IMobileAppUpdateService, appUpdate);
         collection.set(IMobileHostService, {
           storage: synapse,
           version: host.version,
           onActiveChange: host.onActiveChange,
           openExternal: (url) => void host.openExternal(url).catch(reportError),
+          setSurfaceTheme: host.setSurfaceTheme,
         });
       });
   function reportError(error: unknown) {

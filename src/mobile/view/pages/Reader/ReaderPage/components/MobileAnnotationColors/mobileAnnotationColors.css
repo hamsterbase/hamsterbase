@@ -41,8 +41,8 @@
 .m-annotation-color {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -55,12 +55,13 @@
 .m-annotation-swatch {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 0.5px solid var(--hb-annotation-swatch-border);
   border-radius: 50%;
   background: var(--m-annotation);
   color: var(--m-annotation-check);
+  transition: transform 0.12s;
 }
 
 .m-annotation-color:active .m-annotation-swatch {

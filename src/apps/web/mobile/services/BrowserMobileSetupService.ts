@@ -3,11 +3,15 @@ import { errorMessage } from '@/base/utils/error';
 import type { S3StorageConnection } from '@/core/storageConnection';
 import type {
   MobileCreateLibraryInput,
+  MobileGoogleDriveLibraryInput,
+  MobileRestoreGoogleDriveLibraryInput,
   MobileRestoreLibraryInput,
   MobileSetupService,
   MobileSetupState,
 } from '@/mobile/services/setup/mobileSetupService';
 import type { WebLibraryConfigurationStore } from '@/apps/web/services/libraryConfiguration';
+import type { GoogleDriveTokens } from '@/core/googleDrive';
+import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 
 /** 浏览器端移动端资料库初始化服务。 */
 export class BrowserMobileSetupService implements MobileSetupService {
@@ -56,6 +60,24 @@ export class BrowserMobileSetupService implements MobileSetupService {
 
   readonly restore = async (request: MobileRestoreLibraryInput): Promise<void> => {
     await this.store.restore(request);
+    this.finish();
+  };
+
+  readonly authorizeGoogleDrive = (signal?: AbortSignal): Promise<GoogleDriveTokens> =>
+    authorizeGoogleDrive({ signal });
+
+  readonly createGoogleDrive = async (request: MobileGoogleDriveLibraryInput): Promise<void> => {
+    await this.store.createGoogleDrive(request);
+    this.finish();
+  };
+
+  readonly listGoogleDriveLibraries = (tokens: GoogleDriveTokens) =>
+    this.store.listGoogleDriveLibraries(tokens);
+
+  readonly restoreGoogleDrive = async (
+    request: MobileRestoreGoogleDriveLibraryInput,
+  ): Promise<void> => {
+    await this.store.restoreGoogleDrive(request);
     this.finish();
   };
 }

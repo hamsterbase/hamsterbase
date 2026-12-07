@@ -17,6 +17,7 @@ import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { errorMessage } from '@/base/utils/error';
+import { formatStorageProviderLabel } from '@/core/storageConnection';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { ILibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import {
@@ -187,7 +188,7 @@ export function SetupIndexPage() {
                             storage.displayName
                           ) : (
                             <>
-                              {storage.kind.toUpperCase()} · {storage.displayName}
+                              {formatStorageProviderLabel(storage.kind)} · {storage.displayName}
                             </>
                           )}
                         </div>

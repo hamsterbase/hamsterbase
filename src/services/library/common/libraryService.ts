@@ -65,6 +65,7 @@ export interface LibraryService {
   createLibrary(request: CreateLibraryRequest): Promise<LibrarySession>;
   restoreLibrary(request: RestoreLibraryRequest): Promise<LibrarySession>;
   updateSyncState(update: LibrarySyncStateUpdate): void;
+  updateLibraryName?(name: string): void;
   closeLibrary(): Promise<void>;
 }
 

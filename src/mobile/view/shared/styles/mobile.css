@@ -109,7 +109,9 @@
 
 .m-app.has-tabbar .m-page {
   padding-top: 0;
-  padding-bottom: calc(var(--m-tabbar) + var(--m-tabbar-bottom) + 20px);
+  padding-bottom: calc(
+    var(--m-tabbar) + max(var(--m-tabbar-bottom), calc(var(--m-keyboard-inset, 0px) + 8px)) + 20px
+  );
 }
 
 .m-page.has-bottom-bar {
@@ -259,26 +261,36 @@
   }
 }
 
-/* 悬浮底部导航栏：左侧待读/资料库/设置纯图标胶囊 + 右侧独立圆形搜索按钮 */
+/*
+ * 悬浮底部导航栏：一级页为左侧待读/资料库/设置纯图标胶囊 + 右侧圆形搜索入口。
+ * 搜索页中胶囊收起为单个分区图标，搜索入口展开为搜索框；输入时分区图标让位，右侧显示收起键盘按钮。
+ * 键盘遮住页面底部时（iOS）整体抬到键盘上方。
+ */
 .m-tabbar-dock {
+  --m-dock-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-dock-duration: 0.32s;
+  --m-dock-gap: 10px;
   position: absolute;
   right: calc(var(--m-gutter) + var(--m-safe-right));
-  bottom: var(--m-tabbar-bottom);
+  bottom: max(var(--m-tabbar-bottom), calc(var(--m-keyboard-inset, 0px) + 8px));
   left: calc(var(--m-gutter) + var(--m-safe-left));
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--m-dock-gap);
   pointer-events: none;
 }
 
-.m-tabbar {
-  flex: none;
-  width: min(244px, calc(100% - var(--m-tabbar) - 10px));
-  padding: 4px;
+/* 搜索页中两侧按钮收起时不保留间距，改由按钮自身的外边距隔开。 */
+.m-tabbar-dock.is-search {
+  gap: 0;
+}
+
+.m-tabbar,
+.m-dock-search,
+.m-dock-button {
   border: 0.5px solid var(--hb-line);
-  border-radius: var(--m-tabbar-radius);
   background: color-mix(in srgb, var(--hb-surface) 92%, transparent);
   box-shadow: var(--m-float-shadow);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -286,7 +298,31 @@
   pointer-events: auto;
 }
 
-.m-tabbar-search {
+.m-tabbar {
+  flex: none;
+  width: min(244px, calc(100% - var(--m-tabbar) - var(--m-dock-gap)));
+  padding: 4px;
+  border-radius: var(--m-tabbar-radius);
+}
+
+/* 从搜索页回到分区时，胶囊从圆形分区图标展开。 */
+.m-tabbar.is-entering {
+  overflow: hidden;
+  animation: m-dock-pill-in var(--m-dock-duration) var(--m-dock-ease);
+}
+
+.m-tabbar.is-entering .m-tab-row {
+  animation: m-fade 0.2s ease-out 0.08s backwards;
+}
+
+@keyframes m-dock-pill-in {
+  from {
+    width: var(--m-tabbar);
+  }
+}
+
+/* 底栏圆形按钮：搜索页的分区图标与收起键盘按钮 */
+.m-dock-button {
   position: relative;
   display: inline-flex;
   flex: none;
@@ -295,44 +331,193 @@
   width: var(--m-tabbar);
   height: var(--m-tabbar);
   padding: 0;
-  border: 0.5px solid var(--hb-line);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--hb-surface) 92%, transparent);
+  overflow: hidden;
+  border-radius: var(--m-tabbar-radius);
   color: var(--hb-muted);
-  box-shadow: var(--m-float-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  pointer-events: auto;
   transition:
-    color 0.15s,
+    width var(--m-dock-duration) var(--m-dock-ease),
+    margin var(--m-dock-duration) var(--m-dock-ease),
+    opacity 0.2s ease,
+    visibility 0s,
     transform 0.12s;
 }
 
-.m-tabbar-search.is-active {
-  color: var(--hb-ink);
-}
-
-.m-tabbar-search:active {
+.m-dock-button:active {
   transform: scale(0.95);
 }
 
-/* 搜索页为当前页时，与左侧胶囊的选中态一致：内缩 4px 的中性选中底色。 */
-.m-tabbar-search::before {
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: var(--hb-selected);
-  content: '';
-  opacity: 0;
-  transition: opacity 0.18s ease;
+.m-dock-home {
+  margin-right: var(--m-dock-gap);
 }
 
-.m-tabbar-search.is-active::before {
+/* 从分区进入搜索页时，胶囊收起为单个分区图标。 */
+.m-dock-home.is-entering {
+  animation: m-dock-home-in var(--m-dock-duration) var(--m-dock-ease);
+}
+
+@keyframes m-dock-home-in {
+  from {
+    width: min(244px, calc(100% - var(--m-tabbar) - var(--m-dock-gap)));
+  }
+}
+
+.m-dock-search-dismiss {
+  color: var(--hb-ink);
+  animation: m-dock-dismiss-in var(--m-dock-duration) var(--m-dock-ease);
+}
+
+@keyframes m-dock-dismiss-in {
+  from {
+    width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+}
+
+/* 未输入时只显示分区图标，输入时换成右侧的收起键盘按钮。 */
+.m-tabbar-dock:not(:has(.m-dock-search-input:focus)) .m-dock-search-dismiss,
+.m-tabbar-dock:has(.m-dock-search-input:focus) .m-dock-home {
+  width: 0;
+  margin-inline: 0;
+  border-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 收起时先淡出并收窄，结束后再隐藏边框和可访问性节点。 */
+@media (prefers-reduced-motion: no-preference) {
+  .m-tabbar-dock:not(:has(.m-dock-search-input:focus)) .m-dock-search-dismiss,
+  .m-tabbar-dock:has(.m-dock-search-input:focus) .m-dock-home {
+    transition:
+      width var(--m-dock-duration) var(--m-dock-ease),
+      margin var(--m-dock-duration) var(--m-dock-ease),
+      border-width 0s var(--m-dock-duration),
+      opacity 0.16s ease,
+      visibility 0s var(--m-dock-duration);
+  }
+}
+
+.m-tabbar-dock:has(.m-dock-search-input:focus) .m-dock-search-dismiss {
+  margin-left: var(--m-dock-gap);
+}
+
+/* 底栏搜索框：一级页中为圆形搜索入口，搜索页中展开填满剩余宽度。 */
+.m-dock-search {
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--m-tabbar);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--m-tabbar);
+  padding: 0;
+  border-radius: var(--m-tabbar-radius);
+  color: var(--hb-muted);
+  transition:
+    flex-grow var(--m-dock-duration) var(--m-dock-ease),
+    transform 0.12s;
+}
+
+.m-dock-search:not(.is-expanded):active {
+  transform: scale(0.95);
+}
+
+/* 展开后搜索图标留在左侧，与收起时距左边缘的位置基本一致。 */
+.m-dock-search.is-expanded {
+  flex-grow: 1;
+  justify-content: flex-start;
+  padding-right: 6px;
+}
+
+.m-dock-search-label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* 展开后放大镜所在的整段左侧区域都可点击聚焦输入框。 */
+.m-dock-search.is-expanded .m-dock-search-label {
+  align-self: stretch;
+  padding: 0 9px 0 15px;
+  cursor: text;
+}
+
+.m-dock-search-trigger {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.m-dock-search-input {
+  flex: 0 0 0;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hb-ink);
+  font-family: inherit;
+  /* 不低于 16px，避免 iOS 聚焦输入框时自动放大页面。 */
+  font-size: 16px;
+  outline: none;
+  opacity: 0;
+  appearance: none;
+}
+
+.m-dock-search.is-expanded .m-dock-search-input {
+  flex: 1 1 auto;
   opacity: 1;
 }
 
-.m-tabbar-search svg {
-  position: relative;
+@media (prefers-reduced-motion: no-preference) {
+  .m-dock-search.is-expanded .m-dock-search-input {
+    transition: opacity 0.2s ease 0.06s;
+  }
+}
+
+.m-dock-search-input::placeholder {
+  color: var(--hb-faint);
+}
+
+.m-dock-search-input::-webkit-search-cancel-button,
+.m-dock-search-input::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+
+/* 输入框右侧的清除按钮：较大的点击区域内放一个实心小圆。 */
+.m-dock-search-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hb-surface);
+}
+
+.m-dock-search-clear-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--hb-faint);
+  transition: background-color 0.12s;
+}
+
+.m-dock-search-clear:active .m-dock-search-clear-dot {
+  background: var(--hb-muted);
 }
 
 .m-tab-row {
@@ -472,67 +657,67 @@
   margin-right: -8px;
 }
 
-/* 搜索页 */
-.m-search-field {
+/* 搜索结果：标题下方先列出来源，再展示正文中的命中片段，命中的关键词高亮。 */
+.m-search-results > .m-article-item + .m-article-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--m-gutter);
+  z-index: 1;
+  border-top: 0.5px solid var(--hb-divider);
+}
+
+.m-search-results .m-article-link {
+  gap: 4px;
+  padding-block: 12px;
+}
+
+.m-search-results .m-article-title {
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+.m-search-results .m-article-meta {
+  order: 1;
+}
+
+.m-search-results .m-article-snippet {
+  order: 2;
+  margin-top: 2px;
+  padding-left: 9px;
+  border-left: 2px solid var(--hb-line);
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+}
+
+/* 本地正文搜索状态：结果下方或页面顶部的一行居中提示。 */
+.m-search-status {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 4px 0 11px;
-  border: 0.5px solid var(--hb-input-line);
-  border-radius: 8px;
-  background: var(--hb-input);
-  color: var(--hb-faint);
-  box-shadow: var(--hb-panel-shadow);
-  transition: border-color 0.12s;
-}
-
-.m-search-field:focus-within {
-  border-color: var(--hb-muted);
-}
-
-.m-search-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--hb-ink);
-  font-family: inherit;
-  /* 不低于 16px，避免 iOS 聚焦输入框时自动放大页面。 */
-  font-size: 16px;
-  outline: none;
-  appearance: none;
-}
-
-.m-search-input::placeholder {
-  color: var(--hb-faint);
-}
-
-.m-search-input::-webkit-search-cancel-button,
-.m-search-input::-webkit-search-decoration {
-  display: none;
-  appearance: none;
-}
-
-.m-search-clear {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--hb-faint);
+  gap: 6px;
+  margin: 14px var(--m-gutter) 0;
+  color: var(--hb-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
-.m-search-clear:active {
-  background: var(--hb-soft);
+.m-search-status > svg {
+  flex: none;
+}
+
+.m-search-mark {
+  margin-inline: -1px;
+  padding-inline: 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--hb-accent) 20%, transparent);
   color: var(--hb-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .m-hero {
@@ -1804,6 +1989,10 @@ button.m-row {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .m-tabbar.is-entering,
+  .m-tabbar.is-entering .m-tab-row,
+  .m-dock-home.is-entering,
+  .m-dock-search-dismiss,
   .m-toast,
   .m-skeleton-row,
   .m-reader-frame.is-fade-in,
@@ -1812,8 +2001,9 @@ button.m-row {
   }
 
   .m-tab-indicator,
-  .m-tabbar-search,
-  .m-tabbar-search::before,
+  .m-dock-button,
+  .m-dock-search,
+  .m-dock-search-clear-dot,
   .m-segmented-thumb,
   .m-back,
   .m-top-action,

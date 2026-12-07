@@ -1,15 +1,21 @@
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 import type { Event } from '@hamsterbase/foundation/event';
-import type { FolderSyncState } from '@/core/folderLibrary';
+import type { BrowserTheme } from '@/base/browser/browserPreferences';
+import type { FolderGoogleDriveSyncTarget, FolderSyncState } from '@/core/folderLibrary';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 
 export interface MobileLibraryStorage {
   readonly synced: boolean;
+  readonly syncProvider?: 's3' | 'google-drive';
+  readonly googleDriveTarget?: FolderGoogleDriveSyncTarget;
+  readonly libraryName?: string;
   readonly onDocumentsChanged: Event<DocumentChangeScope>;
   readonly onDidChange: Event<void>;
   readonly syncState: FolderSyncState;
   readonly backgroundDownload: boolean;
   setBackgroundDownload(enabled: boolean): Promise<void>;
+  renameLibrary?(name: string): Promise<void>;
+  reauthorizeGoogleDrive?(): Promise<void>;
   sync(): Promise<void>;
   size(): Promise<number>;
   deleteLibrary(): Promise<void>;
@@ -17,6 +23,8 @@ export interface MobileLibraryStorage {
 
 export interface MobileHostService {
   openExternal(url: string): void;
+  /** 原生宿主提供时，按当前页面实际底色（如阅读器纸张主题）同步系统状态栏与导航栏图标深浅。 */
+  setSurfaceTheme?(theme: BrowserTheme | undefined): void;
   /** 原生安装包的发布版本号；网页版和未提供版本号的旧安装包为空。 */
   readonly version?: string;
   readonly storage?: MobileLibraryStorage;

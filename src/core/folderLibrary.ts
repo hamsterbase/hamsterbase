@@ -1,10 +1,19 @@
-import type { S3ConnectionConfig } from './storageConnection';
+import type { GoogleDriveTokens } from './googleDrive';
+import type { GoogleDriveConnectionConfig, S3ConnectionConfig } from './storageConnection';
 
 /** 展示用的 S3 同步目标（不含访问密钥）。 */
 export type FolderSyncTarget = Pick<
   S3ConnectionConfig,
   'endpoint' | 'region' | 'bucket' | 'prefix'
 >;
+
+/** 展示用的 Google Drive 同步目标（不含刷新令牌）。 */
+export type FolderGoogleDriveSyncTarget = GoogleDriveConnectionConfig;
+
+export interface GoogleDriveFolderConnection {
+  readonly rootId?: string;
+  readonly tokens: GoogleDriveTokens;
+}
 
 /** 用于显示资料库及同步状态的元数据。 */
 export interface FolderLibraryInfo {
@@ -14,6 +23,7 @@ export interface FolderLibraryInfo {
   readonly createdAt: number;
   readonly backgroundDownload: boolean;
   readonly syncTarget?: FolderSyncTarget;
+  readonly googleDriveTarget?: FolderGoogleDriveSyncTarget;
 }
 export interface RecentFolder {
   readonly scope: string;
@@ -26,6 +36,9 @@ export interface RecentFolder {
 export interface FolderCreation {
   readonly name: string;
   readonly connection?: S3ConnectionConfig;
+  readonly googleDrive?: GoogleDriveFolderConnection;
+  /** Google Drive 新建时为 false，从 Google Drive 恢复已有库时为 true。 */
+  readonly googleDriveRestore?: boolean;
   readonly recoveryPhrase?: string;
   readonly backedUpRecoveryPhrase?: string;
 }

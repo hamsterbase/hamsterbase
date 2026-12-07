@@ -5,13 +5,37 @@
   padding: 0 2px;
 }
 
-.m-annotation-editor > .m-annotation-colors {
-  justify-content: space-between;
-  margin-block: -4px;
+.m-annotation-save-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--hb-ink);
+  color: var(--hb-canvas);
+  transition: opacity 0.12s;
+}
+
+.m-annotation-save-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.m-annotation-save-btn:active:not(:disabled) {
+  opacity: 0.85;
+}
+
+.m-annotation-save-btn:disabled {
+  opacity: 0.42;
 }
 
 .m-annotation-quote {
-  max-height: 120px;
+  max-height: 112px;
   margin: 0;
   overflow-y: auto;
   color: var(--hb-ink);
@@ -20,8 +44,28 @@
   overflow-wrap: anywhere;
 }
 
-.m-annotation-editor-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.m-annotation-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-inline: -6px -4px;
+  padding-block: 2px;
+  border-block: 0.5px solid var(--hb-divider);
+}
+
+.m-annotation-editor-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.m-annotation-danger-icon {
+  color: var(--hb-muted);
+}
+
+.m-annotation-danger-icon:active:not(:disabled) {
+  background: color-mix(in srgb, var(--hb-danger) 10%, transparent);
+  color: var(--hb-danger);
 }

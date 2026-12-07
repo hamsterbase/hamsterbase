@@ -18,6 +18,26 @@ def releaseSigning = [
 ].collectEntries { name -> [(name): providers.gradleProperty(name).orNull] }
 def missingSigning = releaseSigning.findAll { name, value -> !value }.keySet()
 
+def rawUpdateUrl = providers.gradleProperty('hamsterbaseUpdateUrl').getOrElse('').trim()
+if (rawUpdateUrl) {
+    def parsedUpdateUrl
+    try {
+        parsedUpdateUrl = new URI(rawUpdateUrl)
+    } catch (Exception error) {
+        throw new GradleException('hamsterbaseUpdateUrl 不是合法的 URI。', error)
+    }
+    if (
+        parsedUpdateUrl.scheme != 'https' ||
+        !parsedUpdateUrl.host ||
+        parsedUpdateUrl.rawUserInfo ||
+        parsedUpdateUrl.rawQuery ||
+        parsedUpdateUrl.rawFragment ||
+        rawUpdateUrl.any { it in ['"', '\\', '<', '>', '&'] }
+    ) {
+        throw new GradleException('hamsterbaseUpdateUrl 需要不含凭据、查询参数和片段的 HTTPS 地址。')
+    }
+}
+
 android {
     namespace = "com.hamsterbase.hamsterbase_mobile"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -50,9 +70,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
+            resValue "string", "hamsterbase_update_url", ""
         }
         release {
             signingConfig signingConfigs.release
+            resValue "string", "hamsterbase_update_url", rawUpdateUrl
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -81,7 +103,7 @@ apply from: 'capacitor.build.gradle'
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
     doFirst {
         if (!missingSigning.isEmpty()) {
-            throw new GradleException("缺少 Android 发布签名配置：${missingSigning.join('、')}。见 docs/android-library.md。")
+            throw new GradleException("缺少 Android 发布签名配置：${missingSigning.join('、')}。见 README.md 的 Android 一节。")
         }
     }
 }

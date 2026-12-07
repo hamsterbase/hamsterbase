@@ -15,6 +15,17 @@ export interface S3StorageConnection {
   readonly config: S3ConnectionConfig;
 }
 
+export interface GoogleDriveConnectionConfig {
+  readonly rootId: string;
+  readonly email?: string;
+}
+
+export interface GoogleDriveStorageConnection {
+  readonly kind: 'google-drive';
+  readonly displayName: string;
+  readonly config: GoogleDriveConnectionConfig;
+}
+
 export interface MemoryStorageConnection {
   readonly kind: 'memory';
   readonly displayName: string;
@@ -25,8 +36,19 @@ export interface FolderStorageConnection {
   readonly kind: 'folder';
   readonly displayName: string;
 }
-export type BrowserStorageConnection = S3StorageConnection | MemoryStorageConnection;
+export type ConfiguredBrowserStorageConnection = S3StorageConnection | GoogleDriveStorageConnection;
+export type BrowserStorageConnection = ConfiguredBrowserStorageConnection | MemoryStorageConnection;
 export type StorageConnection = BrowserStorageConnection | FolderStorageConnection;
+
+export function formatGoogleDriveDisplayName(config: GoogleDriveConnectionConfig): string {
+  const shortId = config.rootId.length > 8 ? config.rootId.slice(0, 8) : config.rootId;
+  return config.email ? `${config.email} (${shortId})` : shortId;
+}
+
+export function formatStorageProviderLabel(kind: StorageConnection['kind']): string {
+  if (kind === 'google-drive') return 'Google Drive';
+  return kind.toUpperCase();
+}
 
 export function createMemoryStorageConnection(
   input: {

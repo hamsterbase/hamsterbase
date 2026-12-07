@@ -3,46 +3,5 @@
 }
 
 .m-reader-appearance-panel .hb-reader-appearance-fields {
-  padding: 0 2px 12px;
-}
-
-.m-reader-appearance-panel .hb-reader-appearance-field input[type='range'] {
-  height: 36px;
-}
-
-.m-reader-appearance-panel .hb-reader-appearance-field .m-segmented-item {
-  padding-inline: clamp(4px, 2vw, 12px);
-}
-
-@media (width < 768px) {
-  .m-reader-appearance-panel .hb-reader-appearance-field[data-field='columnWidth'] {
-    display: none;
-  }
-}
-
-/* 抽屉与选中胶囊同为表面色，选项放在浅灰轨道上，选中项才能与未选项区分。 */
-.m-reader-appearance-track {
-  padding: 3px;
-  border-radius: 9999px;
-  background: var(--hb-soft);
-}
-
-.m-reader-appearance-track .m-segmented {
-  display: grid;
-  width: 100%;
-  margin-block: 0;
-}
-
-.m-reader-appearance-track .m-segmented-thumb {
-  top: 0;
-  bottom: 0;
-}
-
-:root[data-theme='dark'] .m-reader-appearance-track .m-segmented-thumb {
-  background: color-mix(in srgb, var(--hb-ink) 12%, var(--hb-soft));
-}
-
-.m-reader-appearance-track .m-segmented-item {
-  height: 38px;
-  font: inherit;
+  padding: 2px 2px 12px;
 }

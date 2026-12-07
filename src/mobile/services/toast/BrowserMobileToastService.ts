@@ -17,10 +17,47 @@ export class BrowserMobileToastService extends Disposable implements MobileToast
   constructor() {
     super();
     this._register(toDisposable(() => this.clearTimer()));
+    if (typeof document !== 'undefined' && document.body) {
+      let lastModal = this.modalHost;
+      const observer = new MutationObserver(() => {
+        if (!this.currentToast) {
+          lastModal = this.modalHost;
+          return;
+        }
+        const nextModal = this.modalHost;
+        if (nextModal !== lastModal) {
+          lastModal = nextModal;
+          this.changeEmitter.fire();
+        }
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['open'],
+      });
+      this._register(toDisposable(() => observer.disconnect()));
+    }
   }
 
   get current(): MobileToastItem | undefined {
     return this.currentToast;
+  }
+
+  get modalHost(): HTMLElement | undefined {
+    if (typeof document === 'undefined') return undefined;
+    const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+    for (let index = dialogs.length - 1; index >= 0; index--) {
+      const dialog = dialogs[index]!;
+      if (!dialog.open) continue;
+      try {
+        if (dialog.matches(':modal')) return dialog;
+      } catch {
+        // Chromium < 105 不支持 :modal 伪类；已打开的弹层一律作为模态宿主。
+        return dialog;
+      }
+    }
+    return undefined;
   }
 
   show(options: MobileToastOptions): void {

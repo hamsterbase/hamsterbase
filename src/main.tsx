@@ -6,11 +6,23 @@ import { restrictReaderFrameNavigation } from '@/base/webpage-reader/readerFrame
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import { capacitorMobilePlatform } from '@/platform/mobile-host/capacitor/capacitorMobilePlatform';
 import { getHarmonyBridge } from '@/platform/mobile-host/harmony/harmonyBridge';
+import { FREE_WEBPAGE_LIMIT, setFreeWebpageLimit } from '@/services/webpage/common/webpageService';
 import { createRoot } from 'react-dom/client';
 import { StartupError } from './StartupError/StartupError';
 
 initializeBrowserPreferences();
 restrictReaderFrameNavigation();
+// 仅允许测试注入更小的免费上限，避免在生产环境中绕过 200 篇限制。
+const freeWebpageLimit = (window as Window & { hamsterbaseFreeWebpageLimit?: unknown })
+  .hamsterbaseFreeWebpageLimit;
+if (
+  typeof freeWebpageLimit === 'number' &&
+  Number.isInteger(freeWebpageLimit) &&
+  freeWebpageLimit > 0 &&
+  freeWebpageLimit < FREE_WEBPAGE_LIMIT
+) {
+  setFreeWebpageLimit(freeWebpageLimit);
+}
 const element = document.querySelector<HTMLElement>('#root');
 try {
   if (!element) throw new Error(localize('error.mountNodeMissing'));

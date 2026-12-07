@@ -2,6 +2,7 @@ import {
   currentBrowserTheme,
   getBrowserThemePreference,
   onDidChangeBrowserTheme,
+  type BrowserTheme,
 } from '@/base/browser/browserPreferences';
 import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
@@ -24,13 +25,21 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
   const active = new Emitter<boolean>();
   const clipboardFocus = new Emitter<void>();
   const back = new Emitter<void>();
-  const syncAppearance = () =>
-    plugin
-      .setSystemBarsAppearance({
-        lightBackground: currentBrowserTheme() === 'light',
-        themePreference: getBrowserThemePreference(),
-      })
-      .catch((error: unknown) => console.warn('同步原生外观失败', error));
+  let surfaceTheme: BrowserTheme | undefined;
+  let lastKey = '';
+  const syncAppearance = () => {
+    const lightBackground = (surfaceTheme ?? currentBrowserTheme()) === 'light';
+    const themePreference = getBrowserThemePreference();
+    const key = `${lightBackground}:${themePreference ?? ''}`;
+    if (key === lastKey) return Promise.resolve();
+    lastKey = key;
+    return plugin
+      .setSystemBarsAppearance({ lightBackground, themePreference })
+      .catch((error: unknown) => {
+        lastKey = '';
+        console.warn('同步原生外观失败', error);
+      });
+  };
   onDidChangeBrowserTheme(() => void syncAppearance());
   let receivedInsetsChange = false;
   if (platform === 'android') {
@@ -40,18 +49,28 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
       applySystemBarInsets(insets);
     });
   }
-  const [{ debug, version, isIPad, hideTranslationEntries, systemBarInsets }] = await Promise.all([
-    plugin.info(),
-    plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
-    plugin.addListener('back', () => back.fire()),
-    syncAppearance(),
-  ]);
+  const [{ debug, version, canCheckUpdates, isIPad, hideTranslationEntries, systemBarInsets }] =
+    await Promise.all([
+      plugin.info(),
+      plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
+      plugin.addListener('back', () => back.fire()),
+      syncAppearance(),
+    ]);
   if (!receivedInsetsChange && systemBarInsets) applySystemBarInsets(systemBarInsets);
   return {
     platform,
     isIPad: platform === 'ios' && isIPad === true,
     debug,
     version: version || undefined,
+    appUpdate:
+      platform === 'android'
+        ? {
+            currentVersion: version || undefined,
+            canCheckUpdates: !debug && Boolean(version) && canCheckUpdates === true,
+            fetchManifest: () => plugin.fetchUpdateManifest(),
+            openDownload: (url) => plugin.openExternal({ url }),
+          }
+        : undefined,
     files,
     async searchIndex(libraryId, request) {
       const { rows } = await plugin.searchIndex({
@@ -113,6 +132,10 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     onBack: back.event,
     onClipboardFocus: platform === 'android' ? clipboardFocus.event : undefined,
     openExternal: (url) => plugin.openExternal({ url }),
+    setSurfaceTheme: (theme) => {
+      surfaceTheme = theme;
+      void syncAppearance();
+    },
     minimize: platform === 'android' ? () => plugin.minimize() : undefined,
     request: mobileBridgeRequest(files, plugin),
   };

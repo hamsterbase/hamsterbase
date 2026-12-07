@@ -7,16 +7,31 @@ export function useLibraryInitialization() {
   const model = useService(IWebLibrarySetupService);
   useWatchEvent(model.onDidChange);
   const state = model.state;
-  const { create, downloadRecoveryFile, enterExperience, prepare, refresh, remove, restore } =
-    model;
-  return {
-    ...state,
+  const {
+    authorizeGoogleDrive,
     create,
+    createGoogleDrive,
     downloadRecoveryFile,
     enterExperience,
+    listGoogleDriveLibraries,
     prepare,
     refresh,
     remove,
     restore,
+    restoreGoogleDrive,
+  } = model;
+  return {
+    ...state,
+    authorizeGoogleDrive,
+    create,
+    createGoogleDrive,
+    downloadRecoveryFile,
+    enterExperience,
+    listGoogleDriveLibraries,
+    prepare,
+    refresh,
+    remove,
+    restore,
+    restoreGoogleDrive,
   };
 }

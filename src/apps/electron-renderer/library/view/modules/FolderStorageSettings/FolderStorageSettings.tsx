@@ -1,6 +1,7 @@
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
+import { GoogleDriveStorageSettings } from '@/library/view/shared/components/GoogleDriveStorageSettings/GoogleDriveStorageSettings';
 import { S3StorageSettings } from '@/library/view/shared/components/S3StorageSettings/S3StorageSettings';
 import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
@@ -16,6 +17,7 @@ export function FolderStorageSettings() {
   const toast = useDesktopToast();
   const action = (operation: () => Promise<unknown>) =>
     void operation().catch((cause) => toast({ message: errorMessage(cause), variant: 'error' }));
+  const hasRemoteSync = Boolean(folder.info.syncTarget || folder.info.googleDriveTarget);
   const syncStatusItem: SettingsItem = {
     id: 'folder-status',
     type: 'custom',
@@ -33,7 +35,13 @@ export function FolderStorageSettings() {
       type: 'label',
       title: localize('settings.libraryStorageType'),
       variant: 'strong',
-      value: localize(folder.info.syncTarget ? 'folder.sync' : 'folder.local'),
+      value: localize(
+        folder.info.googleDriveTarget
+          ? 'folder.syncGoogleDrive'
+          : folder.info.syncTarget
+            ? 'folder.sync'
+            : 'folder.local',
+      ),
     },
     {
       id: 'folder',
@@ -50,9 +58,9 @@ export function FolderStorageSettings() {
         </Button>
       ),
     },
-    ...(!folder.info.syncTarget && folder.syncState.status === 'error' ? [syncStatusItem] : []),
+    ...(!hasRemoteSync && folder.syncState.status === 'error' ? [syncStatusItem] : []),
   ];
-  const s3ExtraItems: SettingsItem[] = [
+  const cloudExtraItems: SettingsItem[] = [
     {
       id: 'folder-background-download',
       type: 'switch',
@@ -71,7 +79,18 @@ export function FolderStorageSettings() {
           config={folder.info.syncTarget}
           connectionQr={() => folder.connectionQr()}
           showStorageType={false}
-          extraItems={s3ExtraItems}
+          extraItems={cloudExtraItems}
+        />
+      ) : folder.info.googleDriveTarget ? (
+        <GoogleDriveStorageSettings
+          config={folder.info.googleDriveTarget}
+          initialName={folder.info.name}
+          showStorageType={false}
+          extraItems={cloudExtraItems}
+          onRename={async (nextName) => {
+            await folder.rename(nextName);
+          }}
+          onReauthorize={() => folder.reauthorizeGoogleDrive()}
         />
       ) : null}
     </>

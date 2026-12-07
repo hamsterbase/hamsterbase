@@ -1,3 +1,112 @@
+.m-annotation-list-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.m-annotation-list-copy-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--hb-soft);
+  color: var(--hb-ink);
+}
+
+.m-annotation-list-copy-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.m-annotation-list-copy-btn:active:not(:disabled) {
+  background: var(--hb-selected);
+}
+
+.m-annotation-list-copy-btn:disabled {
+  opacity: 0.45;
+}
+
+.m-annotation-filter-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 10px;
+  border-bottom: 0.5px solid var(--hb-divider);
+}
+
+.m-annotation-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.m-annotation-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.m-annotation-filter-pill {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--hb-soft);
+  color: var(--hb-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.m-annotation-filter-pill:active {
+  background: var(--hb-selected);
+}
+
+.m-annotation-filter-pill[aria-pressed='true'] {
+  background: var(--hb-ink);
+  color: var(--hb-canvas);
+}
+
+.m-annotation-color-filter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.m-annotation-color-dot {
+  width: 16px;
+  height: 16px;
+  border: 0.5px solid var(--hb-annotation-swatch-border);
+  border-radius: 50%;
+  background: var(--m-annotation);
+}
+
+.m-annotation-color-filter[aria-pressed='true'] .m-annotation-color-dot {
+  outline: 1.5px solid var(--hb-ink);
+  outline-offset: 2px;
+}
+
+.m-annotation-filter-empty {
+  margin: 0;
+  padding: 36px 16px;
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+
 .m-annotation-list {
   margin: 0;
   padding: 0 2px;
@@ -7,6 +116,23 @@
 .m-annotation-item {
   display: flex;
   flex-direction: column;
+}
+
+.m-annotation-item + .m-annotation-item {
+  border-top: 0.5px solid var(--hb-divider);
+}
+
+.m-annotation-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+.m-annotation-item-more {
+  margin-top: -3px;
+  margin-right: -6px;
 }
 
 .m-annotation-item-text,
@@ -24,25 +150,20 @@
 }
 
 .m-annotation-item-text {
-  padding-top: 8px;
-}
-
-/* 上下留白计入点按区域，同时作为批注之间的间距。 */
-.m-annotation-item-note {
-  min-height: 44px;
-  padding-block: 6px 16px;
-  white-space: pre-line;
-}
-
-.m-annotation-item-text {
+  flex: 1;
+  min-width: 0;
   font-size: 15px;
   line-height: 1.65;
 }
 
+/* 上下留白计入点按区域，同时作为批注之间的间距。 */
 .m-annotation-item-note {
+  min-height: 40px;
+  padding-block: 6px 12px;
   color: var(--hb-muted);
   font-size: 13.5px;
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 .m-annotation-item-note.is-empty {

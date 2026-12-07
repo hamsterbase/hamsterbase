@@ -1,4 +1,6 @@
 import { InstantiationService, ServiceCollection } from '@hamsterbase/foundation/instantiation';
+import { BrowserMobileAppUpdateService } from '@/platform/app-update/browser/BrowserMobileAppUpdateService';
+import { IMobileAppUpdateService } from '@/platform/app-update/common/mobileAppUpdateService';
 import { BrowserClipboardService } from '@/platform/clipboard/browser/BrowserClipboardService';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { BrowserPreferencesService } from '@/platform/preferences/browser/BrowserPreferencesService';
@@ -18,6 +20,7 @@ export function registerWebMobileInitializationServices(host: BrowserLaunchServi
   services.set(ILibraryNavigationService, host);
   services.set(IPreferencesService, new BrowserPreferencesService('mobile'));
   services.set(IClipboardService, new BrowserClipboardService());
+  services.set(IMobileAppUpdateService, new BrowserMobileAppUpdateService());
   services.set(IMobileToastService, new BrowserMobileToastService());
   services.set(
     IMobileSetupService,

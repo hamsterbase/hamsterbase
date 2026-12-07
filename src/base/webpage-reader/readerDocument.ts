@@ -5,7 +5,11 @@ import { captureReadingPosition } from '@hamsterbase-vendor/reading-position';
 import type { BrowserTheme } from '@/base/browser/browserPreferences';
 import { translationReadingPosition } from '@/base/webpage-translation/translationReadingPosition';
 import { getCurrentLocale } from '@/base/locales/common/locale';
-import type { ReaderAppearance, ReaderDevice } from './readerAppearance';
+import {
+  resolveReaderPaperTheme,
+  type ReaderAppearance,
+  type ReaderDevice,
+} from './readerAppearance';
 import readerStyle from './readerDocument.css?inline';
 
 interface ReaderDocumentPreferences {
@@ -13,32 +17,42 @@ interface ReaderDocumentPreferences {
   readonly readerAppearance: ReaderAppearance;
 }
 
-const fontFamilies = {
-  sans: 'var(--hb-font-ui)',
-  serif:
-    '"New York", Georgia, "Times New Roman", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif',
-  mono: 'var(--hb-font-mono)',
-};
 /** 手机行短、手持距离近，同一档行高比桌面略松，默认档沿用移动端原有的 1.8。 */
 const lineHeights = {
-  desktop: { compact: '1.55', comfortable: '1.75', loose: '1.95' },
-  mobile: { compact: '1.6', comfortable: '1.8', loose: '2' },
+  desktop: { tight: '1.4', compact: '1.55', comfortable: '1.75', loose: '1.95', relaxed: '2.1' },
+  mobile: { tight: '1.45', compact: '1.6', comfortable: '1.8', loose: '2', relaxed: '2.15' },
 };
-const columnWidths = { narrow: '620px', standard: '680px', wide: '780px' };
+const pageMargins = {
+  desktop: {
+    xsmall: { maxWidth: '860px', paddingInline: '20px' },
+    small: { maxWidth: '780px', paddingInline: '24px' },
+    medium: { maxWidth: '680px', paddingInline: '32px' },
+    large: { maxWidth: '620px', paddingInline: '40px' },
+    xlarge: { maxWidth: '560px', paddingInline: '48px' },
+  },
+  mobile: {
+    xsmall: { maxWidth: '860px', paddingInline: 'clamp(12px, 3vw, 20px)' },
+    small: { maxWidth: '780px', paddingInline: 'clamp(16px, 4vw, 26px)' },
+    medium: { maxWidth: '680px', paddingInline: 'clamp(20px, 5vw, 32px)' },
+    large: { maxWidth: '620px', paddingInline: 'clamp(28px, 7vw, 44px)' },
+    xlarge: { maxWidth: '560px', paddingInline: 'clamp(36px, 9vw, 56px)' },
+  },
+};
 
 function readerStyleProperties(
   { readerAppearance, theme }: ReaderDocumentPreferences,
   device: ReaderDevice,
 ) {
-  const { fontFamily, fontSize, lineHeight, columnWidth, paperTheme } = readerAppearance;
+  const { fontSize, lineHeight, pageMargin, paperTheme } = readerAppearance;
+  const margin = pageMargins[device][pageMargin];
   return {
-    theme: paperTheme === 'app' ? theme : paperTheme === 'night' ? 'dark' : 'light',
+    theme: resolveReaderPaperTheme(paperTheme, theme),
     paperTheme,
     variables: {
-      '--hb-reader-font-family': fontFamilies[fontFamily],
       '--hb-reader-font-size': `${fontSize}px`,
       '--hb-reader-line-height': lineHeights[device][lineHeight],
-      '--hb-reader-max-width': columnWidths[columnWidth],
+      '--hb-reader-max-width': margin.maxWidth,
+      '--hb-reader-padding-inline': margin.paddingInline,
     },
   };
 }

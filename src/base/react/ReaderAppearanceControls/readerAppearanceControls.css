@@ -1,32 +1,177 @@
 .hb-reader-appearance-fields {
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 
-.hb-reader-appearance-field {
-  display: grid;
-  gap: 6px;
+.hb-reader-field-label {
   min-width: 0;
   color: var(--hb-muted);
   font-size: 12px;
   font-weight: 500;
 }
 
-.hb-reader-size-label {
+.hb-reader-stepper-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
 }
 
-.hb-reader-size-label output {
+.hb-reader-stepper {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  width: 136px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--hb-soft);
+  box-shadow: inset 0 0 0 0.5px var(--hb-line);
+}
+
+.hb-reader-stepper::after {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 50%;
+  width: 1px;
+  background: var(--hb-line);
+  content: '';
+  pointer-events: none;
+}
+
+.hb-reader-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--hb-ink);
-  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    opacity 0.14s ease;
 }
 
-.hb-reader-appearance-field input[type='range'] {
-  width: 100%;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--hb-accent);
+@media (hover: hover) {
+  .hb-reader-stepper-btn:hover:not(:disabled) {
+    background: var(--hb-selected);
+  }
+}
+
+.hb-reader-stepper-btn:active:not(:disabled) {
+  background: var(--hb-selected);
+}
+
+.hb-reader-stepper-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.hb-reader-stepper-btn:focus-visible,
+.hb-reader-theme-swatch:focus-visible {
+  outline: 2px solid var(--hb-accent);
+  outline-offset: 1px;
+}
+
+.hb-reader-theme-section {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.hb-reader-theme-grid {
+  --hb-picker-surface: var(--hb-surface);
+  --hb-picker-accent: var(--hb-accent);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 2px;
+}
+
+.hb-reader-theme-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hb-canvas);
+  color: var(--hb-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hb-ink) 12%, transparent);
   cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.14s ease;
+}
+
+.hb-reader-theme-swatch[data-theme-option='app'] {
+  background: var(--hb-soft);
+}
+
+.hb-reader-theme-swatch[aria-selected='true'] {
+  box-shadow:
+    0 0 0 1.5px var(--hb-picker-surface),
+    0 0 0 3.5px var(--hb-picker-accent);
+}
+
+.hb-reader-theme-swatch:active {
+  transform: scale(0.97);
+}
+
+.hb-reader-theme-sample {
+  font-family: var(--hb-font-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* 移动端抽屉：放大触控热区与圆角，保持与胶囊控件一致的手感。 */
+.hb-reader-appearance-fields[data-device='mobile'] {
+  gap: 12px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-field-label {
+  color: var(--hb-body);
+  font-size: 14px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-stepper {
+  width: 172px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 9999px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-stepper::after {
+  top: 9px;
+  bottom: 9px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-stepper-btn {
+  border-radius: 9999px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-theme-section {
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-theme-grid {
+  gap: 10px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-theme-swatch {
+  height: 42px;
+  border-radius: 11px;
+}
+
+.hb-reader-appearance-fields[data-device='mobile'] .hb-reader-theme-sample {
+  font-size: 14.5px;
 }

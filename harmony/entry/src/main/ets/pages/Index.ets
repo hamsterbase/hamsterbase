@@ -1,4 +1,5 @@
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
 import { preferences } from '@kit.ArkData';
 import { HarmonyHost } from '../bridge/HarmonyHost';
@@ -13,6 +14,8 @@ struct Index {
   private context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
   private appearance: preferences.Preferences | undefined = this.openAppearancePreferences();
   @State private startupTheme: string = (this.appearance?.getSync('startupTheme', '') ?? '') as string;
+  @State private lightBackground?: boolean =
+    this.startupTheme === 'light' ? true : this.startupTheme === 'dark' ? false : undefined;
   @State private capture?: CaptureSession = undefined;
   private host: HarmonyHost = new HarmonyHost(this.context, (options: CaptureOptions) => {
     if (this.capture) return Promise.reject(new Error('Capture already active'));
@@ -22,7 +25,7 @@ struct Index {
         resolve(result);
       });
     });
-  }, (theme) => this.setStartupTheme(theme));
+  }, (theme, lightBackground) => this.setStartupTheme(theme, lightBackground));
   private bundle: BundledWeb = new BundledWeb(this.context.resourceManager);
   private attached: boolean = false;
 
@@ -34,7 +37,21 @@ struct Index {
     }
   }
 
-  private async setStartupTheme(theme?: string): Promise<void> {
+  private applySystemBars(lightBackground: boolean): void {
+    const contentColor = lightBackground ? '#E5000000' : '#E5FFFFFF';
+    window.getLastWindow(this.context).then((mainWindow) =>
+      mainWindow.setWindowSystemBarProperties({
+        statusBarContentColor: contentColor,
+        navigationBarContentColor: contentColor,
+      })
+    ).catch(() => {});
+  }
+
+  private async setStartupTheme(theme?: string, lightBackground?: boolean): Promise<void> {
+    if (lightBackground !== undefined && this.lightBackground !== lightBackground) {
+      this.lightBackground = lightBackground;
+      this.applySystemBars(lightBackground);
+    }
     const value = theme ?? '';
     if (this.startupTheme === value) return;
     this.startupTheme = value;
@@ -44,6 +61,9 @@ struct Index {
 
   aboutToAppear(): void {
     webview.WebviewController.setWebDebuggingAccess(this.context.applicationInfo.debug);
+    if (this.lightBackground !== undefined) {
+      this.applySystemBars(this.lightBackground);
+    }
   }
 
   onPageShow(): void {
@@ -93,8 +113,8 @@ struct Index {
       Web({ src: APP_ORIGIN + '/', controller: this.controller })
         .width('100%')
         .height('100%')
-        .backgroundColor(this.startupTheme === 'dark' ? $r('app.color.canvas_dark') :
-          this.startupTheme === 'light' ? $r('app.color.canvas_light') : $r('app.color.start_window_background'))
+        .backgroundColor(this.lightBackground === false ? $r('app.color.canvas_dark') :
+          this.lightBackground === true ? $r('app.color.canvas_light') : $r('app.color.start_window_background'))
         .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
           [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM, SafeAreaEdge.START, SafeAreaEdge.END])
         .visibility(this.capture ? Visibility.Hidden : Visibility.Visible)

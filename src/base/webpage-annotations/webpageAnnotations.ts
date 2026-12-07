@@ -10,6 +10,58 @@ export function displayAnnotationColor(color: string): WebpageAnnotationColor {
   return webpageAnnotationColors.find((known) => known === color) ?? 'yellow';
 }
 
+function isEditableSelectionNode(node: Node): boolean {
+  const element = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+  if (!element) return true;
+  if (
+    (element as HTMLElement).isContentEditable === true ||
+    element.ownerDocument?.designMode?.toLowerCase() === 'on'
+  ) {
+    return true;
+  }
+  for (let current: Element | null = element; current; current = current.parentElement) {
+    const tag = current.localName;
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'hb-translation') {
+      return true;
+    }
+    if (current.hasAttribute('data-hb-translation')) return true;
+    const editable = current.getAttribute('contenteditable')?.trim().toLowerCase();
+    if (editable === '' || editable === 'true' || editable === 'plaintext-only') return true;
+  }
+  return false;
+}
+
+function rangeIntersectsEditable(range: Range): boolean {
+  const ancestor =
+    range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.commonAncestorContainer as Element)
+      : range.commonAncestorContainer.parentElement;
+  if (!ancestor || isEditableSelectionNode(ancestor)) return true;
+  for (const candidate of ancestor.querySelectorAll('input, textarea, select, [contenteditable]')) {
+    if (isEditableSelectionNode(candidate) && range.intersectsNode(candidate)) return true;
+  }
+  return false;
+}
+
+/** 兼容现代浏览器 `{ shadowRoots }` 与 iOS 17–18.3 变长参数签名。 */
+function readComposedRanges(
+  selection: Selection,
+  shadowRoots: readonly ShadowRoot[],
+): readonly StaticRange[] {
+  if (typeof selection.getComposedRanges !== 'function') return [];
+  try {
+    return selection.getComposedRanges({ shadowRoots: [...shadowRoots] });
+  } catch {
+    try {
+      return (selection.getComposedRanges as unknown as (...roots: ShadowRoot[]) => StaticRange[])(
+        ...shadowRoots,
+      );
+    } catch {
+      return [];
+    }
+  }
+}
+
 export interface TextQuoteAnchor {
   readonly before: string;
   readonly text: string;
@@ -211,6 +263,27 @@ export class WebpageAnnotationFrame {
     return this.highlighter.getDoms(annotationId).filter((element) => element.textContent?.trim());
   }
 
+  /** 单次按正文 DOM 顺序扫描所有高亮节点，返回每条批注首次出现的位置序号。 */
+  readingOrder(): ReadonlyMap<string, number> {
+    const order = new Map<string, number>();
+    let index = 0;
+    for (const element of this.highlighter.getDoms()) {
+      if (!element.textContent?.trim()) continue;
+      // 重叠高亮的旧批注 ID 保存在 data-highlight-id-extra（分号分隔）中；直接读取避免 getExtraIdByDom 在无附加 ID 时对 undefined 调用 split。
+      const extraIds = element.dataset.highlightIdExtra?.split(';') ?? [];
+      const ids = [this.highlighter.getIdByDom(element), ...extraIds];
+      let matched = false;
+      for (const id of ids) {
+        if (id && !order.has(id)) {
+          order.set(id, index);
+          matched = true;
+        }
+      }
+      if (matched) index += 1;
+    }
+    return order;
+  }
+
   /** 返回元素所在高亮对应的批注 id。 */
   annotationIdAt(element: Element): string | undefined {
     const highlight = element.closest<HTMLElement>('.hamsterbase-annotation-highlight');
@@ -278,7 +351,7 @@ export class WebpageAnnotationFrame {
     const selection = this.contentWindow.getSelection();
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
-    // 浏览器对 ShadowRoot 的选区可能返回重定向的 Range；同时核对真实端点和主文档范围。
+    // 浏览器对 ShadowRoot 的选区可能返回重定向的 Range；同时核对真实端点、可编辑控件和主文档范围。
     if (
       range.collapsed ||
       [selection.anchorNode, selection.focusNode, range.startContainer, range.endContainer].some(
@@ -286,28 +359,26 @@ export class WebpageAnnotationFrame {
           !node ||
           node.getRootNode() !== this.document ||
           !this.document.body.contains(node) ||
-          (node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement)?.closest(
-            '[data-hb-translation]',
-          ),
-      )
+          isEditableSelectionNode(node),
+      ) ||
+      rangeIntersectsEditable(range)
     )
       return;
     if (
       this.document.documentElement.dataset.hbTranslateMode &&
       this.document.documentElement.dataset.hbTranslateMode !== 'off' &&
-      selection.getComposedRanges
+      typeof selection.getComposedRanges === 'function'
     ) {
       const shadowRoots = Array.from(
         this.document.querySelectorAll('[data-hb-translation]'),
       ).flatMap((host) => (host.shadowRoot ? [host.shadowRoot] : []));
       if (
-        selection
-          .getComposedRanges({ shadowRoots })
-          .some(
-            (composed) =>
-              composed.startContainer.getRootNode() !== this.document ||
-              composed.endContainer.getRootNode() !== this.document,
-          )
+        shadowRoots.length > 0 &&
+        readComposedRanges(selection, shadowRoots).some(
+          (composed) =>
+            composed.startContainer.getRootNode() !== this.document ||
+            composed.endContainer.getRootNode() !== this.document,
+        )
       )
         return;
     }

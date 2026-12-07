@@ -15,6 +15,7 @@ import {
   DESKTOP_SETUP_RESTORE_PATH,
 } from '@/apps/web/initialization/view/shared/initializationRoutes';
 import { libraryManagementStyles } from '@/initialization/view/shared/styles/libraryManagementStyles';
+import { formatStorageProviderLabel } from '@/core/storageConnection';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
 import type { useLibraryInitialization } from '@/apps/web/initialization/view/shared/hooks/useLibraryInitialization';
 import { LibraryItem } from '@/apps/web/initialization/view/pages/Setup/IndexPage/components/LibraryItem/LibraryItem';
@@ -83,7 +84,7 @@ export function LibrarySetup({ library }: LibrarySetupProps) {
             >
               {library.libraries.map(({ libraryId, name, storage }) => (
                 <LibraryItem
-                  desc={`${storage.kind.toLocaleUpperCase()} · ${storage.displayName}`}
+                  desc={`${formatStorageProviderLabel(storage.kind)} · ${storage.displayName}`}
                   disabled={interactionsDisabled}
                   icon={<Cloud strokeWidth={1.7} />}
                   id={libraryId}

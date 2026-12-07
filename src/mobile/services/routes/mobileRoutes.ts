@@ -20,6 +20,38 @@ export const MOBILE_TRANSLATION_PATH = '/mobile/settings/translation';
 export const MOBILE_TRANSLATION_CONNECTION_PATH = '/mobile/settings/translation/connection';
 
 export type MobileTabId = 'inbox' | 'library' | 'settings' | 'search';
+/** 底部导航胶囊中的分区，不含右侧独立的搜索入口。 */
+export type MobileHomeTabId = Exclude<MobileTabId, 'search'>;
+const MOBILE_HOME_TABS: readonly string[] = [
+  'inbox',
+  'library',
+  'settings',
+] satisfies readonly MobileHomeTabId[];
+
+/** 搜索页的路由状态：记录进入搜索前所在的分区，刷新后底栏仍能返回该分区。 */
+export interface MobileSearchLocationState {
+  readonly homeTab: MobileHomeTabId;
+  /** 是否由一级分区点击底栏搜索入口压栈进入；为真时点回原分区可直接回退历史并恢复滚动位置。 */
+  readonly fromHomeEntry?: boolean;
+}
+
+/** 从搜索页的路由状态读取来源分区，缺失或无法识别时回到待读。 */
+export function readMobileSearchHomeTab(state: unknown): MobileHomeTabId {
+  const homeTab = (state as Partial<MobileSearchLocationState> | null | undefined)?.homeTab;
+  return typeof homeTab === 'string' && MOBILE_HOME_TABS.includes(homeTab)
+    ? (homeTab as MobileHomeTabId)
+    : 'inbox';
+}
+
+/** 判断搜索页是否由底栏从一级分区压栈进入且当前可安全执行后退。 */
+export function canPopMobileSearchHome(state: unknown): boolean {
+  return (
+    (state as Partial<MobileSearchLocationState> | null | undefined)?.fromHomeEntry === true &&
+    typeof window !== 'undefined' &&
+    typeof window.history.state?.idx === 'number' &&
+    window.history.state.idx > 0
+  );
+}
 
 /** 搜索页把关键词保存在 URL 的该参数中，从阅读器返回时据此恢复结果。 */
 export const MOBILE_SEARCH_QUERY_PARAM = 'q';
@@ -38,10 +70,14 @@ export function mobileCollectionPath(collectionId: MobileCollectionId): string {
   return `/mobile/collection/${collectionId}`;
 }
 
+/** 搜索页地址的查询部分，关键词为空时不带参数。 */
+export function mobileSearchQuery(query: string): string {
+  if (!query.trim()) return '';
+  return `?${new URLSearchParams({ [MOBILE_SEARCH_QUERY_PARAM]: query })}`;
+}
+
 export function mobileSearchPath(query: string): string {
-  const trimmed = query.trim();
-  if (!trimmed) return MOBILE_SEARCH_PATH;
-  return `${MOBILE_SEARCH_PATH}?${new URLSearchParams({ [MOBILE_SEARCH_QUERY_PARAM]: query })}`;
+  return MOBILE_SEARCH_PATH + mobileSearchQuery(query);
 }
 
 export function mobileReaderPath(webpageId: string): string {
@@ -61,9 +97,11 @@ export function parseMobileReaderWebpageId(pathname: string): string | undefined
 }
 
 export function getActiveMobileTab(pathname: string): MobileTabId | undefined {
-  if (pathname === MOBILE_INBOX_PATH) return 'inbox';
-  if (pathname === MOBILE_LIBRARY_PATH) return 'library';
-  if (pathname === MOBILE_SETTINGS_PATH) return 'settings';
-  if (pathname === MOBILE_SEARCH_PATH) return 'search';
+  // 与 React Router 默认的路由匹配一致：忽略结尾的斜杠，不区分大小写。
+  const path = pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === MOBILE_INBOX_PATH) return 'inbox';
+  if (path === MOBILE_LIBRARY_PATH) return 'library';
+  if (path === MOBILE_SETTINGS_PATH) return 'settings';
+  if (path === MOBILE_SEARCH_PATH) return 'search';
   return undefined;
 }

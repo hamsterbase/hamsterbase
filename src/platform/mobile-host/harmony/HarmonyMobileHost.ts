@@ -1,6 +1,8 @@
 import {
+  currentBrowserTheme,
   getBrowserThemePreference,
   onDidChangeBrowserTheme,
+  type BrowserTheme,
 } from '@/base/browser/browserPreferences';
 import { localize } from '@/base/locales/nls';
 import { Emitter } from '@hamsterbase/foundation/event';
@@ -39,12 +41,21 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
     request: (args) => call('request', args),
     abort: (args) => call('abort', args),
   };
-  const syncStartupTheme = () =>
-    call('setStartupTheme', { themePreference: getBrowserThemePreference() }).catch(
-      (error: unknown) => console.warn('同步启动主题失败', error),
-    );
-  onDidChangeBrowserTheme(() => void syncStartupTheme());
-  const [{ debug }] = await Promise.all([call<{ debug: boolean }>('info'), syncStartupTheme()]);
+  let surfaceTheme: BrowserTheme | undefined;
+  let lastKey = '';
+  const syncAppearance = () => {
+    const lightBackground = (surfaceTheme ?? currentBrowserTheme()) === 'light';
+    const themePreference = getBrowserThemePreference();
+    const key = `${lightBackground}:${themePreference ?? ''}`;
+    if (key === lastKey) return Promise.resolve();
+    lastKey = key;
+    return call('setStartupTheme', { lightBackground, themePreference }).catch((error: unknown) => {
+      lastKey = '';
+      console.warn('同步启动主题失败', error);
+    });
+  };
+  onDidChangeBrowserTheme(() => void syncAppearance());
+  const [{ debug }] = await Promise.all([call<{ debug: boolean }>('info'), syncAppearance()]);
   const files = new MobileBridgeFiles(native);
   const active = new Emitter<boolean>();
   const back = new Emitter<void>();
@@ -81,6 +92,10 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
         captureMobileWebpage(url, files, 'capture.mht', (args) => call('captureWebpage', args)),
     },
     openExternal: (url) => call('openExternal', { url }),
+    setSurfaceTheme: (theme) => {
+      surfaceTheme = theme;
+      void syncAppearance();
+    },
     minimize: () => call('minimize'),
     onActiveChange: active.event,
     onBack: back.event,

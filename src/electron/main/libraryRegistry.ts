@@ -64,7 +64,7 @@ export class LibraryRegistry {
       scope: info.scope,
       name: info.name,
       folder: info.folder,
-      synced: !!info.syncTarget,
+      synced: Boolean(info.syncTarget || info.googleDriveTarget),
       lastUsed: Date.now(),
     };
     const existing = this.get(info.folder);

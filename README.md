@@ -49,10 +49,12 @@ To enable software updates, set `HAMSTERBASE_MAC_UPDATE_URL` when packaging a si
 
 ```bash
 pnpm android:build
-pnpm android:bundle
+pnpm android:release
 ```
 
-`pnpm android:build` builds a debug APK. `pnpm android:bundle` builds a release AAB and reads the signing key from the Gradle properties `hamsterbaseSigningStoreFile`, `hamsterbaseSigningStorePassword`, `hamsterbaseSigningKeyAlias` and `hamsterbaseSigningKeyPassword`.
+`pnpm android:build` builds a debug APK. `pnpm android:release` builds a signed release APK and reads the signing key from the Gradle properties `hamsterbaseSigningStoreFile`, `hamsterbaseSigningStorePassword`, `hamsterbaseSigningKeyAlias` and `hamsterbaseSigningKeyPassword`.
+
+To enable software update checks in a signed release APK, pass `-PhamsterbaseUpdateUrl=https://downloads.example.com/updates/android/latest.json` to Gradle and publish a JSON manifest with `{ "version": "YYYY.MM.DDNN", "url": "https://downloads.example.com/.../HamsterBase-YYYY.MM.DDNN-android.apk" }` on the same HTTPS origin. Users can check manually or turn off automatic checks in **Settings → About**.
 
 ## iOS
 

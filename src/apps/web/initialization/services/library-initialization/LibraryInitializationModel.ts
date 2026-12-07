@@ -1,12 +1,16 @@
 import { downloadRecoveryFile } from '@/base/browser/downloadRecoveryFile';
 import { errorMessage } from '@/base/utils/error';
 import { Emitter } from '@hamsterbase/foundation/event';
+import type { GoogleDriveTokens } from '@/core/googleDrive';
 import type { S3StorageConnection } from '@/core/storageConnection';
 import type {
+  CreateGoogleDriveLibraryRequest,
   CreateLibraryRequest,
   WebLibraryConfigurationStore,
+  RestoreGoogleDriveLibraryRequest,
   RestoreLibraryRequest,
 } from '@/apps/web/services/libraryConfiguration';
+import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 
 import type { WebLibrarySetupService, LibraryInitializationState } from './webLibrarySetupService';
 
@@ -52,6 +56,24 @@ export class LibraryInitializationModel implements WebLibrarySetupService {
 
   readonly restore = async (request: RestoreLibraryRequest): Promise<void> => {
     await this.libraryInitialization.restore(request);
+    this.finish();
+  };
+
+  readonly authorizeGoogleDrive = (signal?: AbortSignal): Promise<GoogleDriveTokens> =>
+    authorizeGoogleDrive({ openMode: 'popup', signal });
+
+  readonly createGoogleDrive = async (request: CreateGoogleDriveLibraryRequest): Promise<void> => {
+    await this.libraryInitialization.createGoogleDrive(request);
+    this.finish();
+  };
+
+  readonly listGoogleDriveLibraries = (tokens: GoogleDriveTokens) =>
+    this.libraryInitialization.listGoogleDriveLibraries(tokens);
+
+  readonly restoreGoogleDrive = async (
+    request: RestoreGoogleDriveLibraryRequest,
+  ): Promise<void> => {
+    await this.libraryInitialization.restoreGoogleDrive(request);
     this.finish();
   };
 

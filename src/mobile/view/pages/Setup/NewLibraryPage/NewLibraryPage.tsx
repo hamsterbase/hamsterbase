@@ -1,7 +1,9 @@
-import { useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { errorMessage } from '@/base/utils/error';
+import { GoogleOAuthCancelledError, type GoogleDriveTokens } from '@/core/googleDrive';
+import { generateGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { MOBILE_SETUP_PATH } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
@@ -10,25 +12,33 @@ import { MobileCheckbox } from '@/mobile/view/shared/components/MobileCheckbox/M
 import { MobileRecoveryPhraseGrid } from '@/mobile/view/shared/components/MobileRecoveryPhraseGrid/MobileRecoveryPhraseGrid';
 import { MobileS3Form } from '@/mobile/view/shared/components/MobileS3Form/MobileS3Form';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-
 import { MobileSegmented } from '@/mobile/view/shared/components/MobileSegmented/MobileSegmented';
 import { LocalLibraryForm } from './LocalLibraryForm/LocalLibraryForm';
+import { MobileGoogleDriveCreateForm } from './MobileGoogleDriveCreateForm/MobileGoogleDriveCreateForm';
 
+type CreateMode = 'local' | 'google-drive' | 's3';
 type CreateStep = 'credentials' | 'recovery';
 
-/** 移动端新建 S3 资料库流程：凭据验证 -> 备份 12 词恢复短语 -> 创建。 */
+/** 移动端新建资料库流程：支持本机、Google Drive 与 S3 兼容对象存储。 */
 export function NewLibraryPage() {
   const setupService = useService(IMobileSetupService);
   const clipboard = useService(IClipboardService);
   const formId = useId();
-  const [mode, setMode] = useState<'local' | 's3'>(setupService.createLocal ? 'local' : 's3');
+  const [mode, setMode] = useState<CreateMode>(setupService.createLocal ? 'local' : 's3');
   const [step, setStep] = useState<CreateStep>('credentials');
   const [pending, setPending] = useState<MobileS3FormSubmission>();
   const [phrase, setPhrase] = useState<string>();
   const [acknowledged, setAcknowledged] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [gdriveTokens, setGdriveTokens] = useState<GoogleDriveTokens>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const rootIdRef = useRef<string>(undefined);
+  const abortRef = useRef<AbortController>(undefined);
+  const attachCleanup = useCallback(
+    (node: HTMLElement | null) => (node ? () => abortRef.current?.abort() : undefined),
+    [],
+  );
 
   const continueToRecovery = async (submission: MobileS3FormSubmission) => {
     if (busy) return;
@@ -58,8 +68,42 @@ export function NewLibraryPage() {
     }
   };
 
+  const createGoogleDriveLibrary = async (submission: { readonly name: string }) => {
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const tokens = gdriveTokens ?? (await setupService.authorizeGoogleDrive(controller.signal));
+      setGdriveTokens(tokens);
+      rootIdRef.current ??= generateGoogleDriveRootId();
+      await setupService.createGoogleDrive({
+        name: submission.name,
+        rootId: rootIdRef.current,
+        tokens,
+      });
+    } catch (cause) {
+      if (!(cause instanceof GoogleOAuthCancelledError)) {
+        setError(errorMessage(cause));
+      }
+      setBusy(false);
+    }
+  };
+
+  const modeOptions = setupService.createLocal
+    ? [
+        { value: 'local' as const, label: localize('mobile.localOnly'), disabled: busy },
+        { value: 'google-drive' as const, label: localize('googleDrive.title'), disabled: busy },
+        { value: 's3' as const, label: localize('mobile.localAndS3'), disabled: busy },
+      ]
+    : [
+        { value: 's3' as const, label: 'S3', disabled: busy },
+        { value: 'google-drive' as const, label: localize('googleDrive.title'), disabled: busy },
+      ];
+
   return (
-    <main className="m-page has-bottom-bar" data-testid="mobile-setup-new-page">
+    <main ref={attachCleanup} className="m-page has-bottom-bar" data-testid="mobile-setup-new-page">
       <MobileTopBar backTo={MOBILE_SETUP_PATH} />
 
       <div className="m-hero">
@@ -72,23 +116,23 @@ export function NewLibraryPage() {
           {localize(
             mode === 'local'
               ? 'libraryManagement.add'
-              : step === 'credentials'
-                ? 'mobile.setupNewTitle'
-                : 'onboarding.generateTitle',
+              : mode === 'google-drive'
+                ? 'googleDrive.newTitle'
+                : step === 'credentials'
+                  ? 'mobile.setupNewTitle'
+                  : 'onboarding.generateTitle',
           )}
         </h1>
       </div>
 
-      {setupService.createLocal && step === 'credentials' && (
+      {step === 'credentials' && (
         <section className="m-section">
           <MobileSegmented
             label={localize('folder.stepMode')}
             value={mode}
-            options={[
-              { value: 'local', label: localize('mobile.localOnly'), disabled: busy },
-              { value: 's3', label: localize('mobile.localAndS3'), disabled: busy },
-            ]}
+            options={modeOptions}
             onChange={(next) => {
+              abortRef.current?.abort();
               setMode(next);
               setError(undefined);
             }}
@@ -109,6 +153,12 @@ export function NewLibraryPage() {
               setBusy(false);
             }
           }}
+        />
+      ) : mode === 'google-drive' ? (
+        <MobileGoogleDriveCreateForm
+          formId={formId}
+          busy={busy}
+          onSubmit={createGoogleDriveLibrary}
         />
       ) : step === 'credentials' ? (
         <section className="m-section m-form-section">
@@ -173,16 +223,22 @@ export function NewLibraryPage() {
             form={formId}
             disabled={busy}
             className="m-float-action is-solid is-full"
-            data-testid="mobile-s3-continue"
+            data-testid={
+              mode === 'google-drive' ? 'mobile-google-drive-connect-submit' : 'mobile-s3-continue'
+            }
           >
             {localize(
               mode === 'local'
                 ? busy
                   ? 'onboarding.creating'
                   : 'onboarding.createLibrary'
-                : busy
-                  ? 'onboarding.checking'
-                  : 'onboarding.testAndContinue',
+                : mode === 'google-drive'
+                  ? busy
+                    ? 'googleDrive.creating'
+                    : 'googleDrive.connectAndCreate'
+                  : busy
+                    ? 'onboarding.checking'
+                    : 'onboarding.testAndContinue',
             )}
           </button>
         ) : (

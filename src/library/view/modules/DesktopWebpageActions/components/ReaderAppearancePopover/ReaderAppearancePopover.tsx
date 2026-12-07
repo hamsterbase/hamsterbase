@@ -1,4 +1,4 @@
-import { IconButton, Popover, Segmented, type PopoverAnchor } from '@hamsterbase/ui';
+import { IconButton, Popover, type PopoverAnchor } from '@hamsterbase/ui';
 import { CaseSensitive } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
@@ -34,9 +34,6 @@ export function ReaderAppearancePopover({ anchor }: { readonly anchor?: PopoverA
         device="desktop"
         value={preferences.readerAppearance}
         onChange={(change) => preferences.updateReaderAppearance(change)}
-        renderChoices={({ label: groupLabel, value, options, onChange }) => (
-          <Segmented aria-label={groupLabel} value={value} items={options} onChange={onChange} />
-        )}
       />
     </Popover>
   );

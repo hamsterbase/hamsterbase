@@ -1,3 +1,5 @@
+import { IMobileAppUpdateService } from '@/platform/app-update/common/mobileAppUpdateService';
+import { BrowserMobileAppUpdateService } from '@/platform/app-update/browser/BrowserMobileAppUpdateService';
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { BrowserWebImportHost } from '@/platform/web-import/browser/BrowserWebImportHost';
 import {
@@ -59,6 +61,8 @@ export function registerMobileLibraryServices(
   services.set(ILibraryNavigationService, navigation);
   services.set(IClipboardService, clipboard);
   if (!services.has(IWebImportHost)) services.set(IWebImportHost, new BrowserWebImportHost());
+  if (!services.has(IMobileAppUpdateService))
+    services.set(IMobileAppUpdateService, new BrowserMobileAppUpdateService());
   services.set(IClientIdService, new BrowserClientIdService());
   services.set(IPreferencesService, new BrowserPreferencesService('mobile'));
   services.set(IAnalyticsService, new BrowserAnalyticsService());

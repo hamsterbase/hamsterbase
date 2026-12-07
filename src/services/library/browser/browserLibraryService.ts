@@ -88,6 +88,18 @@ export class BrowserLibraryService implements LibraryService {
     this.changeEmitter.fire();
   }
 
+  updateLibraryName(name: string): void {
+    if (this.state.phase !== 'ready' || !this.state.current) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const nextSummary: LibrarySummary = { ...this.state.current, name: trimmed };
+    this.state = { ...this.state, current: nextSummary };
+    if (this.session) {
+      this.session = { ...this.session, summary: nextSummary };
+    }
+    this.changeEmitter.fire();
+  }
+
   async closeLibrary(): Promise<void> {
     if (this.operationInProgress) throw new Error(localize('error.libraryBusyCannotClose'));
     await this.synapseService.close();

@@ -24,7 +24,7 @@
     "harmony:build": "pnpm harmony:prepare && cd harmony && ohpm install && hvigorw assembleHap --mode module -p product=default -p module=entry@default -p buildMode=debug --no-daemon",
     "android:prepare": "pnpm mobile:build && cap sync android",
     "android:build": "pnpm android:prepare && cd android && ./gradlew assembleDebug",
-    "android:bundle": "pnpm android:prepare && cd android && ./gradlew bundleRelease",
+    "android:release": "pnpm android:prepare && cd android && ./gradlew assembleRelease",
     "ios:prepare": "pnpm mobile:build && cap sync ios --deployment",
     "ios:build": "pnpm ios:prepare && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData build",
     "ios:archive": "pnpm ios:prepare && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/DerivedData -archivePath ios/App/output/HamsterBase.xcarchive archive"

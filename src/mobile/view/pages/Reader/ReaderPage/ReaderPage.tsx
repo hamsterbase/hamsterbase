@@ -32,6 +32,7 @@ import { MobileWebpageActionSheet } from '@/mobile/view/shared/components/Mobile
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { MobileReaderAppearanceSheet } from './MobileReaderAppearanceSheet/MobileReaderAppearanceSheet';
 import { MobileAnnotationListSheet } from './components/MobileAnnotationListSheet/MobileAnnotationListSheet';
+import { MobileAnnotationPopover } from './components/MobileAnnotationPopover/MobileAnnotationPopover';
 import { MobileAnnotationSheet } from './components/MobileAnnotationSheet/MobileAnnotationSheet';
 import { MobileSelectionBar } from './components/MobileSelectionBar/MobileSelectionBar';
 import { MobileTranslationSheet } from './components/MobileTranslationSheet/MobileTranslationSheet';
@@ -85,6 +86,7 @@ export function ReaderPage() {
 
   const openSheet = (sheet: ActiveReaderSheet) => {
     if (!webpage) return;
+    readerService.annotations.closePopover();
     setSheetState({ webpageId: webpage.id, sheet });
   };
   const closeSheet = () => setSheetState(undefined);
@@ -109,6 +111,7 @@ export function ReaderPage() {
   const progressPercent = Math.round(state.scrollProgress * 100);
   const chromeHidden = state.chromeHidden;
   const annotationTarget = readerService.annotations.target;
+  const annotationPopover = readerService.annotations.popover;
 
   return (
     <>
@@ -243,6 +246,13 @@ export function ReaderPage() {
           ) : null}
         </div>
 
+        {webpage && annotationPopover ? (
+          <MobileAnnotationPopover
+            key={annotationPopover.annotation.id}
+            target={annotationPopover}
+          />
+        ) : null}
+
         {webpage && readerService.annotations.hasSelection ? (
           <MobileSelectionBar />
         ) : webpage ? (
@@ -293,7 +303,10 @@ export function ReaderPage() {
         extraActions={webpage?.fileType === 'url' ? undefined : toolActions}
         onClose={closeSheet}
       />
-      <MobileAnnotationListSheet open={activeSheet === 'annotations'} onClose={closeSheet} />
+      <MobileAnnotationListSheet
+        open={activeSheet === 'annotations' && !annotationTarget}
+        onClose={closeSheet}
+      />
       {annotationTarget ? (
         <MobileAnnotationSheet key={annotationTarget.annotation.id} target={annotationTarget} />
       ) : null}

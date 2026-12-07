@@ -26,6 +26,7 @@ import {
 import {
   createFolderLibrary,
   inspectFolder,
+  listGoogleDriveFolderLibraries,
   prepareS3Folder,
   validateEmptyFolder,
   validateTargetFolder,
@@ -364,6 +365,11 @@ export class LibraryWindows {
         picker();
         return prepareS3Folder(connection);
       },
+      listGoogleDriveLibraries: (tokens) => {
+        picker();
+        const existingScopes = new Set(this.registry.recent.map((item) => item.scope));
+        return listGoogleDriveFolderLibraries(tokens, existingScopes);
+      },
       exportPreparedRecoveryFile: (phrase) => {
         picker();
         return exportRecoveryFile(phrase);
@@ -391,6 +397,19 @@ export class LibraryWindows {
         if (folder) shell.showItemInFolder(folder);
       },
       setBackgroundDownload: (enabled) => library().setBackgroundDownload(enabled),
+      rename: async (name) => {
+        const lib = library();
+        await lib.renameLocal(name);
+        if (!s.window.isDestroyed()) s.window.setTitle(lib.info.name);
+        this.registry.register(lib.info);
+        this.update();
+      },
+      reauthorizeGoogleDrive: async (tokens) => {
+        const lib = library();
+        await lib.reauthorizeGoogleDrive(tokens);
+        this.registry.register(lib.info);
+        this.update();
+      },
       syncState: async () => library().syncState,
       sync: () => library().sync(),
       cacheBytes: () => library().cacheBytes(),

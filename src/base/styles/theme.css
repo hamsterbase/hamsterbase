@@ -1,7 +1,12 @@
 /* 移动端阅读页把纸张主题挂在页面容器上：先铺完整浅色值，再由暗色或暖纸覆盖，避免混入应用主题的颜色。 */
 :root,
+[data-reader-theme='paper'],
+[data-reader-theme='quiet'],
 [data-reader-theme='sepia'],
-[data-reader-theme='night'] {
+[data-reader-theme='green'],
+[data-reader-theme='calm'],
+[data-reader-theme='night'],
+[data-reader-theme='black'] {
   color-scheme: var(--hb-color-scheme);
   /* 应用与阅读文档共用的字体：界面用系统字体，代码与元数据用等宽字体。 */
   --hb-font-ui:
@@ -98,7 +103,8 @@
 }
 
 :root[data-theme='dark'],
-[data-reader-theme='night'] {
+[data-reader-theme='night'],
+[data-reader-theme='black'] {
   --hb-color-scheme: dark;
   --hb-canvas: #17181b;
   --hb-frame: #17181b;
@@ -170,7 +176,22 @@
   --hb-code-meta: #e6ba80;
 }
 
-/* 纸张同时铺在阅读文档与移动端悬浮工具栏下方。 */
+/* 纸张主题同时铺在阅读文档与移动端悬浮工具栏下方，底色与文字颜色成套匹配。 */
+[data-reader-theme='quiet'] {
+  --hb-color-scheme: light;
+  --hb-canvas: #eff0f3;
+  --hb-body: #34383f;
+  --hb-ink: #26292e;
+  --hb-muted: #636973;
+  --hb-faint: #878d96;
+  --hb-line: #dfe2e8;
+  --hb-soft: #e5e7ec;
+  --hb-accent: #5258cc;
+  --hb-surface: var(--hb-canvas);
+  --hb-control: var(--hb-canvas);
+  --hb-selected: var(--hb-soft);
+}
+
 [data-reader-theme='sepia'] {
   --hb-color-scheme: light;
   --hb-canvas: #f7f3e9;
@@ -183,4 +204,54 @@
   --hb-surface: var(--hb-canvas);
   --hb-control: var(--hb-canvas);
   --hb-selected: var(--hb-soft);
+}
+
+[data-reader-theme='green'] {
+  --hb-color-scheme: light;
+  --hb-canvas: #e3eee0;
+  --hb-body: #293b2e;
+  --hb-ink: #1e2e22;
+  --hb-muted: #556b5b;
+  --hb-faint: #788f7e;
+  --hb-line: #cfe0cb;
+  --hb-soft: #d8e6d4;
+  --hb-accent: #286847;
+  --hb-surface: var(--hb-canvas);
+  --hb-control: var(--hb-canvas);
+  --hb-selected: var(--hb-soft);
+}
+
+[data-reader-theme='calm'] {
+  --hb-color-scheme: light;
+  --hb-canvas: #e7eef5;
+  --hb-body: #2b3948;
+  --hb-ink: #1f2c3a;
+  --hb-muted: #59697a;
+  --hb-faint: #7d8d9e;
+  --hb-line: #d3dfec;
+  --hb-soft: #dce6f0;
+  --hb-accent: #2d649e;
+  --hb-surface: var(--hb-canvas);
+  --hb-control: var(--hb-canvas);
+  --hb-selected: var(--hb-soft);
+}
+
+[data-reader-theme='black'],
+:root[data-reader-theme='black'] {
+  --hb-color-scheme: dark;
+  --hb-canvas: #000000;
+  --hb-frame: #000000;
+  --hb-surface: #0d0e10;
+  --hb-surface-alt: #000000;
+  --hb-soft: #16171a;
+  --hb-selected: #1f2025;
+  --hb-control: #16171a;
+  --hb-control-hover: #222329;
+  --hb-body: #c2c2c2;
+  --hb-ink: #d6d6d6;
+  --hb-muted: #8a8a8f;
+  --hb-faint: #6c6c72;
+  --hb-line: #232429;
+  --hb-divider: #232429;
+  --hb-accent: #7d89e8;
 }

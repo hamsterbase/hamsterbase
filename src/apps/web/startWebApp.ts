@@ -2,6 +2,10 @@ import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktop
 import { MOBILE_READER_ROUTE } from '@/mobile/services/routes/mobileRoutes';
 import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics';
 import { isChromeExtensionEnvironment } from '@/platform/chrome-extension/common/chromeApi';
+import {
+  isGoogleOAuthCallbackPath,
+  renderGoogleOAuthCallbackPage,
+} from './handleGoogleOAuthCallback';
 import { LibraryInitialization } from './services/LibraryInitialization';
 import { BrowserLaunchService, EXTENSION_RETURN_HASH_KEY } from './services/BrowserLaunchService';
 
@@ -28,6 +32,10 @@ function preserveExtensionClipHash(): void {
 
 export async function startWebApp(element: HTMLElement): Promise<void> {
   const extension = isChromeExtensionEnvironment();
+  if (!extension && isGoogleOAuthCallbackPath()) {
+    renderGoogleOAuthCallbackPage(element);
+    return;
+  }
   const mobile = !extension && isMobileEntry();
   if (!extension) {
     new BrowserAnalytics(mobile ? 'mobile-web' : 'web', [

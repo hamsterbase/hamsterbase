@@ -5,12 +5,19 @@ import { formatBytes } from '@/base/utils/formatBytes';
 import type { S3StorageConnection } from '@/core/storageConnection';
 import type {
   MobileCreateLibraryInput,
+  MobileGoogleDriveLibraryInput,
   MobileLegacyExportState,
+  MobileRestoreGoogleDriveLibraryInput,
   MobileSetupService,
 } from '@/mobile/services/setup/mobileSetupService';
 import type { MobileToastService } from '@/mobile/services/toast/mobileToastService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
-import { prepareS3Folder } from '@/services/synapse/common/folderLibraryConfig';
+import type { GoogleDriveTokens } from '@/core/googleDrive';
+import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
+import {
+  listGoogleDriveFolderLibraries,
+  prepareS3Folder,
+} from '@/services/synapse/common/folderLibraryConfig';
 import { mobileS3Transport } from '@/services/synapse/common/mobileS3Transport';
 import type { PrivateLibraryRegistry } from './privateLibraryRegistry';
 import type { ChangeLibrary } from './privateLibraryRegistry';
@@ -43,7 +50,13 @@ export class MobileWebviewSetupService implements MobileSetupService {
         name: entry.name,
         storage: {
           kind: 'folder' as const,
-          displayName: localize(entry.synced ? 'mobile.localAndS3' : 'mobile.localOnly'),
+          displayName: localize(
+            entry.syncProvider === 'google-drive'
+              ? 'mobile.localAndGoogleDrive'
+              : entry.synced
+                ? 'mobile.localAndS3'
+                : 'mobile.localOnly',
+          ),
         },
       })),
     };
@@ -161,6 +174,48 @@ export class MobileWebviewSetupService implements MobileSetupService {
           name: input.name ?? '',
           connection: input.storage.config,
           recoveryPhrase: input.recoveryPhrase,
+        },
+        mobileS3Transport(this.host),
+      ),
+    );
+  }
+  authorizeGoogleDrive(signal?: AbortSignal) {
+    const transport = mobileS3Transport(this.host);
+    return authorizeGoogleDrive({
+      fetch: transport.fetch,
+      openExternal: (url) => this.host.openExternal(url),
+      signal,
+    });
+  }
+  listGoogleDriveLibraries(tokens: GoogleDriveTokens) {
+    const existingScopes = new Set(this.registry.libraries.map((item) => item.scope));
+    return listGoogleDriveFolderLibraries(tokens, existingScopes, mobileS3Transport(this.host));
+  }
+  createGoogleDrive(input: MobileGoogleDriveLibraryInput) {
+    return this.change(() =>
+      this.registry.create(
+        {
+          name: input.name,
+          googleDrive: {
+            rootId: input.rootId,
+            tokens: input.tokens,
+          },
+          googleDriveRestore: false,
+        },
+        mobileS3Transport(this.host),
+      ),
+    );
+  }
+  restoreGoogleDrive(input: MobileRestoreGoogleDriveLibraryInput) {
+    return this.change(() =>
+      this.registry.create(
+        {
+          name: input.name,
+          googleDrive: {
+            rootId: input.rootId,
+            tokens: input.tokens,
+          },
+          googleDriveRestore: true,
         },
         mobileS3Transport(this.host),
       ),

@@ -1,5 +1,5 @@
-import { Search, X } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { CircleAlert, LoaderCircle, Search } from 'lucide-react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
@@ -13,10 +13,14 @@ import {
 } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileScrollRestorationService } from '@/mobile/services/scroll/mobileScrollRestorationService';
 import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptyState/MobileEmptyState';
+import { searchHighlightTerms } from '@/mobile/view/shared/components/MobileSearchHighlight/searchHighlight';
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
 
-/** 移动端搜索页：关键词写入 URL，从阅读器返回时恢复目录和本地正文的匹配结果。 */
+/**
+ * 移动端搜索页：搜索框位于底栏，关键词写入 URL。页面按 URL 中的关键词显示目录和本地正文的匹配结果，
+ * 从阅读器返回时据此恢复。
+ */
 export function SearchPage() {
   const webpageService = useService(IWebpageService);
   const scrollRestorationService = useService(IMobileScrollRestorationService);
@@ -24,10 +28,9 @@ export function SearchPage() {
   useWatchEvent(webpageService.onDidChange);
   useWatchEvent(webpageService.onDidChangeSearch);
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  // 输入框使用本地状态，避免路由异步更新打断输入法组字；URL 只用于恢复。
-  const [query, setQuery] = useState(() => searchParams.get(MOBILE_SEARCH_QUERY_PARAM) ?? '');
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [searchParams] = useSearchParams();
+  const query = searchParams.get(MOBILE_SEARCH_QUERY_PARAM) ?? '';
+  const highlightTerms = useMemo(() => searchHighlightTerms(query), [query]);
 
   const locale = getCurrentLocale();
   const dateFormatter = useMemo(
@@ -42,91 +45,64 @@ export function SearchPage() {
 
   const readerState: MobileReaderLocationState = { backTo: mobileSearchPath(query) };
 
-  // 新进入搜索页时直接聚焦输入框；从阅读器带着关键词返回时不弹出键盘。
-  const attachInput = useCallback((input: HTMLInputElement | null) => {
-    inputRef.current = input;
-    if (input && !input.value) input.focus({ preventScroll: true });
-  }, []);
-
-  const updateQuery = (next: string) => {
-    setQuery(next);
-    setSearchParams(next.trim() ? { [MOBILE_SEARCH_QUERY_PARAM]: next } : {}, { replace: true });
-  };
-
   return (
     <main
       ref={scrollRestorationService.bindScrollContainer}
       className="m-page"
       data-testid="mobile-search-page"
+      onTouchMove={() => {
+        // 拖动结果列表时收起键盘，与系统搜索列表一致。
+        const focused = document.activeElement;
+        if (focused instanceof HTMLInputElement) focused.blur();
+      }}
     >
       <div className="m-page-header">
         <h1 className="m-page-title">{localize('mobile.search')}</h1>
       </div>
 
-      <div className="m-section">
-        <div className="m-search-field">
-          <Search aria-hidden size={17} strokeWidth={2} />
-          <input
-            ref={attachInput}
-            className="m-search-input"
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            aria-label={localize('search.title')}
-            placeholder={localize(supportsBody ? 'search.localPlaceholder' : 'search.placeholder')}
-            value={query}
-            data-testid="mobile-search-input"
-            onChange={(event) => updateQuery(event.target.value)}
-            onKeyDown={(event) => {
-              // 按下键盘上的搜索键后收起键盘，便于浏览结果。
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.currentTarget.blur();
-              }
-            }}
-          />
-          {query ? (
-            <button
-              type="button"
-              className="m-search-clear"
-              aria-label={localize('mobile.searchClear')}
-              data-testid="mobile-search-clear"
-              onClick={() => {
-                updateQuery('');
-                inputRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              <X aria-hidden size={16} strokeWidth={2.2} />
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {!searching ? null : webpageState.phase === 'loading' ? (
+      {!searching ? (
+        <MobileEmptyState
+          icon={<Search size={18} strokeWidth={1.75} />}
+          title={localize('search.title')}
+          description={localize(supportsBody ? 'mobile.searchLocalHint' : 'mobile.searchHint')}
+        />
+      ) : webpageState.phase === 'loading' ? (
         <MobileSkeleton rows={4} />
-      ) : results.length === 0 ? (
+      ) : results.length === 0 && !pending ? (
         <MobileEmptyState title={localize(status ?? 'search.noResults')} />
       ) : (
-        <section className="m-section">
-          <ul className="m-list m-article-list" data-testid="mobile-search-results">
-            {results.map((webpage) => (
-              <MobileWebpageRow
-                key={webpage.id}
-                webpage={webpage}
-                snippet={webpage.snippet}
-                dateFormatter={dateFormatter}
-                readerState={readerState}
-              />
-            ))}
-          </ul>
-          {status && (
-            <p className="m-info-muted" role="status">
+        <>
+          {results.length > 0 ? (
+            <section className="m-section">
+              <ul
+                className="m-list m-article-list m-search-results"
+                data-testid="mobile-search-results"
+              >
+                {results.map((webpage) => (
+                  <MobileWebpageRow
+                    key={webpage.id}
+                    webpage={webpage}
+                    snippet={webpage.snippet}
+                    dateFormatter={dateFormatter}
+                    readerState={readerState}
+                    highlightTerms={highlightTerms}
+                  />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {/* 标题命中先显示，本地正文仍在搜索时在结果下方提示；尚无结果时提示位于顶部，避免结果出现后页面跳动。 */}
+          {status ? (
+            <p className="m-search-status" role="status" data-testid="mobile-search-status">
+              {pending ? (
+                <LoaderCircle aria-hidden className="m-spin" size={14} strokeWidth={2} />
+              ) : (
+                <CircleAlert aria-hidden size={14} strokeWidth={2} />
+              )}
               {localize(status)}
             </p>
-          )}
-        </section>
+          ) : null}
+        </>
       )}
     </main>
   );

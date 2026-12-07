@@ -7,6 +7,7 @@ import {
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
 import { setAnalyticsDefault } from '@/platform/analytics/browser/analyticsPreference';
 import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics';
+import { BrowserMobileAppUpdateService } from '@/platform/app-update/browser/BrowserMobileAppUpdateService';
 import { IndexedDbLocalCacheService } from '@/platform/local-cache/browser/IndexedDbLocalCacheService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import { setFreeWebpageLimit } from '@/services/webpage/common/webpageService';
@@ -39,6 +40,7 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
     } else if (window.history.state?.idx > 0) window.history.back();
     else void host.minimize?.();
   });
+  const appUpdate = new BrowserMobileAppUpdateService(host.appUpdate);
   const registry = await MobileWebviewLibraryRegistry.load(host.files, (scope) =>
     new IndexedDbLocalCacheService().clearScope(scope),
   );
@@ -49,6 +51,7 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
         host,
         registry,
         registry.current,
+        appUpdate,
       );
       if (host.isIPad) {
         const { mountIPadLibraryApp } = await import('./library/mountIPadLibraryApp');
@@ -57,6 +60,7 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
         await mountMobileLibraryApp(element, services);
       }
       startImports();
+      appUpdate.start(host.onActiveChange);
       return;
     } catch (cause) {
       error = errorMessage(cause);
@@ -68,9 +72,11 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
     host,
     registry,
     hasLegacyData,
+    appUpdate,
     error,
   );
   const setupService = services.invokeFunction((accessor) => accessor.get(IMobileSetupService));
   handleSetupBack = () => setupService.handleBack?.() ?? false;
   mountMobileInitializationApp(element, services);
+  appUpdate.start(host.onActiveChange);
 }

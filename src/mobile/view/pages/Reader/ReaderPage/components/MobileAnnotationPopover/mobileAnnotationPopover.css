@@ -1,0 +1,89 @@
+.m-annotation-popover {
+  position: absolute;
+  top: 96px;
+  right: calc(14px + var(--m-safe-right));
+  left: calc(14px + var(--m-safe-left));
+  z-index: 22;
+  width: max-content;
+  max-width: calc(100% - 28px - var(--m-safe-left) - var(--m-safe-right));
+  margin-inline: auto;
+  padding: 4px 6px;
+  border-radius: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: m-popover-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.m-annotation-popover-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.m-annotation-popover-sep {
+  flex: none;
+  width: 0.5px;
+  height: 18px;
+  margin-inline: 3px;
+  background: var(--hb-line);
+}
+
+.m-annotation-popover-btn {
+  width: 34px;
+  height: 34px;
+  color: var(--hb-body);
+}
+
+.m-annotation-popover-btn.is-danger {
+  color: var(--hb-danger);
+}
+
+.m-annotation-popover-btn.is-danger:active {
+  background: color-mix(in srgb, var(--hb-danger) 10%, transparent);
+  color: var(--hb-danger);
+}
+
+.m-annotation-popover-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 316px;
+  margin-top: 2px;
+  padding: 6px 2px 3px 8px;
+  border-top: 0.5px solid var(--hb-divider);
+}
+
+.m-annotation-popover-note-text {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--hb-body);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.m-annotation-popover-note-text:active {
+  opacity: 0.65;
+}
+
+@keyframes m-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-annotation-popover {
+    animation: none;
+  }
+}

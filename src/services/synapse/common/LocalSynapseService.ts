@@ -1,5 +1,7 @@
 import { localize } from '@/base/locales/nls';
+import type { GoogleDriveTokenProvider } from '@/core/googleDrive';
 import { SNAPSHOT_GZIP_MEDIA_TYPES, type StorageConnection } from '@/core/storageConnection';
+import { createGoogleDriveRemote } from './createGoogleDriveRemote';
 import { createS3Remote } from './createS3Remote';
 import type {
   CreateSynapseRequest,
@@ -27,6 +29,7 @@ export abstract class LocalSynapseService implements SynapseService {
   private localBackend: LocalBackend | undefined;
 
   protected abstract local(libraryScope: string): LocalBackend;
+  protected googleDriveTokenProvider?(libraryScope: string): GoogleDriveTokenProvider;
   abstract estimateLocalCacheBytes(signal: AbortSignal): Promise<number | undefined>;
 
   getSession(): SynapseSession | undefined {
@@ -64,7 +67,7 @@ export abstract class LocalSynapseService implements SynapseService {
     const local = this.local(libraryScope);
     try {
       const options = {
-        providers: { local, remote: this.remote(request.storage) },
+        providers: { local, remote: this.remote(request.storage, libraryScope) },
         recoveryPhrase: request.recoveryPhrase,
         gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
       } as const;
@@ -83,9 +86,18 @@ export abstract class LocalSynapseService implements SynapseService {
     }
   }
 
-  private remote(storage: StorageConnection): ObjectStorage {
+  private remote(storage: StorageConnection, libraryScope?: string): ObjectStorage {
     if (storage.kind === 's3') {
       return createS3Remote(storage);
+    }
+    if (storage.kind === 'google-drive') {
+      if (!libraryScope || !this.googleDriveTokenProvider) {
+        throw new Error(localize('error.invalidRecoveryPhrase'));
+      }
+      return createGoogleDriveRemote(
+        storage.config.rootId,
+        this.googleDriveTokenProvider(libraryScope),
+      );
     }
     if (storage.kind !== 'memory') throw new Error(localize('error.folderWindowRequired'));
     const remote = this.memoryRemotes.get(storage.id);

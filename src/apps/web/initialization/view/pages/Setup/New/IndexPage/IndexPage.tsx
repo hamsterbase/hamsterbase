@@ -5,6 +5,7 @@ import { SetupPageLayout } from '@/initialization/view/shared/components/SetupPa
 import { SetupStepIndicator } from '@/apps/web/initialization/view/shared/components/SetupStepIndicator/SetupStepIndicator';
 import { StorageSelection } from '@/apps/web/initialization/view/shared/components/StorageSelection/StorageSelection';
 import {
+  DESKTOP_SETUP_NEW_GOOGLE_DRIVE_PATH,
   DESKTOP_SETUP_NEW_S3_PATH,
   DESKTOP_SETUP_PATH,
 } from '@/apps/web/initialization/view/shared/initializationRoutes';
@@ -15,7 +16,6 @@ import { useNavigate } from 'react-router';
 /** 新建资料库的存储类型选择页。 */
 export function IndexPage() {
   const navigate = useNavigate();
-  const selectS3 = () => navigate(DESKTOP_SETUP_NEW_S3_PATH);
 
   return (
     <SetupPageLayout data-testid={desktopInitializationTestIds.onboarding}>
@@ -33,7 +33,10 @@ export function IndexPage() {
           </div>
         }
       >
-        <StorageSelection onSelectS3={selectS3} />
+        <StorageSelection
+          onSelectGoogleDrive={() => navigate(DESKTOP_SETUP_NEW_GOOGLE_DRIVE_PATH)}
+          onSelectS3={() => navigate(DESKTOP_SETUP_NEW_S3_PATH)}
+        />
       </SetupContainer>
     </SetupPageLayout>
   );

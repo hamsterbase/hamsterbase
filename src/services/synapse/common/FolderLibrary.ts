@@ -1,9 +1,11 @@
 import { localize } from '@/base/locales/nls';
 import {
+  deriveLibraryScope,
   MissingAssetChunkError,
   openLibrary,
   type CatalogEntry,
   type Namespace,
+  type ObjectStorage,
 } from '@hamsterbase-vendor/synapse';
 import { ItemUnavailableError, SynapseSync } from '@hamsterbase-vendor/synapse-sync';
 import { encodeLibraryConnectionQr } from '@/core/libraryConnectionQr';
@@ -11,6 +13,13 @@ import { s3ConnectionConfigSchema } from '@/core/s3ConnectionConfigSchema';
 import { SNAPSHOT_GZIP_MEDIA_TYPES, type S3ConnectionConfig } from '@/core/storageConnection';
 import type { FolderLibraryInfo, FolderSyncState } from '@/core/folderLibrary';
 import { webpageId, type WebpageId } from '@/core/domainTypes';
+import type { GoogleDriveTokens } from '@/core/googleDrive';
+import {
+  createGoogleDriveRemote,
+  findGoogleDriveLibraryManifest,
+  updateGoogleDriveLibraryManifestName,
+} from '@/services/synapse/common/createGoogleDriveRemote';
+import { createStaticGoogleDriveTokenProvider } from './googleDriveOAuth';
 import { SynapseLibraryDocuments } from '@/services/synapse/common/SynapseLibraryDocuments';
 import { catalogBookmark } from './libraryDocuments';
 import type {
@@ -20,11 +29,15 @@ import type {
 } from '@/services/synapse/common/libraryDocuments';
 import { webpageSyncDocuments } from '@/services/synapse/common/webpageSyncDocuments';
 import { isStorageUnavailable } from '@/services/synapse/common/storageUnavailable';
-import type { FolderReplicaStorage } from './folderReplicaStorage';
+import { writeFolderJson, type FolderReplicaStorage } from './folderReplicaStorage';
 import type { S3Transport } from './createS3Remote';
 import {
   ensureCloud,
+  googleDriveFolderConfigSchema,
+  googleDriveSyncTarget,
+  type GoogleDriveFolderConfig,
   type inspectFolderLibrary,
+  libraryName,
   remoteFor,
   syncTarget,
 } from './folderLibraryConfig';
@@ -36,6 +49,9 @@ type Source = Awaited<ReturnType<typeof inspectFolderLibrary>>;
 export class FolderLibrary {
   readonly documents: LibraryDocuments;
   private connection?: S3ConnectionConfig;
+  private googleDrive?: GoogleDriveFolderConfig;
+  private googleDriveRemote?: ObjectStorage;
+  private localName: string;
   private replica?: Promise<SynapseSync>;
   private verification?: Promise<void>;
   private readonly catalog = new Map<string, CatalogEntry>();
@@ -49,6 +65,7 @@ export class FolderLibrary {
   private closed = false;
   private backgroundDownload = false;
   private preferenceWrite = Promise.resolve();
+  private tokenWrite = Promise.resolve();
   private state: FolderSyncState = { status: 'local' };
 
   static async open(
@@ -79,10 +96,23 @@ export class FolderLibrary {
         );
         instance.connection = connection;
         instance.stopRetry = scheduleRetry(() => instance.retrySync());
-        const replica = await instance.getReplica(connection);
+        const replica = await instance.getReplica();
         const cache = await replica.overview(instance.backgroundDownload);
         instance.setOverview(cache);
         instance.state = { status: 'pending', remaining: instance.pendingIds.size };
+      } else {
+        const gdriveData = await source.fs.readFile(source.folder + '/google-drive.json');
+        if (gdriveData) {
+          const parsedGDrive = googleDriveFolderConfigSchema.parse(
+            JSON.parse(new TextDecoder().decode(gdriveData)),
+          );
+          instance.setGoogleDriveConfig(parsedGDrive);
+          instance.stopRetry = scheduleRetry(() => instance.retrySync());
+          const replica = await instance.getReplica();
+          const cache = await replica.overview(instance.backgroundDownload);
+          instance.setOverview(cache);
+          instance.state = { status: 'pending', remaining: instance.pendingIds.size };
+        }
       }
     } catch (error) {
       instance.state = { status: 'error', error: (error as Error).message };
@@ -98,6 +128,7 @@ export class FolderLibrary {
     private readonly transport?: S3Transport,
     searchIndex?: LocalSearchStorage,
   ) {
+    this.localName = source.config.name;
     const data = new SynapseLibraryDocuments(disk, true);
     const remoteEntry = (id: string) => {
       const entry = this.catalog.get(id);
@@ -140,9 +171,10 @@ export class FolderLibrary {
         return saved;
       }),
       importWebpage: use(async (...args) => {
-        const result = await data.importWebpage(...args);
-        this.schedule({ kind: 'item', id: result.id });
-        return result;
+        const result = data.importWebpage(...args);
+        const resolved = await result;
+        this.schedule({ kind: 'item', id: resolved.id });
+        return resolved;
       }),
       edit: use(async (id, change) => {
         await this.available(id);
@@ -189,6 +221,50 @@ export class FolderLibrary {
     };
   }
 
+  private setGoogleDriveConfig(config: GoogleDriveFolderConfig): void {
+    this.googleDrive = config;
+    const tokenProvider = createStaticGoogleDriveTokenProvider(
+      {
+        accessToken: config.accessToken,
+        refreshToken: config.refreshToken,
+        expiresAt: config.expiresAt,
+        email: config.email,
+      },
+      {
+        fetch: this.transport?.fetch,
+        onTokensUpdated: (updated) => this.persistGoogleDriveTokens(updated),
+      },
+    );
+    this.googleDriveRemote = createGoogleDriveRemote(config.rootId, tokenProvider, {
+      fetch: this.transport?.fetch,
+    });
+  }
+
+  private persistGoogleDriveTokens(tokens: GoogleDriveTokens): void {
+    if (!this.googleDrive || this.closed) return;
+    const nextConfig: GoogleDriveFolderConfig = {
+      version: 1,
+      rootId: this.googleDrive.rootId,
+      ...((tokens.email ?? this.googleDrive.email)
+        ? { email: tokens.email ?? this.googleDrive.email }
+        : {}),
+      refreshToken: tokens.refreshToken,
+      accessToken: tokens.accessToken,
+      expiresAt: tokens.expiresAt,
+    };
+    this.googleDrive = nextConfig;
+    this.tokenWrite = this.tokenWrite
+      .catch(() => undefined)
+      .then(() =>
+        writeFolderJson(this.source.fs, this.source.folder + '/google-drive.json', nextConfig),
+      )
+      .catch(() => undefined);
+  }
+
+  private get hasCloud(): boolean {
+    return Boolean(this.connection || this.googleDrive);
+  }
+
   private trackDocument<T>(task: Promise<T>): Promise<T> {
     this.documentOperations.add(task);
     return task.finally(() => {
@@ -209,7 +285,7 @@ export class FolderLibrary {
     return {
       scope: this.scope,
       folder: this.folder,
-      name: this.source.config.name,
+      name: this.localName,
       createdAt: this.source.config.createdAt,
       backgroundDownload: this.backgroundDownload,
       syncTarget: this.connection && {
@@ -218,10 +294,82 @@ export class FolderLibrary {
         bucket: this.connection.bucket,
         prefix: this.connection.prefix,
       },
+      googleDriveTarget: this.googleDrive && {
+        rootId: this.googleDrive.rootId,
+        ...(this.googleDrive.email ? { email: this.googleDrive.email } : {}),
+      },
     };
   }
   get syncState() {
     return this.state;
+  }
+
+  async renameLocal(nextName: string): Promise<void> {
+    if (this.closed) throw new Error(localize('folder.error.libraryClosed'));
+    const trimmed = libraryName(nextName);
+    await writeFolderJson(this.source.fs, this.source.folder + '/config.json', {
+      ...this.source.config,
+      name: trimmed,
+    });
+    this.localName = trimmed;
+    this.changed();
+    const gdrive = this.googleDrive;
+    if (gdrive && !this.closed) {
+      const tokenProvider = createStaticGoogleDriveTokenProvider(
+        {
+          accessToken: gdrive.accessToken,
+          refreshToken: gdrive.refreshToken,
+          expiresAt: gdrive.expiresAt,
+          email: gdrive.email,
+        },
+        {
+          fetch: this.transport?.fetch,
+          onTokensUpdated: (updated) => this.persistGoogleDriveTokens(updated),
+        },
+      );
+      await updateGoogleDriveLibraryManifestName(gdrive.rootId, trimmed, tokenProvider, {
+        fetch: this.transport?.fetch,
+      }).catch(() => undefined);
+    }
+  }
+
+  async reauthorizeGoogleDrive(tokens: GoogleDriveTokens): Promise<void> {
+    if (!this.googleDrive || this.closed) {
+      throw new Error(localize('folder.error.libraryClosed'));
+    }
+    let latestTokens = tokens;
+    const tokenProvider = createStaticGoogleDriveTokenProvider(tokens, {
+      fetch: this.transport?.fetch,
+      onTokensUpdated: (updated) => {
+        latestTokens = updated;
+      },
+    });
+    const manifest = await findGoogleDriveLibraryManifest(this.googleDrive.rootId, tokenProvider, {
+      fetch: this.transport?.fetch,
+    });
+    const manifestScope = manifest ? await deriveLibraryScope(manifest.recoveryPhrase) : undefined;
+    if (manifestScope !== this.scope) {
+      throw new Error(localize('googleDrive.reauthorizeAccountMismatch'));
+    }
+    if (!this.googleDrive || this.closed) {
+      throw new Error(localize('folder.error.libraryClosed'));
+    }
+    const nextConfig: GoogleDriveFolderConfig = {
+      version: 1,
+      rootId: this.googleDrive.rootId,
+      ...((latestTokens.email ?? this.googleDrive.email)
+        ? { email: latestTokens.email ?? this.googleDrive.email }
+        : {}),
+      refreshToken: latestTokens.refreshToken,
+      accessToken: latestTokens.accessToken,
+      expiresAt: latestTokens.expiresAt,
+    };
+    await writeFolderJson(this.source.fs, this.source.folder + '/google-drive.json', nextConfig);
+    this.replica = undefined;
+    this.verification = undefined;
+    this.setGoogleDriveConfig(nextConfig);
+    this.changed();
+    this.schedule();
   }
 
   connectionQr() {
@@ -229,7 +377,7 @@ export class FolderLibrary {
       throw new Error(localize('libraryConnectionQr.generateFailed'));
     }
     return encodeLibraryConnectionQr({
-      name: this.source.config.name,
+      name: this.localName,
       config: this.connection,
       recoveryPhrase: this.phrase,
     });
@@ -240,12 +388,12 @@ export class FolderLibrary {
   }
 
   flushPreferences() {
-    return this.preferenceWrite;
+    return Promise.all([this.preferenceWrite, this.tokenWrite]).then(() => undefined);
   }
 
-  /** 删除同步库前确认包括 Global 在内的本地修改都已传至 S3。 */
+  /** 删除同步库前确认包括 Global 在内的本地修改都已传至云端。 */
   async confirmUploaded() {
-    if (!this.connection) throw new Error(localize('mobile.pendingEdits'));
+    if (!this.hasCloud) throw new Error(localize('mobile.pendingEdits'));
     await this.sync();
     if (
       this.state.status !== 'ready' ||
@@ -273,12 +421,28 @@ export class FolderLibrary {
     return this.preferenceWrite;
   }
 
-  private async connect(connection: S3ConnectionConfig) {
-    const directory = 's3/' + syncTarget(connection);
+  private currentCloudRemote(): { readonly directory: string; readonly remote: ObjectStorage } {
+    if (this.connection) {
+      return {
+        directory: 's3/' + syncTarget(this.connection),
+        remote: remoteFor(this.connection, this.transport),
+      };
+    }
+    if (this.googleDrive && this.googleDriveRemote) {
+      return {
+        directory: 'gdrive/' + googleDriveSyncTarget(this.googleDrive.rootId),
+        remote: this.googleDriveRemote,
+      };
+    }
+    throw new Error(localize('folder.error.libraryClosed'));
+  }
+
+  private async connect() {
+    const { directory, remote } = this.currentCloudRemote();
     const client = await openLibrary({
       providers: {
         local: this.storage.createLocal(directory),
-        remote: remoteFor(connection, this.transport),
+        remote,
       },
       recoveryPhrase: this.phrase,
       gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
@@ -292,23 +456,21 @@ export class FolderLibrary {
     );
   }
 
-  private getReplica(connection: S3ConnectionConfig) {
-    return (this.replica ??= this.connect(connection).catch((error) => {
+  private getReplica() {
+    return (this.replica ??= this.connect().catch((error) => {
       this.replica = undefined;
       throw error;
     }));
   }
 
   private async verifiedReplica() {
-    if (!this.connection || this.closed) throw new Error(localize('folder.error.libraryClosed'));
-    this.verification ??= ensureCloud(
-      remoteFor(this.connection, this.transport),
-      this.phrase,
-    ).catch((error) => {
+    if (!this.hasCloud || this.closed) throw new Error(localize('folder.error.libraryClosed'));
+    const { remote } = this.currentCloudRemote();
+    this.verification ??= ensureCloud(remote, this.phrase).catch((error) => {
       this.verification = undefined;
       throw error;
     });
-    const [replica] = await Promise.all([this.getReplica(this.connection), this.verification]);
+    const [replica] = await Promise.all([this.getReplica(), this.verification]);
     if (this.closed) throw new Error(localize('folder.error.libraryClosed'));
     return replica;
   }
@@ -322,7 +484,7 @@ export class FolderLibrary {
   }
 
   schedule(scope: DocumentChangeScope = { kind: 'full' }) {
-    if (this.connection) void this.sync(scope).catch(() => undefined);
+    if (this.hasCloud) void this.sync(scope).catch(() => undefined);
   }
 
   private retrySync() {
@@ -333,7 +495,7 @@ export class FolderLibrary {
 
   sync(scope: DocumentChangeScope = { kind: 'full' }): Promise<void> {
     if (this.closed) return Promise.resolve();
-    if (!this.connection)
+    if (!this.hasCloud)
       return this.trackDocument(
         this.disk.sync(scope).then(() => {
           if (!this.closed) this.changed(scope);
@@ -417,7 +579,7 @@ export class FolderLibrary {
   }
 
   private async available(id: WebpageId) {
-    if (!this.connection || (await this.disk.getItem(id))) return;
+    if (!this.hasCloud || (await this.disk.getItem(id))) return;
     try {
       await this.transfer(await this.verifiedReplica(), id);
     } catch (error) {
@@ -438,7 +600,7 @@ export class FolderLibrary {
     try {
       return await read();
     } catch (error) {
-      if (!(error instanceof MissingAssetChunkError) || !this.connection) throw error;
+      if (!(error instanceof MissingAssetChunkError) || !this.hasCloud) throw error;
       const doc = await this.disk.getItem(id);
       if (!doc) throw error;
       try {
@@ -457,6 +619,7 @@ export class FolderLibrary {
     this.stopRetry?.();
     await Promise.allSettled([
       this.preferenceWrite,
+      this.tokenWrite,
       this.running,
       ...this.transfers.values(),
       ...this.documentOperations,

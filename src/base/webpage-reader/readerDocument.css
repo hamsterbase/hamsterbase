@@ -7,9 +7,9 @@
 /* 阅读模式文档：居中单栏，正文字号与行高按长文阅读设置。 */
 body {
   margin: 0;
-  padding: 40px 32px 96px;
+  padding: 40px var(--hb-reader-padding-inline, 32px) 96px;
   color: var(--hb-body);
-  font-family: var(--hb-reader-font-family);
+  font-family: var(--hb-font-ui);
   font-size: var(--hb-reader-font-size);
   line-height: var(--hb-reader-line-height);
   overflow-wrap: break-word;

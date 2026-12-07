@@ -4,9 +4,12 @@ import { deriveLibraryScope } from '@hamsterbase-vendor/synapse';
 import { localize } from '@/base/locales/nls';
 import type { FolderCreation } from '@/core/folderLibrary';
 import type { MobileFiles } from '@/platform/mobile-host/common/mobileHost';
+import { findGoogleDriveLibraryManifest } from '@/services/synapse/common/createGoogleDriveRemote';
+import { createStaticGoogleDriveTokenProvider } from '@/services/synapse/common/googleDriveOAuth';
 import {
   inspectFolderLibrary,
   initializeFolderLibrary,
+  libraryName,
 } from '@/services/synapse/common/folderLibraryConfig';
 import { writeFolderJson } from '@/services/synapse/common/folderReplicaStorage';
 import type { S3Transport } from '@/services/synapse/common/createS3Remote';
@@ -19,6 +22,7 @@ const entry = z.object({
   name: z.string().min(1),
   createdAt: z.number(),
   synced: z.boolean(),
+  syncProvider: z.enum(['s3', 'google-drive']).optional(),
 });
 const schema = z
   .object({
@@ -105,12 +109,21 @@ export class MobileWebviewLibraryRegistry implements PrivateLibraryRegistry {
       }
       if (libraries.some((e) => e.scope === source.scope)) continue;
       const { name, createdAt } = source.config;
+      const hasS3 = Boolean(await this.files.readFile(folder + '/s3.json'));
+      const hasGoogleDrive = Boolean(
+        !hasS3 && (await this.files.readFile(folder + '/google-drive.json')),
+      );
       libraries.push({
         libraryId: id,
         scope: source.scope,
         name,
         createdAt,
-        synced: !!(await this.files.readFile(folder + '/s3.json')),
+        synced: hasS3 || hasGoogleDrive,
+        ...(hasS3
+          ? { syncProvider: 's3' as const }
+          : hasGoogleDrive
+            ? { syncProvider: 'google-drive' as const }
+            : {}),
       });
     }
     if (
@@ -133,6 +146,20 @@ export class MobileWebviewLibraryRegistry implements PrivateLibraryRegistry {
       const scope = await deriveLibraryScope(phrase);
       const existing = this.libraries.find((e) => e.scope === scope);
       if (existing) throw new ExistingMobileLibraryError(existing.libraryId, existing.name);
+    } else if (options.googleDrive && options.googleDriveRestore && options.googleDrive.rootId) {
+      const tokenProvider = createStaticGoogleDriveTokenProvider(options.googleDrive.tokens, {
+        fetch: transport.fetch,
+      });
+      const manifest = await findGoogleDriveLibraryManifest(
+        options.googleDrive.rootId.trim(),
+        tokenProvider,
+        { fetch: transport.fetch },
+      );
+      if (manifest) {
+        const scope = await deriveLibraryScope(manifest.recoveryPhrase);
+        const existing = this.libraries.find((e) => e.scope === scope);
+        if (existing) throw new ExistingMobileLibraryError(existing.libraryId, existing.name);
+      }
     }
     const libraryId = crypto.randomUUID();
     const folder = 'libraries/' + libraryId;
@@ -147,12 +174,18 @@ export class MobileWebviewLibraryRegistry implements PrivateLibraryRegistry {
         transport,
       );
       const { config } = await inspectFolderLibrary(temporary, this.files);
+      const syncProvider = options.connection
+        ? ('s3' as const)
+        : options.googleDrive
+          ? ('google-drive' as const)
+          : undefined;
       const item = {
         libraryId,
         scope,
         name: config.name,
         createdAt: config.createdAt,
-        synced: !!options.connection,
+        synced: Boolean(syncProvider),
+        ...(syncProvider ? { syncProvider } : {}),
       };
       await this.files.rename(temporary, folder);
       published = true;
@@ -165,6 +198,19 @@ export class MobileWebviewLibraryRegistry implements PrivateLibraryRegistry {
     } finally {
       if (!published) await this.files.removeTree(temporary);
     }
+  }
+
+  async rename(libraryId: string, name: string) {
+    const trimmed = libraryName(name);
+    if (!this.libraries.some((item) => item.libraryId === libraryId)) {
+      throw new Error(localize('folder.error.invalidLibrary'));
+    }
+    await this.save({
+      ...this.state,
+      libraries: this.libraries.map((item) =>
+        item.libraryId === libraryId ? { ...item, name: trimmed } : item,
+      ),
+    });
   }
 
   async select(libraryId?: string) {
