@@ -37,7 +37,6 @@ export type WebpageCatalogSummary = {
   readonly url: string;
   /** Synapse ItemSummary 不接受 boolean，Catalog 内以 0/1 投影。 */
   readonly isRead: 0 | 1;
-  /** 没打开过时省略。 */
   readonly isOpened?: 1;
   readonly isDeleted?: 0 | 1;
   readonly isFavorite: 0 | 1;
@@ -115,7 +114,6 @@ export interface WebpageAnnotationChanges {
 export class WebpageDocument {
   constructor(private readonly document: LoroDoc) {}
 
-  /** 新建网页时一次写入输入内容；之后的修改只写各自的字段。 */
   static create(
     input: WebpageInput,
     snapshotAsset: AssetRef,
@@ -189,7 +187,6 @@ export class WebpageDocument {
     this.document.getMap('webpage').set('isRead', isRead);
   }
 
-  /** 记录网页已打开过；只写入一次，不会改回未打开。 */
   markOpened(): boolean {
     const map = this.document.getMap('webpage');
     if (map.get('isOpened') === true) return false;

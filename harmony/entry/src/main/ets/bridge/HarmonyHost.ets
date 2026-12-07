@@ -17,6 +17,7 @@ interface HostOptions extends FilePart {
   source: string;
   destination: string;
   url: string;
+  themePreference?: string;
 }
 
 /** ArkWeb 的同步方法表可以返回 Promise；JSON 只传普通值，二进制走有界分段。 */
@@ -29,9 +30,15 @@ export class HarmonyHost {
   private readonly search: LocalSearch;
   private readonly clipboard: Clipboard;
   private readonly capture: (options: CaptureOptions) => Promise<string>;
+  private readonly setStartupTheme: (theme?: string) => Promise<void>;
 
-  constructor(context: common.UIAbilityContext, capture: (options: CaptureOptions) => Promise<string>) {
+  constructor(
+    context: common.UIAbilityContext,
+    capture: (options: CaptureOptions) => Promise<string>,
+    setStartupTheme: (theme?: string) => Promise<void>,
+  ) {
     this.capture = capture;
+    this.setStartupTheme = setStartupTheme;
     this.search = new LocalSearch(context);
     this.clipboard = new Clipboard(context);
     this.context = context;
@@ -57,6 +64,9 @@ export class HarmonyHost {
           return await this.capture(JSON.parse(payload) as CaptureOptions);
         case 'info':
           return JSON.stringify({ debug: this.context.applicationInfo.debug });
+        case 'setStartupTheme':
+          await this.setStartupTheme(args.themePreference);
+          break;
         case 'readFile':
           return JSON.stringify(await this.files.readPart(args));
         case 'writeFile':

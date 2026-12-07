@@ -85,6 +85,7 @@ export async function registerMobileWebviewLibraryServices(
         collection.set(IWebImportHost, webImport);
         collection.set(IMobileHostService, {
           storage: synapse,
+          version: host.version,
           onActiveChange: host.onActiveChange,
           openExternal: (url) => void host.openExternal(url).catch(reportError),
         });

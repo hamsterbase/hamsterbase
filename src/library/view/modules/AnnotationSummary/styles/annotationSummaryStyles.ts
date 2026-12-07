@@ -16,14 +16,12 @@ export const annotationSummaryStyles = {
     'pointer-events-none absolute right-[5px] top-[5px] size-[5px] rounded-full bg-accent shadow-[0_0_0_1.5px_var(--hb-surface)]',
   Scroll: 'min-h-0 flex-1 overflow-y-auto bg-surface',
   Empty: 'grid h-full min-h-[320px] place-items-center px-6 text-center',
-  // 按网页分组：600px 居中无卡片阅读列。
   WebpageColumn: 'mx-auto w-full max-w-[648px] px-6 pb-24 pt-12',
   WebpageGroup: 'not-first:mt-[56px]',
   WebpageHeader: 'mb-5 flex flex-col items-start',
   WebpageTitle:
     'm-0 max-w-full border-0 bg-transparent p-0 text-left font-ui text-[16px] font-semibold leading-6 tracking-[-0.1px] text-ink transition-colors hover:text-accent focus-visible:outline-1 focus-visible:outline-accent',
   WebpageMeta: 'mt-0.5 flex items-center gap-1.5 font-ui text-[12px] leading-4 text-faint',
-  // 按时间视图：宽屏下日期放左侧页边空白，窄屏自动折回上方。
   TimelineRoot: 'mx-auto w-full max-w-[960px] px-6 pb-24 pt-10',
   DaySection:
     'not-first:mt-11 grid grid-cols-1 gap-y-2 min-[860px]:grid-cols-[minmax(96px,1fr)_minmax(0,600px)_minmax(0,1fr)]',
@@ -44,7 +42,6 @@ export const annotationSummaryStyles = {
   SourceTitle:
     'min-w-0 truncate border-0 bg-transparent p-0 text-left text-muted transition-colors hover:text-ink',
   SourceTime: 'shrink-0 tabular-nums',
-  // 悬停右上角浮出工具条。
   Tools: cx(
     'hb-ann-summary-tools absolute -top-3.5 right-3 z-10 flex items-center gap-0.5 rounded-[9px] bg-surface p-0.5',
     surfaceShadow,
@@ -53,7 +50,6 @@ export const annotationSummaryStyles = {
     'grid size-[26px] place-items-center rounded-[7px] border-0 bg-transparent text-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-1 focus-visible:outline-accent disabled:opacity-40',
   ToolSwatch: 'block size-3 rounded-full border border-(--hb-annotation-swatch-border)',
   ToolDivider: 'mx-0.5 h-3.5 w-[0.5px] bg-divider',
-  // 原位展开备注编辑区。
   Editor: 'mt-3 rounded-[8px] bg-surface px-3 py-2.5',
   EditorInput:
     'block min-h-[24px] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-ui text-[14px] leading-[23px] text-ink placeholder:text-faint [field-sizing:content] whitespace-pre-wrap [overflow-wrap:anywhere] focus:outline-none',
@@ -74,7 +70,6 @@ export const annotationSummaryStyles = {
     'h-6 rounded-full border-[0.5px] border-line bg-surface px-2.5 font-[450] text-ink shadow-[var(--hb-panel-shadow)] hover:bg-soft disabled:opacity-40',
   ),
   Error: cx(font.Metadata, 'm-0 mt-2 text-danger'),
-  // 显示与筛选浮层。
   PopoverSection: 'flex flex-col gap-2',
   PopoverRow: 'flex items-center justify-between gap-2.5',
   PopoverLabel: 'font-ui text-[12px] font-medium leading-4 text-muted whitespace-nowrap',

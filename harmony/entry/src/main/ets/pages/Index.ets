@@ -1,5 +1,6 @@
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
+import { preferences } from '@kit.ArkData';
 import { HarmonyHost } from '../bridge/HarmonyHost';
 import { APP_ORIGIN, BRIDGE_PERMISSION, BundledWeb } from '../web/BundledWeb';
 import { CaptureOptions, CaptureSession } from '../bridge/CaptureSession';
@@ -10,6 +11,8 @@ import { WebpageCapture } from './WebpageCapture/WebpageCapture';
 struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
   private context: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+  private appearance: preferences.Preferences | undefined = this.openAppearancePreferences();
+  @State private startupTheme: string = (this.appearance?.getSync('startupTheme', '') ?? '') as string;
   @State private capture?: CaptureSession = undefined;
   private host: HarmonyHost = new HarmonyHost(this.context, (options: CaptureOptions) => {
     if (this.capture) return Promise.reject(new Error('Capture already active'));
@@ -19,9 +22,25 @@ struct Index {
         resolve(result);
       });
     });
-  });
+  }, (theme) => this.setStartupTheme(theme));
   private bundle: BundledWeb = new BundledWeb(this.context.resourceManager);
   private attached: boolean = false;
+
+  private openAppearancePreferences(): preferences.Preferences | undefined {
+    try {
+      return preferences.getPreferencesSync(this.context, { name: 'appearance' });
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async setStartupTheme(theme?: string): Promise<void> {
+    const value = theme ?? '';
+    if (this.startupTheme === value) return;
+    this.startupTheme = value;
+    this.appearance?.putSync('startupTheme', value);
+    await this.appearance?.flush();
+  }
 
   aboutToAppear(): void {
     webview.WebviewController.setWebDebuggingAccess(this.context.applicationInfo.debug);
@@ -74,6 +93,8 @@ struct Index {
       Web({ src: APP_ORIGIN + '/', controller: this.controller })
         .width('100%')
         .height('100%')
+        .backgroundColor(this.startupTheme === 'dark' ? $r('app.color.canvas_dark') :
+          this.startupTheme === 'light' ? $r('app.color.canvas_light') : $r('app.color.start_window_background'))
         .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
           [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM, SafeAreaEdge.START, SafeAreaEdge.END])
         .visibility(this.capture ? Visibility.Hidden : Visibility.Visible)

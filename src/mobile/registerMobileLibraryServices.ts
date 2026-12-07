@@ -63,7 +63,6 @@ export function registerMobileLibraryServices(
   services.set(IPreferencesService, new BrowserPreferencesService('mobile'));
   services.set(IAnalyticsService, new BrowserAnalyticsService());
   services.set(IMobileLaunch, launch);
-  // 基础 service
   services.set(IAccountService, new SyncDescriptor(BrowserAccountService));
   services.set(ISynapseService, synapse);
   services.set(
@@ -74,7 +73,6 @@ export function registerMobileLibraryServices(
   services.set(ILibraryService, new SyncDescriptor(BrowserLibraryService));
   services.set(ISmartViewService, new SyncDescriptor(BrowserSmartViewService));
   services.set(IWebpageService, new SyncDescriptor(BrowserWebpageService));
-  // 移动端页面 service
   services.set(IMobileRouterService, new SyncDescriptor(BrowserMobileRouterService));
   services.set(
     IMobileScrollRestorationService,

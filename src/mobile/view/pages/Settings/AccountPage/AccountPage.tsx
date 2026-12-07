@@ -1,6 +1,7 @@
 import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
 import './styles/accountPage.css';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ArrowUpRight, Check, Copy, LogOut, RefreshCw } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize, type MessageKey } from '@/base/locales/nls';
@@ -11,12 +12,14 @@ import { IClipboardService } from '@/platform/clipboard/common/clipboardService'
 import { IAccountService } from '@/services/account/common/accountService';
 import { FREE_WEBPAGE_LIMIT } from '@/services/webpage/common/webpageService';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
-import { MOBILE_SETTINGS_PATH } from '@/mobile/services/routes/mobileRoutes';
+import {
+  MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH,
+  MOBILE_SETTINGS_PATH,
+} from '@/mobile/services/routes/mobileRoutes';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { MobileAccountCredentialsForm } from './components/MobileAccountCredentialsForm/MobileAccountCredentialsForm';
 
-/** 移动端 HamsterBase Cloud 账户与权益二级页：复用移动端无边框分组、16px 轻底色表单与悬浮 Toast。 */
+/** 移动端 HamsterBase Cloud 账户与权益二级页：未登录时只给出登录入口，登录表单在独立的三级页。 */
 export function AccountPage() {
   const host = useService(IMobileHostService);
   const accounts = useService(IAccountService);
@@ -192,14 +195,18 @@ export function AccountPage() {
         </>
       ) : (
         <section className="m-section">
-          <h2 className="m-section-title">{localize('account.sectionAccount')}</h2>
-          <MobileAccountCredentialsForm
-            busy={busy}
-            error={error}
-            onModeChange={() => setError(undefined)}
-            onSubmit={(action, email, password) =>
-              void run(() => accounts.authenticate(action, email, password))
-            }
+          <SettingsGroup
+            renderLink={({ href, ...props }) => <Link {...props} to={href} />}
+            items={[
+              {
+                id: 'sign-in',
+                type: 'link',
+                title: localize('account.sectionAccount'),
+                value: localize('account.signedOut'),
+                href: MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH,
+                'data-testid': 'mobile-account-sign-in',
+              },
+            ]}
           />
         </section>
       )}

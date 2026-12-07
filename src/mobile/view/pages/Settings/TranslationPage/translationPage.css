@@ -1,8 +1,0 @@
-/* 移动端翻译设置二级页私有样式 */
-.m-translation-page .m-section-title:has(+ .m-form) {
-  margin-bottom: 10px;
-}
-
-.m-translation-section {
-  margin-top: 18px;
-}

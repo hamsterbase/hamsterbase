@@ -1,3 +1,7 @@
+import {
+  getBrowserThemePreference,
+  onDidChangeBrowserTheme,
+} from '@/base/browser/browserPreferences';
 import { localize } from '@/base/locales/nls';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { MobileBridgeFiles } from '../common/MobileBridgeFiles';
@@ -35,7 +39,12 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
     request: (args) => call('request', args),
     abort: (args) => call('abort', args),
   };
-  const { debug } = await call<{ debug: boolean }>('info');
+  const syncStartupTheme = () =>
+    call('setStartupTheme', { themePreference: getBrowserThemePreference() }).catch(
+      (error: unknown) => console.warn('同步启动主题失败', error),
+    );
+  onDidChangeBrowserTheme(() => void syncStartupTheme());
+  const [{ debug }] = await Promise.all([call<{ debug: boolean }>('info'), syncStartupTheme()]);
   const files = new MobileBridgeFiles(native);
   const active = new Emitter<boolean>();
   const back = new Emitter<void>();

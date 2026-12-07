@@ -1,1 +1,7 @@
-{ "color": [{ "name": "start_window_background", "value": "#f1efea" }] }
+{
+  "color": [
+    { "name": "canvas_light", "value": "#ffffff" },
+    { "name": "canvas_dark", "value": "#17181b" },
+    { "name": "start_window_background", "value": "$color:canvas_light" }
+  ]
+}

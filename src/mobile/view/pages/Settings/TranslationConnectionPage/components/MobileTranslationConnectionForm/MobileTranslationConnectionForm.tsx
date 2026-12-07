@@ -1,76 +1,44 @@
-import { SettingsGroup } from '@hamsterbase/ui/mobile';
-import { Eye, EyeOff, Trash2 } from 'lucide-react';
-import { useCallback, useState, type FormEvent } from 'react';
-import { getCurrentLocale } from '@/base/locales/common/locale';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useTranslationSettingsDraft } from '@/base/react/useTranslationSettingsDraft';
 import { errorMessage } from '@/base/utils/error';
-import { formatBytes } from '@/base/utils/formatBytes';
 import {
-  languageName,
-  translationLanguages,
+  normalizeConnection,
   type TranslationConfig,
   type TranslationConnection,
-  type TranslationPreferences,
   type TranslationSettingsUpdate,
 } from '@/base/webpage-translation/translationConfig';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 
-interface MobileTranslationSettingsActions {
+interface MobileTranslationConnectionActions {
   save(update: TranslationSettingsUpdate): Promise<void>;
-  estimateCache(): Promise<number>;
-  clearCache(): Promise<void>;
 }
 
-/** 移动端翻译设置表单：使用移动端轻底色输入、无边框设置分组、单选弹窗与底部固定保存栏。 */
-export function MobileTranslationSettingsForm({
+/** 移动端翻译服务表单：轻底色输入与底部固定保存栏，只保存接口配置。 */
+export function MobileTranslationConnectionForm({
   formId,
   config,
   actions,
+  onSaved,
 }: {
   readonly formId: string;
   readonly config: TranslationConfig;
-  readonly actions: MobileTranslationSettingsActions;
+  readonly actions: MobileTranslationConnectionActions;
+  readonly onSaved: () => void;
 }) {
   const toastService = useService(IMobileToastService);
   const draft = useTranslationSettingsDraft(config, actions, false);
   const { baseUrl, model, apiKey } = draft.connection;
-  const { targetLanguage, displayMode } = draft.preferences;
 
   const [showApiKey, setShowApiKey] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
-  const [clearing, setClearing] = useState(false);
-  const [cacheBytes, setCacheBytes] = useState<number>();
-
-  const mount = useCallback(
-    (node: HTMLFormElement | null) => {
-      if (!node) return;
-      let mounted = true;
-      void actions.estimateCache().then(
-        (bytes) => {
-          if (mounted) setCacheBytes(bytes);
-        },
-        (error) => {
-          if (mounted) setSaveError(errorMessage(error));
-        },
-      );
-      return () => {
-        mounted = false;
-      };
-    },
-    [actions],
-  );
 
   const changeConnection = (field: keyof TranslationConnection, value: string) => {
     setSaveError(undefined);
     draft.changeConnection(field, value);
-  };
-
-  const changePreferences = (patch: Partial<TranslationPreferences>) => {
-    setSaveError(undefined);
-    draft.changePreferences(patch);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -79,31 +47,19 @@ export function MobileTranslationSettingsForm({
     setSaving(true);
     setSaveError(undefined);
     try {
-      await draft.submit();
-      toastService.show({ message: localize('translation.saved'), variant: 'success' });
+      await actions.save({ connection: normalizeConnection(draft.connection) });
     } catch (error) {
       setSaveError(errorMessage(error));
-    } finally {
       setSaving(false);
+      return;
     }
-  };
-
-  const handleClearCache = async () => {
-    if (clearing || saving) return;
-    setClearing(true);
-    try {
-      await actions.clearCache();
-      setCacheBytes(await actions.estimateCache());
-    } catch (error) {
-      toastService.show({ message: errorMessage(error), variant: 'error' });
-    } finally {
-      setClearing(false);
-    }
+    toastService.show({ message: localize('translation.saved'), variant: 'success' });
+    onSaved();
   };
 
   return (
     <>
-      <form id={formId} ref={mount} noValidate onSubmit={(event) => void handleSubmit(event)}>
+      <form id={formId} noValidate onSubmit={(event) => void handleSubmit(event)}>
         <section className="m-section">
           <h2 className="m-section-title">{localize('translation.connection')}</h2>
           <div className="m-form">
@@ -174,64 +130,6 @@ export function MobileTranslationSettingsForm({
               </div>
             </div>
           </div>
-        </section>
-
-        <section className="m-section m-translation-section">
-          <SettingsGroup
-            title={localize('translation.preferences')}
-            items={[
-              {
-                id: 'target',
-                type: 'select',
-                title: localize('translation.target'),
-                value: targetLanguage,
-                options: ['app', ...translationLanguages].map((value) => ({
-                  value,
-                  label: languageName(value),
-                })),
-                disabled: saving,
-                'data-testid': 'mobile-translation-target',
-                onChange: (next) => changePreferences({ targetLanguage: next }),
-              },
-              {
-                id: 'mode',
-                type: 'select',
-                title: localize('translation.mode'),
-                value: displayMode,
-                options: [
-                  { value: 'bilingual', label: localize('translation.bilingual') },
-                  { value: 'translated-only', label: localize('translation.translatedOnly') },
-                ],
-                disabled: saving,
-                'data-testid': 'mobile-translation-mode',
-                onChange: (value) =>
-                  changePreferences({
-                    displayMode: value === 'bilingual' ? 'bilingual' : 'translated-only',
-                  }),
-              },
-            ]}
-          />
-        </section>
-
-        <section className="m-section m-translation-section">
-          <SettingsGroup
-            items={[
-              {
-                id: 'cache',
-                type: 'label',
-                title: localize('translation.cache'),
-                value: cacheBytes === undefined ? '…' : formatBytes(cacheBytes, getCurrentLocale()),
-              },
-              {
-                id: 'clear-cache',
-                type: 'button',
-                title: localize('translation.clearCache'),
-                icon: <Trash2 size={16} strokeWidth={1.75} />,
-                disabled: saving || clearing,
-                onClick: () => void handleClearCache(),
-              },
-            ]}
-          />
         </section>
 
         {saveError ? (

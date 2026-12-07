@@ -16,10 +16,10 @@ export const onDidChangeBrowserTheme = themeChanged.event;
 export function currentBrowserTheme(): BrowserTheme {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
-function applyTheme(theme: BrowserTheme) {
-  if (document.documentElement.dataset.theme === theme) return;
+function applyTheme(theme: BrowserTheme): boolean {
+  if (document.documentElement.dataset.theme === theme) return false;
   document.documentElement.dataset.theme = theme;
-  themeChanged.fire();
+  return true;
 }
 
 export function browserLocalStorage(): StringStorage {
@@ -36,18 +36,24 @@ export function initializeBrowserPreferences(): void {
 }
 
 export function refreshBrowserTheme(): void {
-  applyTheme(getBrowserTheme());
+  if (applyTheme(getBrowserTheme())) themeChanged.fire();
+}
+
+export function getBrowserThemePreference(): BrowserTheme | undefined {
+  const stored = readPreference(THEME_STORAGE_KEY);
+  if (stored === 'light' || stored === 'dark') return stored;
 }
 
 export function getBrowserTheme(): BrowserTheme {
-  const stored = readPreference(THEME_STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia(systemThemeQuery).matches ? 'dark' : 'light';
+  return (
+    getBrowserThemePreference() ?? (window.matchMedia(systemThemeQuery).matches ? 'dark' : 'light')
+  );
 }
 
 export function setBrowserTheme(theme: BrowserTheme): void {
-  applyTheme(theme);
+  const previousPreference = getBrowserThemePreference();
   writePreference(THEME_STORAGE_KEY, theme);
+  if (applyTheme(theme) || getBrowserThemePreference() !== previousPreference) themeChanged.fire();
 }
 
 function readPreference(key: string): string | null {

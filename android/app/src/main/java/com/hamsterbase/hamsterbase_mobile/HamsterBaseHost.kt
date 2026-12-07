@@ -3,7 +3,9 @@ package com.hamsterbase.hamsterbase_mobile
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
@@ -64,7 +66,7 @@ class HamsterBaseHost : Plugin() {
     @PluginMethod fun info(call: PluginCall) {
         host.runOnUiThread {
             val debug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            val result = JSObject().put("debug", debug)
+            val result = JSObject().put("debug", debug).put("version", appVersion())
             host.systemBarInsets?.let { result.put("systemBarInsets", systemBarInsetsJson(it)) }
             call.resolve(result)
         }
@@ -73,9 +75,21 @@ class HamsterBaseHost : Plugin() {
     @PluginMethod fun setSystemBarsAppearance(call: PluginCall) {
         val lightBackground = call.getBoolean("lightBackground") ?: false
         host.runOnUiThread {
-            host.setSystemBarsAppearance(lightBackground)
+            host.syncAppearance(lightBackground, call.getString("themePreference"))
             call.resolve()
         }
+    }
+
+    private fun appVersion(): String {
+        val packages = context.packageManager
+        val info =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packages.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packages.getPackageInfo(context.packageName, 0)
+            }
+        return info.versionName ?: ""
     }
 
     private fun systemBarInsetsJson(insets: Insets): JSObject {

@@ -130,7 +130,6 @@ async function handleOpenReader(tab: ChromeTab): Promise<void> {
   const chrome = getChromeApi();
   if (!chrome) return;
 
-  // 如果当前已在扩展页内，不重复打开。
   const extensionBase = chrome.runtime.getURL('');
   if (tab.url?.startsWith(extensionBase)) return;
 

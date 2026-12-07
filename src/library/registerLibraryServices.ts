@@ -83,7 +83,6 @@ export function registerLibraryServices(
   services.set(IPreferencesService, new BrowserPreferencesService());
   services.set(IAnalyticsService, new BrowserAnalyticsService());
   services.set(ILibraryLaunch, launch);
-  // 基础 service
   services.set(IAccountService, new SyncDescriptor(BrowserAccountService));
   services.set(ISynapseService, synapse);
   services.set(
@@ -96,14 +95,12 @@ export function registerLibraryServices(
   services.set(IWebpageService, new SyncDescriptor(BrowserWebpageService));
   services.set(ICommandService, new SyncDescriptor(BrowserCommandService));
   services.set(IKeybindingService, new SyncDescriptor(BrowserKeybindingService, [document.body]));
-  // workbench
   services.set(IContextKeyService, new SyncDescriptor(ContextKeyService));
   services.set(INavigationService, new SyncDescriptor(BrowserNavigationService));
   services.set(IDesktopOverlayService, new SyncDescriptor(WorkbenchDesktopOverlayService));
   services.set(ILayoutService, new SyncDescriptor(BrowserLayoutService));
   services.set(IViewsService, new SyncDescriptor(BrowserViewsService));
   services.set(IMenuService, new SyncDescriptor(BrowserMenuService));
-  // 页面 service
   services.set(
     IWebpageListNavigationService,
     new SyncDescriptor(BrowserWebpageListNavigationService),

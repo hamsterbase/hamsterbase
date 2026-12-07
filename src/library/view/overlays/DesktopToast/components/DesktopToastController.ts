@@ -25,7 +25,6 @@ export class DesktopToastController extends DesktopOverlayController {
 
   constructor(init: DesktopOverlayInitOptions, service: DesktopOverlayService) {
     super(init, service);
-    // 最后一条提示消失后释放 overlay。
     const unsubscribe = this.store.subscribe(() => {
       if (this.store.getSnapshot().length === 0) this.dispose();
     });

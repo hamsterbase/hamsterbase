@@ -51,6 +51,7 @@ export interface MobileHost {
   searchIndex?(libraryId: string, request: SearchIndexRequest): Promise<SearchIndexRows>;
   readonly platform: 'android' | 'ios' | 'harmony';
   readonly isIPad: boolean;
+  readonly version?: string;
   readonly webImport?: WebImportNative;
   readonly debug: boolean;
   readonly files: MobileFiles;

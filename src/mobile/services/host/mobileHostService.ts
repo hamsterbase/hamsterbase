@@ -17,6 +17,8 @@ export interface MobileLibraryStorage {
 
 export interface MobileHostService {
   openExternal(url: string): void;
+  /** 原生安装包的发布版本号；网页版和未提供版本号的旧安装包为空。 */
+  readonly version?: string;
   readonly storage?: MobileLibraryStorage;
   readonly onActiveChange?: Event<boolean>;
 }

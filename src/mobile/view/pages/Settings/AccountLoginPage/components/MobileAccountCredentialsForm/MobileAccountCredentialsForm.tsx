@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import type { AccountAction } from '@/services/account/common/accountService';
+import { MobileSegmented } from '@/mobile/view/shared/components/MobileSegmented/MobileSegmented';
 
-/** 移动端登录/注册表单：独立挂载与卸载，登出后不会残留前一个账户的密码与明文状态。 */
+/** 移动端登录/注册表单：随登录页挂载与卸载，不会残留前一个账户的密码与明文状态。 */
 export function MobileAccountCredentialsForm({
   busy,
   error,
@@ -28,34 +29,18 @@ export function MobileAccountCredentialsForm({
 
   return (
     <>
-      <div className="m-account-tabs" role="tablist" aria-orientation="horizontal">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={login}
-          className="m-account-tab"
-          disabled={busy}
-          onClick={() => {
-            setAction('login');
-            onModeChange?.();
-          }}
-        >
-          {localize('account.login')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!login}
-          className="m-account-tab"
-          disabled={busy}
-          onClick={() => {
-            setAction('register');
-            onModeChange?.();
-          }}
-        >
-          {localize('account.register')}
-        </button>
-      </div>
+      <MobileSegmented
+        label={localize('account.sectionAccount')}
+        value={action}
+        options={[
+          { value: 'login', label: localize('account.login'), disabled: busy },
+          { value: 'register', label: localize('account.register'), disabled: busy },
+        ]}
+        onChange={(next) => {
+          setAction(next);
+          onModeChange?.();
+        }}
+      />
 
       <p className="m-account-hint">{localize('account.credentialsHint')}</p>
 
@@ -124,6 +109,7 @@ export function MobileAccountCredentialsForm({
           type="submit"
           disabled={busy}
           className="m-float-action is-solid is-full m-account-submit"
+          data-testid="mobile-account-submit"
         >
           {localize(login ? 'account.login' : 'account.register')}
         </button>

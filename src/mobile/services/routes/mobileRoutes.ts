@@ -12,7 +12,12 @@ export const MOBILE_COLLECTION_ROUTE = '/mobile/collection/:collectionId';
 export const MOBILE_READER_ROUTE = '/mobile/read/:webpageId';
 export const MOBILE_SETTINGS_PATH = '/mobile/settings';
 export const MOBILE_SETTINGS_ACCOUNT_PATH = '/mobile/settings/account';
+export const MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH = '/mobile/settings/account/login';
+export const MOBILE_SETTINGS_LIBRARY_PATH = '/mobile/settings/library';
+export const MOBILE_SETTINGS_IMPORT_PATH = '/mobile/settings/import';
+export const MOBILE_SETTINGS_ABOUT_PATH = '/mobile/settings/about';
 export const MOBILE_TRANSLATION_PATH = '/mobile/settings/translation';
+export const MOBILE_TRANSLATION_CONNECTION_PATH = '/mobile/settings/translation/connection';
 
 export type MobileTabId = 'inbox' | 'library' | 'settings' | 'search';
 

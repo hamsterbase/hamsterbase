@@ -1,5 +1,6 @@
 package com.hamsterbase.hamsterbase_mobile
 
+import android.app.UiModeManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -12,8 +13,11 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.BridgeActivity
 
+private const val STARTUP_THEME = "startupTheme"
+
 class MainActivity : BridgeActivity() {
     private var lightSystemBars: Boolean? = null
+    private var appliedNightMode: Int? = null
     var systemBarInsets: Insets? = null
         private set
     var onSystemBarInsetsChange: ((Insets) -> Unit)? = null
@@ -22,6 +26,14 @@ class MainActivity : BridgeActivity() {
         registerPlugin(HamsterBaseHost::class.java)
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)
+        val backgroundResource = when (getPreferences(MODE_PRIVATE).getString(STARTUP_THEME, null)) {
+            "light" -> R.color.canvas_light
+            "dark" -> R.color.canvas_dark
+            else -> R.color.start_window_background
+        }
+        val canvas = getColor(backgroundResource)
+        bridge.webView.setBackgroundColor(canvas)
+        setSystemBarsAppearance(canvas == getColor(R.color.canvas_light))
         // WebView 144 起可在普通应用窗口中通过 CSS env() 上报系统栏和挖孔安全区。
         val webViewVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull() else null
@@ -56,8 +68,26 @@ class MainActivity : BridgeActivity() {
         lightSystemBars?.let(::setSystemBarsAppearance)
     }
 
+    fun syncAppearance(lightBackground: Boolean, themePreference: String?) {
+        getPreferences(MODE_PRIVATE).edit().putString(STARTUP_THEME, themePreference).apply()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val nightMode = when (themePreference) {
+                "light" -> UiModeManager.MODE_NIGHT_NO
+                "dark" -> UiModeManager.MODE_NIGHT_YES
+                else -> UiModeManager.MODE_NIGHT_AUTO
+            }
+            if (nightMode != appliedNightMode) {
+                getSystemService(UiModeManager::class.java).setApplicationNightMode(nightMode)
+                appliedNightMode = nightMode
+            }
+        }
+        val backgroundResource = if (lightBackground) R.color.canvas_light else R.color.canvas_dark
+        bridge.webView.setBackgroundColor(getColor(backgroundResource))
+        setSystemBarsAppearance(lightBackground)
+    }
+
     @Suppress("DEPRECATION")
-    fun setSystemBarsAppearance(lightBackground: Boolean) {
+    private fun setSystemBarsAppearance(lightBackground: Boolean) {
         lightSystemBars = lightBackground
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = lightBackground

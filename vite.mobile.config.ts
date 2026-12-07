@@ -5,6 +5,26 @@ import web from './vite.config';
 export default mergeConfig(
   web,
   defineConfig({
+    plugins: [
+      {
+        name: 'mobile-startup-background',
+        transformIndexHtml: () => [
+          {
+            tag: 'script',
+            injectTo: 'head-prepend',
+            // 首屏在入口模块加载前选好主题，直接使用 app.css 的画布背景。
+            children: `{
+              let theme;
+              try { theme = localStorage.getItem('theme'); } catch {}
+              if (theme !== 'light' && theme !== 'dark') {
+                theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+              }
+              document.documentElement.dataset.theme = theme;
+            }`,
+          },
+        ],
+      },
+    ],
     resolve: {
       alias: [
         {

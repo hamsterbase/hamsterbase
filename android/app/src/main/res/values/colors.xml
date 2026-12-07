@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="canvas_light">#ffffff</color>
+    <color name="canvas_dark">#17181b</color>
+    <color name="start_window_background">@color/canvas_light</color>
+</resources>

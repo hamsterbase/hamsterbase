@@ -18,8 +18,13 @@ import {
   MOBILE_LIBRARY_PATH,
   MOBILE_READER_ROUTE,
   MOBILE_SEARCH_PATH,
+  MOBILE_SETTINGS_ABOUT_PATH,
+  MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH,
   MOBILE_SETTINGS_ACCOUNT_PATH,
+  MOBILE_SETTINGS_IMPORT_PATH,
+  MOBILE_SETTINGS_LIBRARY_PATH,
   MOBILE_SETTINGS_PATH,
+  MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
 import { MobileTabBar } from '@/mobile/view/shared/components/MobileTabBar/MobileTabBar';
@@ -29,8 +34,13 @@ import { InboxPage } from '@/mobile/view/pages/Inbox/InboxPage/InboxPage';
 import { LibraryPage } from '@/mobile/view/pages/Library/LibraryPage/LibraryPage';
 import { ReaderPage } from '@/mobile/view/pages/Reader/ReaderPage/ReaderPage';
 import { SearchPage } from '@/mobile/view/pages/Search/SearchPage/SearchPage';
+import { AboutPage } from '@/mobile/view/pages/Settings/AboutPage/AboutPage';
+import { AccountLoginPage } from '@/mobile/view/pages/Settings/AccountLoginPage/AccountLoginPage';
 import { AccountPage } from '@/mobile/view/pages/Settings/AccountPage/AccountPage';
+import { ImportSettingsPage } from '@/mobile/view/pages/Settings/ImportSettingsPage/ImportSettingsPage';
+import { LibrarySettingsPage } from '@/mobile/view/pages/Settings/LibrarySettingsPage/LibrarySettingsPage';
 import { SettingsPage } from '@/mobile/view/pages/Settings/SettingsPage/SettingsPage';
+import { TranslationConnectionPage } from '@/mobile/view/pages/Settings/TranslationConnectionPage/TranslationConnectionPage';
 import { TranslationPage } from '@/mobile/view/pages/Settings/TranslationPage/TranslationPage';
 import { avoidKeyboard } from './avoidKeyboard';
 
@@ -62,7 +72,15 @@ export function MobileLibraryApp() {
           <Route path={MOBILE_READER_ROUTE} element={<ReaderPage />} />
           <Route path={MOBILE_SETTINGS_PATH} element={<SettingsPage />} />
           <Route path={MOBILE_SETTINGS_ACCOUNT_PATH} element={<AccountPage />} />
+          <Route path={MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH} element={<AccountLoginPage />} />
+          <Route path={MOBILE_SETTINGS_LIBRARY_PATH} element={<LibrarySettingsPage />} />
+          <Route path={MOBILE_SETTINGS_IMPORT_PATH} element={<ImportSettingsPage />} />
+          <Route path={MOBILE_SETTINGS_ABOUT_PATH} element={<AboutPage />} />
           <Route path={MOBILE_TRANSLATION_PATH} element={<TranslationPage />} />
+          <Route
+            path={MOBILE_TRANSLATION_CONNECTION_PATH}
+            element={<TranslationConnectionPage />}
+          />
           <Route path="*" element={<Navigate replace to={MOBILE_INBOX_PATH} />} />
         </Routes>
       </div>

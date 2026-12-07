@@ -40,14 +40,16 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
             call.resolve([
                 "debug": debug, "isIPad": UIDevice.current.userInterfaceIdiom == .pad,
                 "hideTranslationEntries": storefront?.countryCode == "CHN",
+                "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
             ])
         }
     }
 
     @objc func setSystemBarsAppearance(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            (self.bridge?.viewController as? HostViewController)?.setStatusBarStyle(
-                call.getBool("lightBackground") == true ? .darkContent : .lightContent)
+            (self.bridge?.viewController as? HostViewController)?.syncAppearance(
+                lightBackground: call.getBool("lightBackground") == true,
+                themePreference: call.getString("themePreference"))
             call.resolve()
         }
     }

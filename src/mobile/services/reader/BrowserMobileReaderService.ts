@@ -28,6 +28,7 @@ import {
   type WebpageSnapshot,
 } from '@/services/webpage/common/webpageService';
 import {
+  MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
   parseMobileReaderWebpageId,
   type MobileReaderLocationState,
@@ -236,7 +237,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     if (!this.translations.ready && !this.translations.error) return;
     if (!configuredTranslationConnection(this.translations.config)) {
       this.toastService.show({ message: localize('translation.configureFirst') });
-      this.openTranslationSettings();
+      this.routerService.navigate(MOBILE_TRANSLATION_CONNECTION_PATH);
       return;
     }
     this.setPreferredMode('reader');

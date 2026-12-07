@@ -1,4 +1,8 @@
-import { currentBrowserTheme, onDidChangeBrowserTheme } from '@/base/browser/browserPreferences';
+import {
+  currentBrowserTheme,
+  getBrowserThemePreference,
+  onDidChangeBrowserTheme,
+} from '@/base/browser/browserPreferences';
 import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
 import { Emitter } from '@hamsterbase/foundation/event';
@@ -20,11 +24,14 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
   const active = new Emitter<boolean>();
   const clipboardFocus = new Emitter<void>();
   const back = new Emitter<void>();
-  const syncSystemBars = () =>
+  const syncAppearance = () =>
     plugin
-      .setSystemBarsAppearance({ lightBackground: currentBrowserTheme() === 'light' })
-      .catch((error: unknown) => console.warn('同步系统栏外观失败', error));
-  onDidChangeBrowserTheme(() => void syncSystemBars());
+      .setSystemBarsAppearance({
+        lightBackground: currentBrowserTheme() === 'light',
+        themePreference: getBrowserThemePreference(),
+      })
+      .catch((error: unknown) => console.warn('同步原生外观失败', error));
+  onDidChangeBrowserTheme(() => void syncAppearance());
   let receivedInsetsChange = false;
   if (platform === 'android') {
     await plugin.addListener('clipboardFocus', () => clipboardFocus.fire());
@@ -33,17 +40,18 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
       applySystemBarInsets(insets);
     });
   }
-  const [{ debug, isIPad, hideTranslationEntries, systemBarInsets }] = await Promise.all([
+  const [{ debug, version, isIPad, hideTranslationEntries, systemBarInsets }] = await Promise.all([
     plugin.info(),
     plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
     plugin.addListener('back', () => back.fire()),
-    syncSystemBars(),
+    syncAppearance(),
   ]);
   if (!receivedInsetsChange && systemBarInsets) applySystemBarInsets(systemBarInsets);
   return {
     platform,
     isIPad: platform === 'ios' && isIPad === true,
     debug,
+    version: version || undefined,
     files,
     async searchIndex(libraryId, request) {
       const { rows } = await plugin.searchIndex({
