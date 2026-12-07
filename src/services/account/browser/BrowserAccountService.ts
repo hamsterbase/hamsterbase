@@ -1,5 +1,7 @@
 import { Emitter } from '@hamsterbase/foundation/event';
 import { DisposableStore, toDisposable } from '@hamsterbase/foundation/lifecycle';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import type { AccountAction, AccountService, CloudAccount } from '../common/accountService';
 import { authenticate, endSession, fetchProfile, SessionExpiredError } from './cloudAccountApi';
 
@@ -33,7 +35,7 @@ export class BrowserAccountService implements AccountService {
   private readonly changed = this.disposables.add(new Emitter<void>());
   readonly onDidChange = this.changed.event;
 
-  constructor() {
+  constructor(@IAnalyticsService private readonly analytics: AnalyticsService) {
     const synchronize = () => void this.refresh().catch(() => undefined);
     const storageChanged = (event: StorageEvent) => {
       if (event.storageArea !== localStorage || (event.key !== storageKey && event.key !== null))
@@ -69,7 +71,14 @@ export class BrowserAccountService implements AccountService {
       accountId: token.accountId ?? null,
       allProductsUnlocked: false,
     });
-    await this.refresh();
+    try {
+      await this.refresh();
+    } finally {
+      this.analytics.track(ANALYTICS_EVENTS.ACCOUNT_AUTH_SUCCESS, {
+        action,
+        unlocked: this.saved?.allProductsUnlocked === true,
+      });
+    }
   }
 
   async refresh(): Promise<void> {

@@ -15,9 +15,11 @@
   padding: 0;
   border: 0;
   border-radius: 9999px;
-  background: var(--hb-ink);
-  color: var(--hb-canvas);
-  transition: opacity 0.12s;
+  background: var(--hb-accent);
+  color: var(--hb-accent-contrast);
+  transition:
+    background-color 0.12s,
+    opacity 0.12s;
 }
 
 .m-annotation-save-btn::after {
@@ -27,7 +29,7 @@
 }
 
 .m-annotation-save-btn:active:not(:disabled) {
-  opacity: 0.85;
+  background: var(--hb-accent-hover);
 }
 
 .m-annotation-save-btn:disabled {

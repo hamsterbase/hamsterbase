@@ -3,6 +3,8 @@ import {
   type WebpageService,
   type WebpageSearchResults,
 } from '@/services/webpage/common/webpageService';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import {
   IWebpageInteractionService,
   type WebpageInteractionService,
@@ -45,6 +47,7 @@ export class DesktopSearchController extends DesktopOverlayController {
   state: WebpageSearchResults = { items: [], pending: false, partial: false, supportsBody: false };
   private activeIdValue: string | undefined;
   private list: HTMLElement | undefined;
+  private searchReported = false;
   /** 打开前的焦点位置，取消搜索时回到这里。 */
   private readonly returnFocus =
     document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
@@ -54,6 +57,7 @@ export class DesktopSearchController extends DesktopOverlayController {
     @IDesktopOverlayService desktopOverlayService: DesktopOverlayService,
     @IWebpageService private readonly webpageService: WebpageService,
     @IWebpageInteractionService private readonly interaction: WebpageInteractionService,
+    @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     super(options, desktopOverlayService);
     this._register(webpageService.onDidChange(() => this.refresh()));
@@ -111,12 +115,28 @@ export class DesktopSearchController extends DesktopOverlayController {
   open(id: string): void {
     const webpage = this.state.items.find((item) => item.id === id);
     if (!webpage) return;
+    if (!this.searchReported && this.searching) {
+      this.searchReported = true;
+      this.analytics.track(ANALYTICS_EVENTS.SEARCH_USED, {
+        scope: this.state.supportsBody ? 'fulltext' : 'metadata',
+        has_result: true,
+        clicked_result: true,
+      });
+    }
     this.dispose();
     void this.interaction.openWebpage(webpage.id);
   }
 
   /** 取消搜索（Esc、点击外部、再次按快捷键）时焦点回到打开前的位置。 */
   close(): void {
+    if (!this.searchReported && this.searching) {
+      this.searchReported = true;
+      this.analytics.track(ANALYTICS_EVENTS.SEARCH_USED, {
+        scope: this.state.supportsBody ? 'fulltext' : 'metadata',
+        has_result: this.state.items.length > 0,
+        clicked_result: false,
+      });
+    }
     const target = this.returnFocus;
     this.dispose();
     if (target?.isConnected) target.focus({ preventScroll: true });

@@ -11,6 +11,8 @@ import type {
 } from '@/mobile/services/setup/mobileSetupService';
 import type { WebLibraryConfigurationStore } from '@/apps/web/services/libraryConfiguration';
 import type { GoogleDriveTokens } from '@/core/googleDrive';
+import type { AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 
 /** 浏览器端移动端资料库初始化服务。 */
@@ -29,10 +31,19 @@ export class BrowserMobileSetupService implements MobileSetupService {
   constructor(
     private readonly store: WebLibraryConfigurationStore,
     private readonly finish: () => void,
-    readonly enterExperience: () => Promise<void>,
+    private readonly openExperience: () => Promise<void>,
+    private readonly analytics: AnalyticsService,
   ) {
     void this.refresh();
   }
+
+  readonly enterExperience = async (): Promise<void> => {
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'experience',
+      storage: 'memory',
+    });
+    await this.openExperience();
+  };
 
   get state(): Readonly<MobileSetupState> {
     return this.status;
@@ -55,11 +66,20 @@ export class BrowserMobileSetupService implements MobileSetupService {
 
   readonly create = async (request: MobileCreateLibraryInput): Promise<void> => {
     await this.store.create(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'create',
+      storage: 's3',
+    });
     this.finish();
   };
 
   readonly restore = async (request: MobileRestoreLibraryInput): Promise<void> => {
     await this.store.restore(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'restore',
+      storage: 's3',
+      method: request.viaQr ? 'qr' : 'manual',
+    });
     this.finish();
   };
 
@@ -68,6 +88,11 @@ export class BrowserMobileSetupService implements MobileSetupService {
 
   readonly createGoogleDrive = async (request: MobileGoogleDriveLibraryInput): Promise<void> => {
     await this.store.createGoogleDrive(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'create',
+      storage: 'google-drive',
+      method: 'oauth',
+    });
     this.finish();
   };
 
@@ -78,6 +103,11 @@ export class BrowserMobileSetupService implements MobileSetupService {
     request: MobileRestoreGoogleDriveLibraryInput,
   ): Promise<void> => {
     await this.store.restoreGoogleDrive(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'restore',
+      storage: 'google-drive',
+      method: 'oauth',
+    });
     this.finish();
   };
 }

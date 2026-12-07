@@ -70,6 +70,7 @@
   --hub-border-panel: var(--hb-menu-border);
   --hub-border-strong: var(--hb-checkbox-border);
   --hub-primary-solid: var(--hb-accent);
+  --hub-primary-solid-hover: var(--hb-accent-hover);
   --hub-primary-contrast: var(--hb-accent-contrast);
   --hub-error-solid: var(--hb-compact-dialog-danger);
   --hub-error-contrast: var(--hb-danger-contrast);
@@ -164,7 +165,7 @@ textarea:focus-visible {
   outline: none;
 }
 
-/* 批注用卡片外框、调宽手柄用分隔线表达焦点，避免叠加全局紫色方框。 */
+/* 批注用卡片外框、调宽手柄用分隔线表达焦点，避免叠加全局焦点方框。 */
 [data-annotation-quote]:focus-visible,
 [data-resize-handle]:focus-visible {
   outline: none;

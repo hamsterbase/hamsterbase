@@ -17,6 +17,7 @@ export interface MobileWebpageRowProps {
   readonly readerState?: MobileReaderLocationState;
   /** 搜索结果中需要高亮的关键词，标题、正文片段和域名中的匹配部分会被标出。 */
   readonly highlightTerms?: readonly string[];
+  readonly onOpen?: () => void;
 }
 
 export function MobileWebpageRow({
@@ -25,12 +26,18 @@ export function MobileWebpageRow({
   snippet,
   readerState,
   highlightTerms,
+  onOpen,
 }: MobileWebpageRowProps) {
   const domain = webpageDomain(webpage.url) || localize('library.localSnapshot');
 
   return (
     <li className="m-article-item" data-testid="mobile-webpage-item">
-      <Link to={mobileReaderPath(webpage.id)} state={readerState} className="m-article-link">
+      <Link
+        to={mobileReaderPath(webpage.id)}
+        state={readerState}
+        className="m-article-link"
+        onClick={onOpen}
+      >
         <div className="m-article-title-row">
           {!webpage.isOpened && <span className="m-unopened-dot" aria-hidden />}
           <div className={webpage.isRead ? 'm-article-title is-read' : 'm-article-title'}>

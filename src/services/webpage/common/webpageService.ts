@@ -145,7 +145,10 @@ export interface WebpageService {
   readAllAnnotations(): Promise<readonly WebpageAnnotationCollection[]>;
   /** 静默保存跨端阅读书签；不改变网页更新时间，也不阻塞阅读体验。 */
   updateReadingProgress(webpageId: WebpageId, progress: ReadingProgress): Promise<void>;
-  importUrl(input: WebpageUrlInput): Promise<{ id: WebpageId; duplicate: boolean }>;
+  importUrl(
+    input: WebpageUrlInput,
+    limitSource?: 'url_import' | 'share',
+  ): Promise<{ id: WebpageId; duplicate: boolean }>;
   upgradeBookmarkSnapshot(id: WebpageId, file: File): Promise<void>;
   importCapture(input: WebpageUrlInput, file: File): Promise<WebpageId>;
   importFiles(

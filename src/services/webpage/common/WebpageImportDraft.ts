@@ -2,7 +2,10 @@ import { Emitter } from '@hamsterbase/foundation/event';
 import { errorMessage } from '@/base/utils/error';
 import { localize } from '@/base/locales/nls';
 import { extractWebpageLink, parseHttpUrl } from '@/core/webpageUrl';
+import { snapshotFormat } from '@/core/snapshotFileName';
 import type { WebpageId } from '@/core/domainTypes';
+import type { AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import type { ClipboardLink, WebImportHost } from '@/platform/web-import/common/webImportHost';
 import type { WebpageService } from './webpageService';
 
@@ -28,6 +31,7 @@ export class WebpageImportDraft {
     readonly host: WebImportHost,
     private readonly webpages: WebpageService,
     clip?: ClipboardLink,
+    private readonly analytics?: AnalyticsService,
   ) {
     this.confirmation = !!clip;
     if (clip) this.setInput(clip.url, clip.title);
@@ -113,18 +117,35 @@ export class WebpageImportDraft {
     if (!snapshot) {
       if (existing) return { id: existing.id, kind: 'existing' };
       const saved = await this.webpages.importUrl(input);
+      if (!saved.duplicate) {
+        this.analytics?.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+          source: this.confirmation ? 'clipboard' : 'url',
+          format: 'bookmark',
+          count_bucket: '1',
+        });
+      }
       return { id: saved.id, kind: saved.duplicate ? 'existing' : 'bookmark' };
     }
     const capture = await this.host.native?.capture(input.url);
     if (!capture) return;
     if (existing) {
       await this.webpages.upgradeBookmarkSnapshot(existing.id, capture.file);
+      this.analytics?.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+        source: 'bookmark_upgrade',
+        format: snapshotFormat(capture.file.name),
+        count_bucket: '1',
+      });
       return { id: existing.id, kind: 'snapshot' };
     }
     const url = capture.url || input.url;
     const title =
       this.titleEdited || url === input.url ? input.title || capture.title : capture.title;
     const id = await this.webpages.importCapture({ ...input, url, title }, capture.file);
+    this.analytics?.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+      source: this.confirmation ? 'clipboard' : 'capture',
+      format: snapshotFormat(capture.file.name),
+      count_bucket: '1',
+    });
     return { id, kind: 'snapshot' };
   }
 

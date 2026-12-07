@@ -1,4 +1,6 @@
 import { IWebImportHost, type WebImportHost } from '@/platform/web-import/common/webImportHost';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import {
   IClipboardService,
   type ClipboardService,
@@ -105,6 +107,7 @@ export class BrowserWebpageInteractionService
     @INavigationService private readonly navigationService: NavigationService,
     @ICommandService private readonly commandService: ICommandService,
     @IContextKeyService contextKeyService: ContextKeyService,
+    @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     super();
     this.translation = this._register(
@@ -154,9 +157,18 @@ export class BrowserWebpageInteractionService
     if (this.readerMode.status !== 'ready') return;
     if (!this.translations.ready && !this.translations.error) return;
     if (!configuredTranslationConnection(this.translations.config)) {
+      if (!restart) {
+        this.analytics.track(ANALYTICS_EVENTS.TRANSLATION_ENABLED, { configured: false });
+      }
       this.showToast({ message: localize('translation.configureFirst') });
       this.openTranslationSettings();
       return;
+    }
+    if (!restart) {
+      this.analytics.track(ANALYTICS_EVENTS.TRANSLATION_ENABLED, {
+        configured: true,
+        display_mode: this.translation.mode,
+      });
     }
     if (this.readerMode.displayMode === 'snapshot') this.toggleReaderMode();
     this.translation.show(restart);

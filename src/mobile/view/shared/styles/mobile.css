@@ -1332,12 +1332,12 @@ button.m-row {
 
 .m-button.is-primary,
 .m-app a.m-button.is-primary {
-  background: var(--hb-ink);
-  color: var(--hb-canvas);
+  background: var(--hb-accent);
+  color: var(--hb-accent-contrast);
 }
 
 .m-button.is-primary:active {
-  opacity: 0.88;
+  background: var(--hb-accent-hover);
 }
 
 .m-button.is-danger {
@@ -1372,8 +1372,8 @@ button.m-row {
 }
 
 .m-float-action.is-solid {
-  background: var(--hb-ink);
-  color: var(--hb-canvas);
+  background: var(--hb-accent);
+  color: var(--hb-accent-contrast);
   box-shadow: var(--m-float-shadow);
 }
 
@@ -1384,6 +1384,11 @@ button.m-row {
 .m-float-action:active:not(:disabled) {
   transform: scale(0.985);
   opacity: 0.88;
+}
+
+.m-float-action.is-solid:active:not(:disabled) {
+  background: var(--hb-accent-hover);
+  opacity: 1;
 }
 
 .m-float-action:disabled {
@@ -1639,7 +1644,7 @@ button.m-row {
 }
 
 .m-input-box:focus-within {
-  border-color: var(--hb-checkbox-border);
+  border-color: var(--hb-accent);
   background: var(--hb-canvas);
 }
 

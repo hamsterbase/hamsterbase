@@ -27,6 +27,8 @@ import {
   IPreferencesService,
   type PreferencesService,
 } from '@/platform/preferences/common/preferencesService';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import {
   IWebpageService,
   type WebpageService,
@@ -181,6 +183,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     @IMobileToastService private readonly toastService: MobileToastService,
     @IClipboardService clipboardService: ClipboardService,
     @IClientIdService clientIdService: ClientIdService,
+    @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     super();
     this.progress = this._register(
@@ -274,9 +277,18 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     if (this.readerStatusValue !== 'ready') return;
     if (!this.translations.ready && !this.translations.error) return;
     if (!configuredTranslationConnection(this.translations.config)) {
+      if (!restart) {
+        this.analytics.track(ANALYTICS_EVENTS.TRANSLATION_ENABLED, { configured: false });
+      }
       this.toastService.show({ message: localize('translation.configureFirst') });
       this.routerService.navigate(MOBILE_TRANSLATION_CONNECTION_PATH);
       return;
+    }
+    if (!restart) {
+      this.analytics.track(ANALYTICS_EVENTS.TRANSLATION_ENABLED, {
+        configured: true,
+        display_mode: this.translation.mode,
+      });
     }
     this.setPreferredMode('reader');
     this.translation.show(restart);

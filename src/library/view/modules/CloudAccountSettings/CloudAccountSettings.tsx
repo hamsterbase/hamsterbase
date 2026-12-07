@@ -10,12 +10,15 @@ import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktop
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { utilityStyles } from '@/library/view/shared/styles/utilityStyles';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { IAccountService } from '@/services/account/common/accountService';
 import { FREE_WEBPAGE_LIMIT } from '@/services/webpage/common/webpageService';
 import { AccountCredentialsForm } from './components/AccountCredentialsForm/AccountCredentialsForm';
 import { accountSettingsStyles as styles } from './styles/accountSettingsStyles';
 
 export function CloudAccountSettings() {
+  const analytics = useService(IAnalyticsService);
   const accounts = useService(IAccountService);
   const clipboard = useService(IClipboardService);
   const toast = useDesktopToast();
@@ -88,6 +91,9 @@ export function CloudAccountSettings() {
           href={website + 'pricing/'}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            analytics.track(ANALYTICS_EVENTS.ACCOUNT_UPGRADE_CLICK, { target: 'pricing' })
+          }
         >
           {localize('account.buyAction')}
           <ArrowUpRight aria-hidden size={13} strokeWidth={1.9} />
@@ -109,6 +115,9 @@ export function CloudAccountSettings() {
           href={redeem.href}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            analytics.track(ANALYTICS_EVENTS.ACCOUNT_UPGRADE_CLICK, { target: 'redeem' })
+          }
         >
           {localize('account.redeemAction')}
           <ArrowUpRight aria-hidden size={13} strokeWidth={1.8} />

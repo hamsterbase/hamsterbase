@@ -10,6 +10,8 @@ import type {
   RestoreGoogleDriveLibraryRequest,
   RestoreLibraryRequest,
 } from '@/apps/web/services/libraryConfiguration';
+import type { AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 
 import type { WebLibrarySetupService, LibraryInitializationState } from './webLibrarySetupService';
@@ -26,10 +28,19 @@ export class LibraryInitializationModel implements WebLibrarySetupService {
   constructor(
     private readonly libraryInitialization: WebLibraryConfigurationStore,
     private readonly finish: () => void,
-    readonly enterExperience: () => Promise<void>,
+    private readonly openExperience: () => Promise<void>,
+    private readonly analytics: AnalyticsService,
   ) {
     void this.refresh();
   }
+
+  readonly enterExperience = async (): Promise<void> => {
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'experience',
+      storage: 'memory',
+    });
+    await this.openExperience();
+  };
 
   readonly refresh = async (): Promise<void> => {
     this.status.error = undefined;
@@ -51,11 +62,20 @@ export class LibraryInitializationModel implements WebLibrarySetupService {
 
   readonly create = async (request: CreateLibraryRequest): Promise<void> => {
     await this.libraryInitialization.create(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'create',
+      storage: 's3',
+    });
     this.finish();
   };
 
   readonly restore = async (request: RestoreLibraryRequest): Promise<void> => {
     await this.libraryInitialization.restore(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'restore',
+      storage: 's3',
+      method: 'manual',
+    });
     this.finish();
   };
 
@@ -64,6 +84,11 @@ export class LibraryInitializationModel implements WebLibrarySetupService {
 
   readonly createGoogleDrive = async (request: CreateGoogleDriveLibraryRequest): Promise<void> => {
     await this.libraryInitialization.createGoogleDrive(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'create',
+      storage: 'google-drive',
+      method: 'oauth',
+    });
     this.finish();
   };
 
@@ -74,6 +99,11 @@ export class LibraryInitializationModel implements WebLibrarySetupService {
     request: RestoreGoogleDriveLibraryRequest,
   ): Promise<void> => {
     await this.libraryInitialization.restoreGoogleDrive(request);
+    this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+      action: 'restore',
+      storage: 'google-drive',
+      method: 'oauth',
+    });
     this.finish();
   };
 

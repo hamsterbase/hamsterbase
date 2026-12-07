@@ -8,9 +8,12 @@ import type {
   MobileGoogleDriveLibraryInput,
   MobileLegacyExportState,
   MobileRestoreGoogleDriveLibraryInput,
+  MobileRestoreLibraryInput,
   MobileSetupService,
 } from '@/mobile/services/setup/mobileSetupService';
 import type { MobileToastService } from '@/mobile/services/toast/mobileToastService';
+import type { AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import type { GoogleDriveTokens } from '@/core/googleDrive';
 import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
@@ -36,6 +39,7 @@ export class MobileWebviewSetupService implements MobileSetupService {
     private readonly change: ChangeLibrary,
     private hasLegacyData: boolean,
     private readonly toast: MobileToastService,
+    private readonly analytics: AnalyticsService,
     private readonly error?: string,
   ) {}
   get state() {
@@ -153,31 +157,46 @@ export class MobileWebviewSetupService implements MobileSetupService {
     return prepareS3Folder(storage.config, mobileS3Transport(this.host));
   }
   createLocal(name: string) {
-    return this.change(() => this.registry.create({ name }, mobileS3Transport(this.host)));
+    return this.change(async () => {
+      await this.registry.create({ name }, mobileS3Transport(this.host));
+      this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+        action: 'create',
+        storage: 'folder',
+      });
+    });
   }
   create(input: MobileCreateLibraryInput) {
-    return this.change(() =>
-      this.registry.create(
+    return this.change(async () => {
+      await this.registry.create(
         {
           name: input.name ?? '',
           connection: input.storage.config,
           backedUpRecoveryPhrase: input.recoveryPhrase,
         },
         mobileS3Transport(this.host),
-      ),
-    );
+      );
+      this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+        action: 'create',
+        storage: 's3',
+      });
+    });
   }
-  restore(input: MobileCreateLibraryInput) {
-    return this.change(() =>
-      this.registry.create(
+  restore(input: MobileRestoreLibraryInput) {
+    return this.change(async () => {
+      await this.registry.create(
         {
           name: input.name ?? '',
           connection: input.storage.config,
           recoveryPhrase: input.recoveryPhrase,
         },
         mobileS3Transport(this.host),
-      ),
-    );
+      );
+      this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+        action: 'restore',
+        storage: 's3',
+        method: input.viaQr ? 'qr' : 'manual',
+      });
+    });
   }
   authorizeGoogleDrive(signal?: AbortSignal) {
     const transport = mobileS3Transport(this.host);
@@ -192,8 +211,8 @@ export class MobileWebviewSetupService implements MobileSetupService {
     return listGoogleDriveFolderLibraries(tokens, existingScopes, mobileS3Transport(this.host));
   }
   createGoogleDrive(input: MobileGoogleDriveLibraryInput) {
-    return this.change(() =>
-      this.registry.create(
+    return this.change(async () => {
+      await this.registry.create(
         {
           name: input.name,
           googleDrive: {
@@ -203,12 +222,17 @@ export class MobileWebviewSetupService implements MobileSetupService {
           googleDriveRestore: false,
         },
         mobileS3Transport(this.host),
-      ),
-    );
+      );
+      this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+        action: 'create',
+        storage: 'google-drive',
+        method: 'oauth',
+      });
+    });
   }
   restoreGoogleDrive(input: MobileRestoreGoogleDriveLibraryInput) {
-    return this.change(() =>
-      this.registry.create(
+    return this.change(async () => {
+      await this.registry.create(
         {
           name: input.name,
           googleDrive: {
@@ -218,7 +242,12 @@ export class MobileWebviewSetupService implements MobileSetupService {
           googleDriveRestore: true,
         },
         mobileS3Transport(this.host),
-      ),
-    );
+      );
+      this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
+        action: 'restore',
+        storage: 'google-drive',
+        method: 'oauth',
+      });
+    });
   }
 }

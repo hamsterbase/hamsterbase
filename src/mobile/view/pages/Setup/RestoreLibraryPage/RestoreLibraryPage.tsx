@@ -3,6 +3,8 @@ import { ChevronRight, CircleCheck, ScanLine, ShieldCheck } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { errorMessage } from '@/base/utils/error';
 import {
   GoogleOAuthCancelledError,
@@ -29,6 +31,7 @@ import { MobileGoogleDriveRestoreSection } from './MobileGoogleDriveRestoreSecti
 
 /** 移动端从 S3 或 Google Drive 恢复已有资料库。 */
 export function RestoreLibraryPage() {
+  const analytics = useService(IAnalyticsService);
   const setupService = useService(IMobileSetupService);
   const navigation = useService(ILibraryNavigationService);
   const [provider, setProvider] = useState<'s3' | 'google-drive'>('s3');
@@ -59,6 +62,7 @@ export function RestoreLibraryPage() {
 
   const useScannedConnection = useCallback(
     ({ name, config, recoveryPhrase }: LibraryConnection) => {
+      analytics.track(ANALYTICS_EVENTS.SYNC_QR_SCANNED);
       setScan((previous) => ({
         revision: (previous?.revision ?? 0) + 1,
         values: { ...config, name, prefix: config.prefix ?? '' },
@@ -69,7 +73,7 @@ export function RestoreLibraryPage() {
       setExisting(undefined);
       setScannerOpen(false);
     },
-    [],
+    [analytics],
   );
 
   const handleSubmit = async (submission: MobileS3FormSubmission) => {
@@ -87,7 +91,7 @@ export function RestoreLibraryPage() {
     }
     setBusy(true);
     try {
-      await setupService.restore({ ...submission, recoveryPhrase: parsed });
+      await setupService.restore({ ...submission, recoveryPhrase: parsed, viaQr: Boolean(scan) });
     } catch (cause) {
       if (cause instanceof ExistingMobileLibraryError) setExisting(cause);
       setError(errorMessage(cause));

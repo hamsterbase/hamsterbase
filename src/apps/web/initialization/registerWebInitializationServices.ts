@@ -1,3 +1,5 @@
+import { BrowserAnalyticsService } from '@/platform/analytics/browser/BrowserAnalyticsService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { BrowserPreferencesService } from '@/platform/preferences/browser/BrowserPreferencesService';
 import { BrowserAccountService } from '@/services/account/browser/BrowserAccountService';
 import { IAccountService } from '@/services/account/common/accountService';
@@ -12,7 +14,9 @@ import { IWebLibrarySetupService } from './services/library-initialization/webLi
 
 export function registerWebInitializationServices(host: BrowserLaunchService) {
   const services = new ServiceCollection();
-  services.set(IAccountService, new BrowserAccountService());
+  const analytics = new BrowserAnalyticsService();
+  services.set(IAnalyticsService, analytics);
+  services.set(IAccountService, new BrowserAccountService(analytics));
   services.set(ILibraryNavigationService, host);
   services.set(IPreferencesService, new BrowserPreferencesService());
   services.set(IClipboardService, new BrowserClipboardService());
@@ -22,6 +26,7 @@ export function registerWebInitializationServices(host: BrowserLaunchService) {
       host.libraryInitialization,
       () => host.finishInitialization(),
       () => host.enterExperience(),
+      analytics,
     ),
   );
   return new InstantiationService(services, true);

@@ -32,6 +32,7 @@ export interface MobileRestoreLibraryInput {
   readonly storage: S3StorageConnection;
   readonly name?: string;
   readonly recoveryPhrase: string;
+  readonly viaQr?: boolean;
 }
 
 export interface MobileGoogleDriveLibraryInput {

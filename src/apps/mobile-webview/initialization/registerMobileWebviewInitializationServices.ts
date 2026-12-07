@@ -2,6 +2,8 @@ import { ServiceCollection, InstantiationService } from '@hamsterbase/foundation
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
 import { BrowserMobileToastService } from '@/mobile/services/toast/BrowserMobileToastService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
+import { BrowserAnalyticsService } from '@/platform/analytics/browser/BrowserAnalyticsService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import {
   IMobileAppUpdateService,
   type MobileAppUpdateService,
@@ -26,12 +28,14 @@ export function registerMobileWebviewInitializationServices(
   error?: string,
 ) {
   const services = new ServiceCollection();
+  const analytics = new BrowserAnalyticsService();
   const toast = new BrowserMobileToastService();
   const navigation = new MobileWebviewNavigation(
     registry,
     async () => {},
     async () => {},
   );
+  services.set(IAnalyticsService, analytics);
   services.set(ILibraryNavigationService, navigation);
   services.set(IMobileAppUpdateService, appUpdate);
   services.set(IClipboardService, new BrowserClipboardService());
@@ -46,6 +50,7 @@ export function registerMobileWebviewInitializationServices(
       (save) => navigation.change(save),
       hasLegacyData,
       toast,
+      analytics,
       error,
     ),
   );

@@ -19,6 +19,8 @@ import {
   IExtensionHostService,
   type ExtensionHostService,
 } from '@/platform/chrome-extension/common/extensionHost';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import type { PendingClipRecord } from '@/platform/chrome-extension/common/clipStore';
 import { ILibraryService, type LibraryService } from '@/services/library/common/libraryService';
 import { IWebpageService, type WebpageService } from '@/services/webpage/common/webpageService';
@@ -59,6 +61,7 @@ export class ExtensionClipContribution extends Disposable implements StartupCont
     @IWebpageInteractionService private readonly interactionService: WebpageInteractionService,
     @INavigationService private readonly navigationService: NavigationService,
     @ICommandService private readonly commandService: ICommandService,
+    @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     super();
     if (!extensionHost.isExtension) {
@@ -148,6 +151,13 @@ export class ExtensionClipContribution extends Disposable implements StartupCont
           url: pending.url,
         },
       ]);
+      if (result?.status === 'done') {
+        this.analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+          source: 'extension',
+          format: 'mhtml',
+          count_bucket: '1',
+        });
+      }
       const webpageId =
         result?.status === 'done'
           ? result.webpageId

@@ -25,7 +25,7 @@
   --hb-sidebar-muted: lch(40.714 1 139.088);
   --hb-sidebar-ink: lch(10.179 0 139.088);
   --hb-sidebar-heading: lch(20.357 1 139.088);
-  --hb-selection-active: #ebebef;
+  --hb-selection-active: #eaeeed;
   --hb-control: #ffffff;
   --hb-control-hover: #f7f7f7;
   --hb-input: #ffffff;
@@ -33,8 +33,8 @@
   --hb-checkbox-border: lch(69.4 0 142.924);
   --hb-separator: #f0f0f0;
   --hb-annotation-tint: 45%;
-  --hb-accent: #6264d9;
-  --hb-accent-hover: #5557c7;
+  --hb-accent: #1f9b90;
+  --hb-accent-hover: #19877d;
   --hb-accent-contrast: #ffffff;
   --hb-ink: #282a28;
   --hb-body: #373936;
@@ -46,7 +46,7 @@
   --hb-divider: lch(94.6 0 142.924);
   --hb-danger: #ad0707;
   --hb-danger-contrast: #ffffff;
-  --hb-accent-soft: #eeedfc;
+  --hb-accent-soft: #e4f5f3;
   --hb-success: #587c0c;
   --hb-overlay: #00000033;
   --hb-panel-shadow: 0 3px 6px -2px #00000005, 0 1px 1px #0000000a;
@@ -79,8 +79,8 @@
   --hb-tag-active: lch(95 0 282);
   --hb-tag-active-ink: lch(10 0 282);
   --hb-tag-checkbox-border: lch(54.1 0 282);
-  --hb-tag-accent: lch(53 52.26 286.91);
-  --hb-tag-accent-contrast: lch(100 5 286.91);
+  --hb-tag-accent: var(--hb-accent);
+  --hb-tag-accent-contrast: var(--hb-accent-contrast);
   --hb-code-comment: #6a737d;
   --hb-code-keyword: #a62638;
   --hb-code-string: #176336;
@@ -117,7 +117,7 @@
   --hb-sidebar-muted: var(--hb-muted);
   --hb-sidebar-ink: var(--hb-ink);
   --hb-sidebar-heading: var(--hb-body);
-  --hb-selection-active: #343541;
+  --hb-selection-active: #313638;
   --hb-control: #25262b;
   --hb-control-hover: #303138;
   --hb-input: #202126;
@@ -125,8 +125,8 @@
   --hb-checkbox-border: var(--hb-faint);
   --hb-separator: #2b2c32;
   --hb-annotation-tint: 18%;
-  --hb-accent: #7779e5;
-  --hb-accent-hover: #898bee;
+  --hb-accent: #1f968c;
+  --hb-accent-hover: #25a89d;
   --hb-ink: #ececec;
   --hb-body: #e3e3e3;
   --hb-muted: #aaaaaa;
@@ -135,7 +135,7 @@
   --hb-line: #303138;
   --hb-divider: #303138;
   --hb-danger: #f48771;
-  --hb-accent-soft: #30304b;
+  --hb-accent-soft: #18302e;
   --hb-success: #73c991;
   --hb-overlay: #00000066;
   --hb-panel-shadow: 0 3px 6px -2px #00000026, 0 1px 1px #00000033;
@@ -186,7 +186,7 @@
   --hb-faint: #878d96;
   --hb-line: #dfe2e8;
   --hb-soft: #e5e7ec;
-  --hb-accent: #5258cc;
+  --hb-accent: #187d75;
   --hb-surface: var(--hb-canvas);
   --hb-control: var(--hb-canvas);
   --hb-selected: var(--hb-soft);
@@ -253,5 +253,5 @@
   --hb-faint: #6c6c72;
   --hb-line: #232429;
   --hb-divider: #232429;
-  --hb-accent: #7d89e8;
+  --hb-accent: #22a095;
 }

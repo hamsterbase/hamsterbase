@@ -1,4 +1,6 @@
 import { InstantiationService, ServiceCollection } from '@hamsterbase/foundation/instantiation';
+import { BrowserAnalyticsService } from '@/platform/analytics/browser/BrowserAnalyticsService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { BrowserMobileAppUpdateService } from '@/platform/app-update/browser/BrowserMobileAppUpdateService';
 import { IMobileAppUpdateService } from '@/platform/app-update/common/mobileAppUpdateService';
 import { BrowserClipboardService } from '@/platform/clipboard/browser/BrowserClipboardService';
@@ -16,7 +18,9 @@ import { BrowserMobileSetupService } from './services/BrowserMobileSetupService'
 
 export function registerWebMobileInitializationServices(host: BrowserLaunchService) {
   const services = new ServiceCollection();
-  services.set(IAccountService, new BrowserAccountService());
+  const analytics = new BrowserAnalyticsService();
+  services.set(IAnalyticsService, analytics);
+  services.set(IAccountService, new BrowserAccountService(analytics));
   services.set(ILibraryNavigationService, host);
   services.set(IPreferencesService, new BrowserPreferencesService('mobile'));
   services.set(IClipboardService, new BrowserClipboardService());
@@ -28,6 +32,7 @@ export function registerWebMobileInitializationServices(host: BrowserLaunchServi
       host.libraryInitialization,
       () => host.finishInitialization(),
       () => host.enterExperience(),
+      analytics,
     ),
   );
   return new InstantiationService(services, true);

@@ -7,6 +7,11 @@ import { INavigationService } from '@/library/workbench/navigation/navigationSer
 import { IMobileRouterService } from '@/mobile/services/router/mobileRouterService';
 import { mobileReaderPath } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import {
+  ANALYTICS_EVENTS,
+  webpageSaveCountBucket,
+} from '@/platform/analytics/common/analyticsEvents';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
@@ -21,8 +26,14 @@ export function startSharedImports(
   host: MobileHost,
   canImport: () => boolean,
 ) {
-  const [pages, library, imports] = services.invokeFunction(
-    (a) => [a.get(IWebpageService), a.get(ILibraryService), a.get(IWebImportHost)] as const,
+  const [pages, library, imports, analytics] = services.invokeFunction(
+    (a) =>
+      [
+        a.get(IWebpageService),
+        a.get(ILibraryService),
+        a.get(IWebImportHost),
+        a.get(IAnalyticsService),
+      ] as const,
   );
   // 剪贴板链接已在资料库中时视为已处理，不再提示保存。
   const skipSavedLink = () => {
@@ -75,13 +86,20 @@ export function startSharedImports(
         try {
           for (const item of await queue.list()) {
             if (!ready()) break;
-            const saved = await pages.importUrl(item);
+            const saved = await pages.importUrl(item, 'share');
             await queue.remove(item.name);
             last = saved.id;
             if (!saved.duplicate) count++;
           }
         } catch (error) {
           failure = errorMessage(error);
+        }
+        if (count > 0) {
+          analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+            source: 'share',
+            format: 'bookmark',
+            count_bucket: webpageSaveCountBucket(count),
+          });
         }
         const summary = count ? localize('import.sharedSaved', { count }) : '';
         if (summary || failure || last)

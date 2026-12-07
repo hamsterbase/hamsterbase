@@ -1,4 +1,10 @@
 import { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
+import { snapshotFormat } from '@/core/snapshotFileName';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import {
+  ANALYTICS_EVENTS,
+  webpageSaveCountBucket,
+} from '@/platform/analytics/common/analyticsEvents';
 import {
   IWebImportHost,
   type WebImportHost,
@@ -82,11 +88,15 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
     @IDesktopOverlayService desktopOverlayService: DesktopOverlayService,
     @IWebpageService private readonly webpageService: WebpageService,
     @IAccountService private readonly accounts: AccountService,
+    @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     super(options, desktopOverlayService);
-    this.link = this._register(new WebpageImportDraft(host, webpageService, clip));
+    this.link = this._register(new WebpageImportDraft(host, webpageService, clip, analytics));
     this.tab = clip ? 'link' : 'files';
     this.openedOverLimit = webpageService.getState().items.length > FREE_WEBPAGE_LIMIT;
+    if (this.limitReached) {
+      this.analytics.track(ANALYTICS_EVENTS.FREE_LIMIT_REACHED, { source: 'upload_dialog' });
+    }
     this.onDidChange = Event.any(
       this.onStatusChange,
       accounts.onDidChange,
@@ -194,6 +204,14 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
       const results = await this.webpageService.importFiles(
         candidates.map(({ file, title, url }) => ({ file, title, url })),
       );
+      const savedCandidates = candidates.filter((_, index) => results[index]?.status === 'done');
+      if (savedCandidates.length > 0) {
+        this.analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+          source: 'file',
+          format: snapshotFormat(savedCandidates[0]!.file.name),
+          count_bucket: webpageSaveCountBucket(savedCandidates.length),
+        });
+      }
       if (this.disposed) return;
       this.applyResults(candidates, results);
       const ignored = results.filter((item) => item.status === 'ignored').length;

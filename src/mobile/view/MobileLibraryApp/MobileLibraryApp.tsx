@@ -6,6 +6,7 @@ import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { ClipboardBanner } from '@/base/react/webpage-import/ClipboardBanner/ClipboardBanner';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { IWebImportHost, type ClipboardLink } from '@/platform/web-import/common/webImportHost';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
@@ -50,10 +51,11 @@ export function MobileLibraryApp() {
   const location = useLocation();
   const host = useService(IWebImportHost);
   const pages = useService(IWebpageService);
+  const analytics = useService(IAnalyticsService);
   useWatchEvent(host.onDidChange);
   const [draft, setDraft] = useState<WebpageImportDraft>();
   const open = (clip?: ClipboardLink) => {
-    setDraft(new WebpageImportDraft(host, pages, clip));
+    setDraft(new WebpageImportDraft(host, pages, clip, analytics));
     if (clip) host.dismiss();
   };
   const activeTab = getActiveMobileTab(location.pathname);

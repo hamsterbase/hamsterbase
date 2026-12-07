@@ -1,3 +1,5 @@
+import { BrowserAnalyticsService } from '@/platform/analytics/browser/BrowserAnalyticsService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { BrowserPreferencesService } from '@/platform/preferences/browser/BrowserPreferencesService';
 import { BrowserAccountService } from '@/services/account/browser/BrowserAccountService';
 import { IAccountService } from '@/services/account/common/accountService';
@@ -22,13 +24,15 @@ export async function registerElectronInitializationServices(
   onError?: (message: string) => void,
 ) {
   const services = new ServiceCollection();
-  services.set(IAccountService, new BrowserAccountService());
+  const analytics = new BrowserAnalyticsService();
+  services.set(IAnalyticsService, analytics);
+  services.set(IAccountService, new BrowserAccountService(analytics));
   const selection = new ElectronFolderSelectionService(bridge, onError);
   services.set(IPreferencesService, new BrowserPreferencesService());
   services.set(IClipboardService, new ElectronClipboardService(bridge));
   services.set(IFolderSelectionService, selection);
   services.set(IRecentFolderActions, new ElectronRecentFolderActions(bridge, windows));
-  services.set(IFolderCreationService, new ElectronFolderCreationService(bridge));
+  services.set(IFolderCreationService, new ElectronFolderCreationService(bridge, analytics));
   // 读完最近列表再渲染，首屏直接显示侧栏，不把加载中的空列表当成「无最近资料库」。
   await selection.refresh();
   return new InstantiationService(services, true);

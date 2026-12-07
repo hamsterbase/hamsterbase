@@ -22,14 +22,14 @@
   height: 4px;
   overflow: hidden;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--hb-ink) 12%, transparent);
+  background: color-mix(in srgb, var(--hb-accent) 18%, transparent);
 }
 
 .m-legacy-export-track > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--hb-ink);
+  background: var(--hb-accent);
 }
 
 .m-legacy-export-track > .is-indeterminate {

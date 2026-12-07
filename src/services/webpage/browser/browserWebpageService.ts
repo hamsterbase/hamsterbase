@@ -26,6 +26,11 @@ import { webpageId, type WebpageId } from '@/core/domainTypes';
 import { ILibraryService, type LibraryService } from '@/services/library/common/libraryService';
 import { IAccountService, type AccountService } from '@/services/account/common/accountService';
 import { ISynapseService, type SynapseService } from '@/services/synapse/common/synapseService';
+import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
+import {
+  ANALYTICS_EVENTS,
+  type FreeLimitSource,
+} from '@/platform/analytics/common/analyticsEvents';
 import { UnsupportedFormatError } from '@hamsterbase-vendor/synapse';
 import type {
   WebpageDraftInput,
@@ -93,6 +98,7 @@ export class BrowserWebpageService implements WebpageService {
     @ILibraryService private readonly libraryService: LibraryService,
     @ISynapseService private readonly synapseService: SynapseService,
     @IAccountService private readonly accountService: AccountService,
+    @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     this.syncCoordinator = new WebpageSyncCoordinator(this.createSyncHost());
     this.libraryService.onDidChange(() => {
@@ -177,6 +183,7 @@ export class BrowserWebpageService implements WebpageService {
 
   open(id: WebpageId, source: WebpageOpenSource): void {
     if (id === this.draftSession?.id) return;
+    this.analytics.track(ANALYTICS_EVENTS.WEBPAGE_OPENED, { source });
     this.openIntent = { id, source };
     if (this.selectedId !== id || this.state.info.phase === 'error') {
       void this.select(id).catch(() => undefined);
@@ -223,6 +230,9 @@ export class BrowserWebpageService implements WebpageService {
       updatedAt: now,
     };
     await this.updateWebpage(targetId, { kind: 'addAnnotation', annotation });
+    this.analytics.track(ANALYTICS_EVENTS.ANNOTATION_CREATED, {
+      has_note: Boolean(annotation.note.trim()),
+    });
     return annotation;
   }
 
@@ -340,7 +350,7 @@ export class BrowserWebpageService implements WebpageService {
     );
   }
 
-  importUrl(input: WebpageUrlInput) {
+  importUrl(input: WebpageUrlInput, limitSource: 'url_import' | 'share' = 'url_import') {
     return this.enqueue(async () => {
       const namespace = await this.requireNamespace();
       const url = parseHttpUrl(input.url);
@@ -348,7 +358,7 @@ export class BrowserWebpageService implements WebpageService {
       const existing = await this.findUrl(namespace, url);
       if (existing && existing.summary.isDeleted !== 1)
         return { id: catalogEntry(existing).id, duplicate: true };
-      await this.ensureImportCapacity(namespace);
+      await this.ensureImportCapacity(namespace, limitSource);
       const saved = existing
         ? await namespace.edit(catalogEntry(existing).id, { kind: 'deleted', value: false })
         : await namespace.importUrl({
@@ -361,13 +371,15 @@ export class BrowserWebpageService implements WebpageService {
     });
   }
 
-  private async ensureImportCapacity(namespace: LibraryDocuments) {
+  private async ensureImportCapacity(namespace: LibraryDocuments, source: FreeLimitSource) {
     if (
       !this.accountService.account?.allProductsUnlocked &&
       (await namespace.entries()).filter(({ summary }) => summary.isDeleted !== 1).length >=
         FREE_WEBPAGE_LIMIT
-    )
+    ) {
+      this.analytics.track(ANALYTICS_EVENTS.FREE_LIMIT_REACHED, { source });
       throw new Error(localize('account.limitReached', { limit: FREE_WEBPAGE_LIMIT }));
+    }
   }
 
   private async capturedFile(file: File) {
@@ -415,13 +427,13 @@ export class BrowserWebpageService implements WebpageService {
       let saved: SavedWebpage;
       if (existing) {
         const restore = existing.summary.isDeleted === 1;
-        if (restore) await this.ensureImportCapacity(namespace);
+        if (restore) await this.ensureImportCapacity(namespace, 'capture');
         saved = await namespace.replaceSnapshot(catalogEntry(existing).id, snapshot, restore);
       } else {
         const contentId = await contentHash(snapshot.bytes);
         const owner = collectAssetOwners(await namespace.entries()).get(contentId);
         if (owner && owner.summary.isDeleted !== 1) return owner.id;
-        await this.ensureImportCapacity(namespace);
+        await this.ensureImportCapacity(namespace, 'capture');
         saved = owner
           ? await namespace.edit(owner.id, { kind: 'deleted', value: false })
           : await this.storeSnapshot(
@@ -459,7 +471,7 @@ export class BrowserWebpageService implements WebpageService {
             });
             continue;
           }
-          if (enforceCapacity) await this.ensureImportCapacity(namespace);
+          if (enforceCapacity) await this.ensureImportCapacity(namespace, 'file');
           let saved: SavedWebpage;
           if (owner) {
             saved = await namespace.edit(owner.id, { kind: 'deleted', value: false });
@@ -558,6 +570,13 @@ export class BrowserWebpageService implements WebpageService {
         }
         if (reason) throw new Error(localize('error.unknown', { reason }));
         throw new Error(localize('upload.failed'));
+      }
+      if (result?.status === 'done') {
+        this.analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+          source: 'extension',
+          format: snapshotFormat(current.file.name),
+          count_bucket: '1',
+        });
       }
       if (this.draftSession?.id === current.id) {
         this.draftSession = undefined;

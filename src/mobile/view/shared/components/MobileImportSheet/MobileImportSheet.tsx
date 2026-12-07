@@ -8,7 +8,9 @@ import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { errorMessage } from '@/base/utils/error';
 import { LinkImportFields } from '@/base/react/webpage-import/LinkImportFields/LinkImportFields';
-import { fallbackTitle } from '@/core/snapshotFileName';
+import { fallbackTitle, snapshotFormat } from '@/core/snapshotFileName';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { mobileReaderPath } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
@@ -17,6 +19,7 @@ import type { WebpageImportDraft } from '@/services/webpage/common/WebpageImport
 import './mobileImportSheet.css';
 
 export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft; close(): void }) {
+  const analytics = useService(IAnalyticsService);
   const pages = useService(IWebpageService);
   const reader = useService(IMobileReaderService);
   const toast = useService(IMobileToastService);
@@ -65,6 +68,13 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
       if (result?.error) {
         toast.show({ message: result.error, variant: 'error' });
         return;
+      }
+      if (result?.status === 'done') {
+        analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+          source: 'file',
+          format: snapshotFormat(file.name),
+          count_bucket: '1',
+        });
       }
       close();
       toast.show({

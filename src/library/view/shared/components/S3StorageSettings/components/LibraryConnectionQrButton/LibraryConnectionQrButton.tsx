@@ -2,7 +2,10 @@ import { Button, Dialog, Spinner } from '@hamsterbase/ui';
 import { CircleAlert, QrCode, ShieldAlert } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
+import { useService } from '@/base/react/useService';
 import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { libraryConnectionQrStyles as styles } from './styles/libraryConnectionQrStyles';
 
 type QrState =
@@ -13,6 +16,7 @@ type QrState =
 
 /** 设置页「连接移动设备」入口：按需生成含凭据的连接二维码，关闭弹窗即丢弃。 */
 export function LibraryConnectionQrButton({ load }: { load: () => Promise<LibraryConnectionQr> }) {
+  const analytics = useService(IAnalyticsService);
   const [state, setState] = useState<QrState>({ status: 'closed' });
   const currentRequest = useRef<Promise<LibraryConnectionQr>>(undefined);
 
@@ -22,7 +26,10 @@ export function LibraryConnectionQrButton({ load }: { load: () => Promise<Librar
     setState({ status: 'loading' });
     void next.then(
       (qr) => {
-        if (currentRequest.current === next) setState({ status: 'ready', qr });
+        if (currentRequest.current === next) {
+          setState({ status: 'ready', qr });
+          analytics.track(ANALYTICS_EVENTS.SYNC_QR_SHOWN);
+        }
       },
       () => {
         // 不展示底层错误详情，避免凭据相关内容出现在界面或日志中。

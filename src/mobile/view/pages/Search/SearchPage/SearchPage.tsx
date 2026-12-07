@@ -1,10 +1,12 @@
 import { CircleAlert, LoaderCircle, Search } from 'lucide-react';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import {
   MOBILE_SEARCH_QUERY_PARAM,
@@ -22,6 +24,7 @@ import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageR
  * 从阅读器返回时据此恢复。
  */
 export function SearchPage() {
+  const analytics = useService(IAnalyticsService);
   const webpageService = useService(IWebpageService);
   const scrollRestorationService = useService(IMobileScrollRestorationService);
 
@@ -43,11 +46,51 @@ export function SearchPage() {
   const { items: results, pending, partial, supportsBody } = webpageService.search(query);
   const status = pending ? 'search.localPending' : partial ? 'search.localPartial' : undefined;
 
+  const sessionRef = useRef({
+    searched: false,
+    reported: false,
+    supportsBody: false,
+    hasResult: false,
+  });
+  if (searching) {
+    sessionRef.current.searched = true;
+    sessionRef.current.supportsBody = supportsBody;
+    sessionRef.current.hasResult = results.length > 0;
+  }
+
+  const bindContainer = useCallback(
+    (node: HTMLElement | null) => {
+      scrollRestorationService.bindScrollContainer(node);
+      if (node !== null) return;
+      const session = sessionRef.current;
+      if (session.searched && !session.reported) {
+        session.reported = true;
+        analytics.track(ANALYTICS_EVENTS.SEARCH_USED, {
+          scope: session.supportsBody ? 'fulltext' : 'metadata',
+          has_result: session.hasResult,
+          clicked_result: false,
+        });
+      }
+    },
+    [analytics, scrollRestorationService],
+  );
+
+  const reportSearchOpen = () => {
+    const session = sessionRef.current;
+    if (session.reported || !searching) return;
+    session.reported = true;
+    analytics.track(ANALYTICS_EVENTS.SEARCH_USED, {
+      scope: supportsBody ? 'fulltext' : 'metadata',
+      has_result: true,
+      clicked_result: true,
+    });
+  };
+
   const readerState: MobileReaderLocationState = { backTo: mobileSearchPath(query) };
 
   return (
     <main
-      ref={scrollRestorationService.bindScrollContainer}
+      ref={bindContainer}
       className="m-page"
       data-testid="mobile-search-page"
       onTouchMove={() => {
@@ -86,6 +129,7 @@ export function SearchPage() {
                     dateFormatter={dateFormatter}
                     readerState={readerState}
                     highlightTerms={highlightTerms}
+                    onOpen={reportSearchOpen}
                   />
                 ))}
               </ul>

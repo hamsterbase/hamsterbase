@@ -9,6 +9,11 @@ import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { errorMessage } from '@/base/utils/error';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import {
+  ANALYTICS_EVENTS,
+  type AccountUpgradeTarget,
+} from '@/platform/analytics/common/analyticsEvents';
 import { IAccountService } from '@/services/account/common/accountService';
 import { FREE_WEBPAGE_LIMIT } from '@/services/webpage/common/webpageService';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
@@ -21,6 +26,7 @@ import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/Mobil
 
 /** 移动端 HamsterBase Cloud 账户与权益二级页：未登录时只给出登录入口，登录表单在独立的三级页。 */
 export function AccountPage() {
+  const analytics = useService(IAnalyticsService);
   const host = useService(IMobileHostService);
   const accounts = useService(IAccountService);
   const clipboard = useService(IClipboardService);
@@ -64,7 +70,12 @@ export function AccountPage() {
   };
 
   const externalIcon = <ArrowUpRight size={16} strokeWidth={1.75} />;
-  const externalLink = (id: string, title: string, href: string): SettingsItem => ({
+  const externalLink = (
+    id: string,
+    title: string,
+    href: string,
+    target: AccountUpgradeTarget,
+  ): SettingsItem => ({
     id,
     type: 'link',
     title,
@@ -73,12 +84,13 @@ export function AccountPage() {
     target: '_blank',
     rel: 'noopener noreferrer',
     'data-external-link': true,
-    onClick: host.onActiveChange
-      ? (event) => {
-          event.preventDefault();
-          host.openExternal(event.currentTarget.href);
-        }
-      : undefined,
+    onClick: (event) => {
+      analytics.track(ANALYTICS_EVENTS.ACCOUNT_UPGRADE_CLICK, { target });
+      if (host.onActiveChange) {
+        event.preventDefault();
+        host.openExternal(event.currentTarget.href);
+      }
+    },
   });
   const accountIdItem: SettingsItem = {
     id: 'account-id',
@@ -130,9 +142,9 @@ export function AccountPage() {
             },
             ...(unlocked
               ? []
-              : [externalLink('buy', localize('account.buy'), website + 'pricing/')]),
+              : [externalLink('buy', localize('account.buy'), website + 'pricing/', 'pricing')]),
             ...(!unlocked && account
-              ? [externalLink('redeem', localize('account.redeem'), redeem.href)]
+              ? [externalLink('redeem', localize('account.redeem'), redeem.href, 'redeem')]
               : []),
           ]}
         />

@@ -24,7 +24,7 @@ export const sheetLayerStyles = {
   Panel: 'hbm:box-border hbm:w-full hbm:overflow-y-auto hbm:overscroll-contain hbm:bg-panel hbm:outline-none hbm:[box-shadow:var(--hbm-shadow-modal)]',
   PanelPlacement: {
     bottom: clsx(
-      'hbm:max-w-(--hbm-panel-max-width) hbm:max-h-[calc(100dvh-3rem-var(--hbm-inset-top))] hbm:rounded-t-(--hbm-radius-xl)',
+      'hbm:max-h-[calc(100dvh-3rem-var(--hbm-inset-top))] hbm:rounded-t-(--hbm-radius-xl)',
       'hbm:pl-[max(1rem,var(--hbm-inset-left))] hbm:pr-[max(1rem,var(--hbm-inset-right))]',
       'hbm:pb-[calc(1rem+var(--hbm-inset-bottom))]',
       'hbm:motion-safe:animate-[hbm-rise_var(--hbm-duration-enter)_cubic-bezier(0.2,0.8,0.2,1)]',
