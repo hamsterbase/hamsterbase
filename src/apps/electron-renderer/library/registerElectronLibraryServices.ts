@@ -4,6 +4,8 @@ import { ElectronDesktopPreferencesService } from '../services/desktop-preferenc
 import { IDesktopPreferencesService } from '../services/desktop-preferences/desktopPreferencesService';
 import { ElectronInboxServerService } from '../services/inbox-server/ElectronInboxServerService';
 import { IInboxServerService } from '../services/inbox-server/inboxServerService';
+import { ElectronLegacyFolderImportService } from '../services/legacy-folder-import/ElectronLegacyFolderImportService';
+import { ILegacyFolderImportService } from '@/platform/legacy-folder-import/common/legacyFolderImportService';
 import { IAppUpdateService } from '@/platform/app-update/common/appUpdateService';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import {
@@ -36,6 +38,7 @@ export async function registerElectronLibraryServices(
   services.set(IFolderStorageService, storage);
   services.set(IFolderWindowService, windows);
   services.set(IInboxServerService, await ElectronInboxServerService.create(bridge));
+  services.set(ILegacyFolderImportService, new ElectronLegacyFolderImportService(bridge));
   services.set(IDesktopPreferencesService, await ElectronDesktopPreferencesService.create(bridge));
   if (bridge.runtime.os === 'macos')
     services.set(IAppUpdateService, await ElectronAppUpdateService.create(bridge));

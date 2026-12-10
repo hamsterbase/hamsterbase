@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   CircleUserRound,
   Database,
+  Download,
   Languages,
   ShieldCheck,
   Sun,
@@ -17,6 +18,7 @@ import { SidebarGroup } from '@hamsterbase/ui';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import {
   DESKTOP_SETTINGS_DESKTOP_PATH,
+  DESKTOP_SETTINGS_IMPORT_PATH,
   DESKTOP_SETTINGS_LIBRARY_PATH,
   DESKTOP_SETTINGS_ACCOUNT_PATH,
   DESKTOP_SETTINGS_THEME_PATH,
@@ -45,6 +47,9 @@ export function SettingsLayout({
     state: location.state,
   });
   const onLibraryClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_LIBRARY_PATH, {
+    state: location.state,
+  });
+  const onImportClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_IMPORT_PATH, {
     state: location.state,
   });
   const onPrivacyClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_PRIVACY_PATH, {
@@ -154,6 +159,18 @@ export function SettingsLayout({
                     active: location.pathname === DESKTOP_SETTINGS_LIBRARY_PATH,
                     onClick: onLibraryClick,
                   },
+                  ...(!imports.native
+                    ? [
+                        {
+                          id: 'import',
+                          href: DESKTOP_SETTINGS_IMPORT_PATH,
+                          icon: <Download size={16} strokeWidth={1.5} />,
+                          label: localize('import.section'),
+                          active: location.pathname === DESKTOP_SETTINGS_IMPORT_PATH,
+                          onClick: onImportClick,
+                        },
+                      ]
+                    : []),
                 ]}
               />
               {imports.native?.platform !== 'ios' && (

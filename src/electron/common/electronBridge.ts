@@ -10,6 +10,7 @@ import type {
   RecentFolder,
 } from '@/core/folderLibrary';
 import type { InboxServerState } from '@/core/inboxServer';
+import type { LegacyFolderImportState } from '@/core/legacyFolderImport';
 import type { DesktopPreferencesState } from '@/core/desktopPreferences';
 import type { WebpageSnapshotFormat } from '@/core/documentModels';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
@@ -31,6 +32,7 @@ export type DesktopChange =
   | FolderChange
   | { update: AppUpdateState }
   | { inboxServer: InboxServerState }
+  | { legacyFolderImport: LegacyFolderImportState }
   | { desktopPreferences: DesktopPreferencesState }
   | { fullScreen: boolean }
   | { webpageSaved: ElectronWebpageSavedEvent };
@@ -58,6 +60,9 @@ export interface ElectronBridge {
   readonly inboxServer: ElectronInboxServerCommands & {
     onChange(listener: (state: InboxServerState) => void): () => void;
   };
+  readonly legacyFolderImport: ElectronLegacyFolderImportCommands & {
+    onChange(listener: (state: LegacyFolderImportState) => void): () => void;
+  };
   readonly desktopPreferences: ElectronDesktopPreferencesCommands & {
     onChange(listener: (state: DesktopPreferencesState) => void): () => void;
   };
@@ -82,6 +87,12 @@ export interface ElectronInboxServerCommands {
   getState(): Promise<InboxServerState>;
   setEnabled(enabled: boolean): Promise<InboxServerState>;
   regenerateToken(): Promise<InboxServerState>;
+}
+
+export interface ElectronLegacyFolderImportCommands {
+  chooseFolder(): Promise<string | undefined>;
+  start(folder: string): Promise<LegacyFolderImportState>;
+  stop(): Promise<void>;
 }
 
 /** preload 和主进程之间的具名 IPC，只在 Electron 适配实现内使用。 */

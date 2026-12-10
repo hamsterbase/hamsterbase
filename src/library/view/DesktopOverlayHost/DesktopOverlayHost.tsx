@@ -13,6 +13,7 @@ import { DesktopToast } from '@/library/view/overlays/DesktopToast/DesktopToast'
 import { DesktopAnnotationOverlay } from '@/library/view/overlays/DesktopAnnotationOverlay/DesktopAnnotationOverlay';
 import { DesktopUploadDialog } from '@/library/view/overlays/DesktopUploadDialog/DesktopUploadDialog';
 import { DesktopHamsterbaseImportDialog } from '@/library/view/overlays/DesktopHamsterbaseImportDialog/DesktopHamsterbaseImportDialog';
+import { DesktopLegacyFolderImportDialog } from '@/library/view/overlays/DesktopLegacyFolderImportDialog/DesktopLegacyFolderImportDialog';
 import { DesktopSearchDialog } from '@/library/view/overlays/DesktopSearchDialog/DesktopSearchDialog';
 
 export function DesktopOverlayHost() {
@@ -52,6 +53,7 @@ export function DesktopOverlayHost() {
       <DesktopToast />
       <DesktopUploadDialog />
       <DesktopHamsterbaseImportDialog />
+      <DesktopLegacyFolderImportDialog />
       <DesktopSearchDialog />
       <DesktopSmartViewDialog />
       <DesktopConfirmDialog />

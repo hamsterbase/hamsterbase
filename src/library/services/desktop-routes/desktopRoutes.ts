@@ -8,6 +8,7 @@ export const DESKTOP_SETTINGS_PRIVACY_PATH = '/desktop/settings/privacy';
 export const DESKTOP_SETTINGS_TRANSLATION_PATH = '/desktop/settings/translation';
 export const DESKTOP_SETTINGS_DESKTOP_PATH = '/desktop/settings/desktop';
 export const DESKTOP_SETTINGS_LIBRARY_PATH = '/desktop/settings/library';
+export const DESKTOP_SETTINGS_IMPORT_PATH = '/desktop/settings/import';
 
 export const DESKTOP_WEBPAGES_PATH = '/desktop/webpages';
 export const DESKTOP_WEBPAGES_LIBRARY_PATH = '/desktop/webpages/library';

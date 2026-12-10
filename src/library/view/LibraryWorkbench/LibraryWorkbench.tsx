@@ -14,6 +14,7 @@ import { WebpagePage } from '@/library/view/pages/Webpages/Library/WebpagePage/W
 import { LanguagePage } from '@/library/view/pages/Settings/LanguagePage/LanguagePage';
 import { AccountPage } from '@/library/view/pages/Settings/AccountPage/AccountPage';
 import { TranslationPage } from '@/library/view/pages/Settings/TranslationPage/TranslationPage';
+import { ImportPage } from '@/library/view/pages/Settings/ImportPage/ImportPage';
 import { LibraryPage } from '@/library/view/pages/Settings/LibraryPage/LibraryPage';
 import { ThemePage } from '@/library/view/pages/Settings/ThemePage/ThemePage';
 import { PrivacyPage } from '@/library/view/pages/Settings/PrivacyPage/PrivacyPage';
@@ -32,6 +33,8 @@ export interface LibraryWorkbenchProps {
   readonly syncButton: ReactNode;
   readonly storageSettings: ReactNode;
   readonly desktopSettings?: ReactNode;
+  readonly inboxServerSettings?: ReactNode;
+  readonly hasLegacyFolderImport?: boolean;
   readonly cacheDescription?: string;
   readonly compactSidebar?: boolean;
   readonly sidebarFooter?: ReactNode;
@@ -41,6 +44,8 @@ export function LibraryWorkbench({
   syncButton,
   storageSettings,
   desktopSettings,
+  inboxServerSettings,
+  hasLegacyFolderImport,
   cacheDescription,
   compactSidebar,
   sidebarFooter,
@@ -115,6 +120,15 @@ export function LibraryWorkbench({
                       <LibraryPage
                         storageSettings={storageSettings}
                         cacheDescription={cacheDescription}
+                      />
+                    }
+                  />
+                  <Route
+                    path="import"
+                    element={
+                      <ImportPage
+                        inboxServerSettings={inboxServerSettings}
+                        hasLegacyFolderImport={hasLegacyFolderImport}
                       />
                     }
                   />

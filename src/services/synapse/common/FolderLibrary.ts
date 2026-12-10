@@ -1,4 +1,5 @@
 import { localize } from '@/base/locales/nls';
+import { abortReason } from '@/base/utils/abortSignal';
 import {
   deriveLibraryScope,
   MissingAssetChunkError,
@@ -12,6 +13,12 @@ import { encodeLibraryConnectionQr } from '@/core/libraryConnectionQr';
 import { s3ConnectionConfigSchema } from '@/core/s3ConnectionConfigSchema';
 import { SNAPSHOT_GZIP_MEDIA_TYPES, type S3ConnectionConfig } from '@/core/storageConnection';
 import type { FolderLibraryInfo, FolderSyncState } from '@/core/folderLibrary';
+import {
+  WEBPAGE_SUMMARY_SCHEMA_VERSION,
+  WebpageDocument,
+  type WebpageInput,
+  type WebpageUrlInput,
+} from '@/core/documentModels';
 import { webpageId, type WebpageId } from '@/core/domainTypes';
 import type { GoogleDriveTokens } from '@/core/googleDrive';
 import {
@@ -48,6 +55,7 @@ type Source = Awaited<ReturnType<typeof inspectFolderLibrary>>;
 
 export class FolderLibrary {
   readonly documents: LibraryDocuments;
+  private cloudAbort = new AbortController();
   private connection?: S3ConnectionConfig;
   private googleDrive?: GoogleDriveFolderConfig;
   private googleDriveRemote?: ObjectStorage;
@@ -64,6 +72,7 @@ export class FolderLibrary {
   private stopRetry?: () => void;
   private closed = false;
   private syncPaused = false;
+  private batchDirty = false;
   private backgroundDownload = false;
   private preferenceWrite = Promise.resolve();
   private tokenWrite = Promise.resolve();
@@ -233,11 +242,13 @@ export class FolderLibrary {
       },
       {
         fetch: this.transport?.fetch,
+        signal: () => this.cloudAbort.signal,
         onTokensUpdated: (updated) => this.persistGoogleDriveTokens(updated),
       },
     );
     this.googleDriveRemote = createGoogleDriveRemote(config.rootId, tokenProvider, {
       fetch: this.transport?.fetch,
+      signal: () => this.cloudAbort.signal,
     });
   }
 
@@ -325,11 +336,13 @@ export class FolderLibrary {
         },
         {
           fetch: this.transport?.fetch,
+          signal: () => this.cloudAbort.signal,
           onTokensUpdated: (updated) => this.persistGoogleDriveTokens(updated),
         },
       );
       await updateGoogleDriveLibraryManifestName(gdrive.rootId, trimmed, tokenProvider, {
         fetch: this.transport?.fetch,
+        signal: () => this.cloudAbort.signal,
       }).catch(() => undefined);
     }
   }
@@ -341,12 +354,14 @@ export class FolderLibrary {
     let latestTokens = tokens;
     const tokenProvider = createStaticGoogleDriveTokenProvider(tokens, {
       fetch: this.transport?.fetch,
+      signal: () => this.cloudAbort.signal,
       onTokensUpdated: (updated) => {
         latestTokens = updated;
       },
     });
     const manifest = await findGoogleDriveLibraryManifest(this.googleDrive.rootId, tokenProvider, {
       fetch: this.transport?.fetch,
+      signal: () => this.cloudAbort.signal,
     });
     const manifestScope = manifest ? await deriveLibraryScope(manifest.recoveryPhrase) : undefined;
     if (manifestScope !== this.scope) {
@@ -431,7 +446,11 @@ export class FolderLibrary {
     if (this.connection) {
       return {
         directory: 's3/' + syncTarget(this.connection),
-        remote: remoteFor(this.connection, this.transport),
+        remote: remoteFor(this.connection, {
+          ...this.transport,
+          maxAttempts: 1,
+          signal: () => this.cloudAbort.signal,
+        }),
       };
     }
     if (this.googleDrive && this.googleDriveRemote) {
@@ -492,6 +511,23 @@ export class FolderLibrary {
   setSyncPaused(paused: boolean) {
     if (this.closed) return;
     this.syncPaused = paused;
+    if (!paused && this.hasCloud && this.queued.size > 0) {
+      this.running ??= Promise.resolve().then(() => this.drain());
+      void this.running.catch(() => undefined);
+    }
+  }
+
+  /** 切库前提前暂停云同步并中止在途云请求，避免本地 flush 被仅云端条目的拉取阻塞。 */
+  pauseAndAbortCloud(): () => void {
+    const wasPaused = this.syncPaused;
+    this.syncPaused = true;
+    this.cloudAbort.abort(abortReason());
+    return () => {
+      if (!this.closed) {
+        this.cloudAbort = new AbortController();
+        this.syncPaused = wasPaused;
+      }
+    };
   }
 
   /** 仅在存在独立云端副本时执行全量同步；纯本地文件夹不重复扫描磁盘。 */
@@ -655,9 +691,76 @@ export class FolderLibrary {
     }
   }
 
+  /** 批量导入专用句柄：uploadAsset 可并发执行，saveItem 串行落盘，结束时统一 sync 到文件夹。 */
+  createBatchImporter() {
+    if (this.closed) throw new Error(localize('folder.error.libraryClosed'));
+    let saveTail: Promise<void> = Promise.resolve();
+    const serializeSave = <T>(operation: () => Promise<T>): Promise<T> => {
+      const run = saveTail.then(operation);
+      saveTail = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      return run;
+    };
+    return {
+      existingAssetIds: async (): Promise<Set<string>> => {
+        const entries = await this.documents.entries();
+        const ids = new Set<string>();
+        for (const { summary } of entries) {
+          if (summary.isDeleted === 1) continue;
+          if (typeof summary.snapshotAssetId === 'string') ids.add(summary.snapshotAssetId);
+          if (typeof summary.importContentId === 'string') ids.add(summary.importContentId);
+        }
+        return ids;
+      },
+      saveWebpage: (input: WebpageInput, bytes: Uint8Array, fileName: string, mediaType: string) =>
+        this.trackDocument(
+          (async () => {
+            if (this.closed) throw new Error(localize('folder.error.libraryClosed'));
+            const asset = await this.disk.uploadAsset(bytes, { fileName, mediaType });
+            return serializeSave(async () => {
+              if (this.closed) throw new Error(localize('folder.error.libraryClosed'));
+              const doc = WebpageDocument.create(input, asset);
+              const id = doc.getId();
+              const committed = doc.commit();
+              const summary = doc.getSummary();
+              await this.disk.saveItem(id, committed, summary, WEBPAGE_SUMMARY_SCHEMA_VERSION);
+              this.batchDirty = true;
+              return { id, summary };
+            });
+          })(),
+        ),
+      saveUrl: (input: WebpageUrlInput) =>
+        this.trackDocument(
+          serializeSave(async () => {
+            if (this.closed) throw new Error(localize('folder.error.libraryClosed'));
+            const doc = WebpageDocument.createUrl(input);
+            const id = doc.getId();
+            const committed = doc.commit();
+            const summary = doc.getSummary();
+            await this.disk.saveItem(id, committed, summary, WEBPAGE_SUMMARY_SCHEMA_VERSION);
+            this.batchDirty = true;
+            return { id, summary };
+          }),
+        ),
+      flush: () =>
+        this.trackDocument(
+          (async () => {
+            await saveTail;
+            if (!this.batchDirty || this.closed) return;
+            await this.disk.sync();
+            this.batchDirty = false;
+            if (this.hasCloud) this.schedule({ kind: 'full' });
+          })(),
+        ),
+    };
+  }
+
   async close() {
     this.closed = true;
     this.stopRetry?.();
+    this.cloudAbort.abort(abortReason());
     await Promise.allSettled([
       this.preferenceWrite,
       this.tokenWrite,

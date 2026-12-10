@@ -15,7 +15,7 @@ export interface DirectImportResult {
   readonly format: WebpageSnapshotFormat;
 }
 
-function extractDocumentMetadata(
+export function extractDocumentMetadata(
   name: string,
   bytes: Uint8Array<ArrayBuffer>,
   fallbackUrl?: string,

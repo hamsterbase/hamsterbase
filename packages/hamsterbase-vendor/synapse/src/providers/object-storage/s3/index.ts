@@ -34,6 +34,10 @@ export interface S3StorageOptions {
   readonly requestHandler?: S3ClientConfig['requestHandler'];
   /** 预签名对象 GET 使用的 fetch，默认使用全局 fetch。 */
   readonly fetch?: typeof fetch;
+  /** AWS SDK 单次操作的最大尝试次数，传 1 可关闭 SDK 内部重试退避。 */
+  readonly maxAttempts?: S3ClientConfig['maxAttempts'];
+  /** 取消在途与后续请求；支持传入函数以在重建 AbortController 后动态读取。 */
+  readonly signal?: AbortSignal | (() => AbortSignal | undefined);
   /** 注入预签名时间（测试用）。 */
   readonly now?: () => Date;
 }
@@ -82,6 +86,9 @@ class S3ObjectStorage implements ObjectStorage {
       ...(options.requestHandler === undefined
         ? {}
         : { requestHandler: options.requestHandler }),
+      ...(options.maxAttempts === undefined
+        ? {}
+        : { maxAttempts: options.maxAttempts }),
       credentials: {
         accessKeyId: options.accessKeyId,
         secretAccessKey: options.secretAccessKey,
@@ -94,6 +101,21 @@ class S3ObjectStorage implements ObjectStorage {
     this.fetchImpl = options.fetch ?? ((input, init) =>
       globalThis.fetch(input, init));
     this.nowImpl = options.now ?? (() => new Date());
+  }
+
+  private resolveSignal(): AbortSignal | undefined {
+    const signal = typeof this.options.signal === 'function'
+      ? this.options.signal()
+      : this.options.signal;
+    if (signal?.aborted) {
+      throw signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
+    }
+    return signal;
+  }
+
+  private sendOptions() {
+    const abortSignal = this.resolveSignal();
+    return abortSignal === undefined ? undefined : { abortSignal };
   }
 
   private objectKey(key: string): string {
@@ -131,11 +153,18 @@ class S3ObjectStorage implements ObjectStorage {
     key: string,
     options?: ObjectStorageGetOptions,
   ): Promise<Uint8Array | undefined> {
+    const signal = this.resolveSignal();
     const fresh = options?.fresh === true;
     const reload = !fresh && this.reloadAfterNotFoundKeys.has(key);
+    const init: RequestInit | undefined = fresh || reload || signal !== undefined
+      ? {
+          ...(fresh || reload ? { cache: 'reload' as const } : {}),
+          ...(signal === undefined ? {} : { signal }),
+        }
+      : undefined;
     const response = await this.fetchImpl(
       await this.signedGetUrl(key, fresh),
-      fresh || reload ? { cache: 'reload' } : undefined,
+      init,
     );
     if (response.status === 404) {
       if (!fresh) {
@@ -154,19 +183,25 @@ class S3ObjectStorage implements ObjectStorage {
   }
 
   async put(key: string, bytes: Uint8Array): Promise<void> {
-    await this.client.send(new PutObjectCommand({
-      Bucket: this.options.bucket,
-      Key: this.objectKey(key),
-      Body: bytes,
-    }));
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.options.bucket,
+        Key: this.objectKey(key),
+        Body: bytes,
+      }),
+      this.sendOptions(),
+    );
   }
 
   async delete(key: string): Promise<void> {
     try {
-      await this.client.send(new DeleteObjectCommand({
-        Bucket: this.options.bucket,
-        Key: this.objectKey(key),
-      }));
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.options.bucket,
+          Key: this.objectKey(key),
+        }),
+        this.sendOptions(),
+      );
     } catch (error) {
       if (!isMissing(error)) {
         throw error;
@@ -187,14 +222,17 @@ class S3ObjectStorage implements ObjectStorage {
     const keys: string[] = [];
     let continuationToken: string | undefined;
     do {
-      const output = await this.client.send(new ListObjectsV2Command({
-        Bucket: this.options.bucket,
-        Prefix: listPrefix,
-        Delimiter: '/',
-        ...(continuationToken === undefined
-          ? {}
-          : { ContinuationToken: continuationToken }),
-      }));
+      const output = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.options.bucket,
+          Prefix: listPrefix,
+          Delimiter: '/',
+          ...(continuationToken === undefined
+            ? {}
+            : { ContinuationToken: continuationToken }),
+        }),
+        this.sendOptions(),
+      );
       for (const object of output.Contents ?? []) {
         const fullKey = object.Key;
         if (fullKey === undefined || !fullKey.startsWith(fullDirectory)) {

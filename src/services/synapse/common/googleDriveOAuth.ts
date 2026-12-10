@@ -461,6 +461,7 @@ export function createStaticGoogleDriveTokenProvider(
   initial: GoogleDriveTokens,
   options: {
     readonly fetch?: typeof fetch;
+    readonly signal?: AbortSignal | (() => AbortSignal);
     readonly onTokensUpdated?: (tokens: GoogleDriveTokens) => Promise<void> | void;
   } = {},
 ): GoogleDriveTokenProvider {
@@ -475,7 +476,11 @@ export function createStaticGoogleDriveTokenProvider(
       }
       if (inflight) return inflight;
       inflight = (async () => {
-        const refreshed = await refreshGoogleDriveTokens(current, { fetch: options.fetch });
+        const signal = typeof options.signal === 'function' ? options.signal() : options.signal;
+        const refreshed = await refreshGoogleDriveTokens(current, {
+          fetch: options.fetch,
+          signal,
+        });
         current = refreshed;
         await options.onTokensUpdated?.(refreshed);
         return current.accessToken;

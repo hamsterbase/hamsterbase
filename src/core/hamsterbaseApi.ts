@@ -8,7 +8,7 @@ import {
 import type { WebpageAnnotation, WebpageSnapshotFormat } from './documentModels';
 import { parseHttpUrl } from './webpageUrl';
 
-export const DEFAULT_HAMSTERBASE_PAGE_SIZE = 100;
+export const DEFAULT_HAMSTERBASE_PAGE_SIZE = 1000;
 export const MAX_HAMSTERBASE_LIST_PAGES = 10_000;
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/i;

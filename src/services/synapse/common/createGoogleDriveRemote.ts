@@ -3,6 +3,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { ObjectStorage, ObjectStorageGetOptions } from '@hamsterbase-vendor/synapse';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
+import { sleepAbortable, throwIfAborted } from '@/base/utils/abortSignal';
 import { randomUuid } from '@/base/utils/randomUuid';
 import { isValidGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { parseRecoveryPhrase } from '@/core/recoveryPhrase';
@@ -54,8 +55,15 @@ const manifestSchema = z.object({
   recoveryPhrase: z.string().min(1),
 });
 
+export type AbortSignalSource = AbortSignal | (() => AbortSignal);
+
 export interface GoogleDriveTransportOptions {
   readonly fetch?: typeof fetch;
+  readonly signal?: AbortSignalSource;
+}
+
+function resolveSignal(source?: AbortSignalSource): AbortSignal | undefined {
+  return typeof source === 'function' ? source() : source;
 }
 
 class ConcurrencyLimiter {
@@ -66,22 +74,27 @@ class ConcurrencyLimiter {
   constructor(
     private readonly maxConcurrency: number,
     private readonly minIntervalMs = 0,
+    private readonly signal?: AbortSignalSource,
   ) {}
 
   async run<T>(task: () => Promise<T>): Promise<T> {
+    throwIfAborted(resolveSignal(this.signal));
     if (this.active >= this.maxConcurrency) {
       await new Promise<void>((resolve) => this.queue.push(resolve));
     }
     this.active += 1;
     try {
+      const signal = resolveSignal(this.signal);
+      throwIfAborted(signal);
       if (this.minIntervalMs > 0) {
         const now = Date.now();
         const waitMs = this.lastStartAt + this.minIntervalMs - now;
         this.lastStartAt = Math.max(now, this.lastStartAt + this.minIntervalMs);
         if (waitMs > 0) {
-          await new Promise<void>((resolve) => setTimeout(resolve, waitMs));
+          await sleepAbortable(waitMs, signal);
         }
       }
+      throwIfAborted(resolveSignal(this.signal));
       return await task();
     } finally {
       this.active -= 1;
@@ -162,8 +175,9 @@ function buildMultipartBody(
 class GoogleDriveHttpClient {
   private readonly fetchImpl: typeof fetch;
   private readonly apiOrigin: string;
-  readonly readLimiter = new ConcurrencyLimiter(MAX_READ_CONCURRENCY);
-  readonly writeLimiter = new ConcurrencyLimiter(MAX_WRITE_CONCURRENCY, WRITE_MIN_INTERVAL_MS);
+  private readonly signal?: AbortSignalSource;
+  readonly readLimiter: ConcurrencyLimiter;
+  readonly writeLimiter: ConcurrencyLimiter;
 
   constructor(
     private readonly tokenProvider: GoogleDriveTokenProvider,
@@ -171,6 +185,13 @@ class GoogleDriveHttpClient {
   ) {
     this.fetchImpl = options?.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.apiOrigin = resolveGoogleDriveApiOrigin();
+    this.signal = options?.signal;
+    this.readLimiter = new ConcurrencyLimiter(MAX_READ_CONCURRENCY, 0, this.signal);
+    this.writeLimiter = new ConcurrencyLimiter(
+      MAX_WRITE_CONCURRENCY,
+      WRITE_MIN_INTERVAL_MS,
+      this.signal,
+    );
   }
 
   async request(
@@ -180,15 +201,19 @@ class GoogleDriveHttpClient {
   ): Promise<Response | undefined> {
     let refreshedOn401 = false;
     for (let attempt = 0; ; attempt += 1) {
+      throwIfAborted(resolveSignal(this.signal));
       const accessToken = await this.tokenProvider.getAccessToken({
         forceRefresh: refreshedOn401,
       });
+      throwIfAborted(resolveSignal(this.signal));
       const baseInit = buildInit();
       const headers = new Headers(baseInit.headers);
       headers.set('Authorization', `Bearer ${accessToken}`);
+      const signal = resolveSignal(this.signal);
       const response = await this.fetchImpl(`${this.apiOrigin}${pathAndQuery}`, {
         ...baseInit,
         headers,
+        ...(signal ? { signal } : {}),
       });
 
       if (response.status === 404 && allowMissing) {
@@ -229,7 +254,7 @@ class GoogleDriveHttpClient {
       if (retryable && attempt < MAX_RETRIES) {
         const delayMs =
           Math.min(8000, BASE_BACKOFF_MS * 2 ** attempt) + Math.floor(Math.random() * 250);
-        await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+        await sleepAbortable(delayMs, resolveSignal(this.signal));
         continue;
       }
 

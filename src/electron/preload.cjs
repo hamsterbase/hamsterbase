@@ -81,6 +81,21 @@ const bridge = {
         if (typeof change === 'object' && 'inboxServer' in change) listener(change.inboxServer);
       }),
   },
+  legacyFolderImport: {
+    ...commands(
+      'hb:legacy-folder-import',
+      /** @satisfies {Record<Exclude<keyof Bridge['legacyFolderImport'],'onChange'>,true>} */ ({
+        chooseFolder: true,
+        start: true,
+        stop: true,
+      }),
+    ),
+    onChange: (listener) =>
+      onChange((change) => {
+        if (typeof change === 'object' && 'legacyFolderImport' in change)
+          listener(change.legacyFolderImport);
+      }),
+  },
   desktopPreferences: {
     ...commands(
       'hb:desktop-preferences',
@@ -172,6 +187,7 @@ const bridge = {
         !(
           'update' in change ||
           'inboxServer' in change ||
+          'legacyFolderImport' in change ||
           'desktopPreferences' in change ||
           'fullScreen' in change ||
           'webpageSaved' in change

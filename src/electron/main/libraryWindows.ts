@@ -42,6 +42,7 @@ import { LibraryRegistry } from './libraryRegistry';
 import { FolderInbox } from './FolderInbox';
 import { importDirectSnapshot } from './importInboxWebpage';
 import { InboxLibraryClosedError, InboxServer, type InboxTargetResolution } from './inboxServer';
+import { runLegacyHamsterbaseFolderImport } from './legacyHamsterbaseFolder';
 
 type Picker = Extract<FolderWindowTarget, { kind: 'picker' }>;
 const documentMethods = {
@@ -70,12 +71,16 @@ interface Session {
   library?: FolderLibrary;
   inbox?: FolderInbox;
   importQueue?: Promise<unknown>;
+  legacyImportAbort?: AbortController;
+  legacyImportRun?: Promise<unknown>;
+  closing?: Promise<void>;
   closed?: boolean;
   syncPaused?: boolean;
 }
 
 export class LibraryWindows {
   private readonly sessions = new Map<number, Session>();
+  private readonly closingSessions = new Set<Promise<void>>();
   private readonly failures = new Map<string, string>();
   private readonly forceClosing = new WeakSet<BrowserWindow>();
   private tray?: Tray;
@@ -329,15 +334,23 @@ export class LibraryWindows {
           return false;
         });
         closingLibraries = true;
-        await Promise.all(
-          [...this.sessions.values()].map((session) => {
+        await Promise.all([
+          ...this.closingSessions,
+          ...[...this.sessions.values()].map((session) => {
             session.closed = true;
             session.inbox?.close();
-            return session.library?.close();
+            return this.closeSessionLibrary(session);
           }),
-        );
+        ]);
       } else {
-        await this.inboxServer.close().catch(console.error);
+        await Promise.all([
+          this.inboxServer.close().catch(console.error),
+          ...this.closingSessions,
+          ...[...this.sessions.values()].map((session) => {
+            session.legacyImportAbort?.abort();
+            return session.legacyImportRun?.catch(() => undefined);
+          }),
+        ]);
       }
       this.quitReady = true;
       if (this.tray && !this.tray.isDestroyed()) this.tray.destroy();
@@ -402,9 +415,11 @@ export class LibraryWindows {
       };
       // 渲染页重载或崩溃时自动解除主进程同步暂停，避免资料库长期卡在暂停态。
       contents.on('did-navigate', () => {
+        session.legacyImportAbort?.abort();
         releaseRendererSyncPause();
       });
       contents.on('render-process-gone', () => {
+        session.legacyImportAbort?.abort();
         releaseRendererSyncPause();
       });
       session.inbox = new FolderInbox(
@@ -470,7 +485,7 @@ export class LibraryWindows {
       if (library && this.lastHiddenLibraryFolder === library.folder) {
         this.lastHiddenLibraryFolder = undefined;
       }
-      void library?.close();
+      void this.closeSessionLibrary(session);
       if (!this.quitting) this.update();
     });
     window.once('ready-to-show', () => {
@@ -483,6 +498,20 @@ export class LibraryWindows {
       throw error;
     }
     return session;
+  }
+  private closeSessionLibrary(session: Session): Promise<void> {
+    if (session.closing) return session.closing;
+    const task = (async () => {
+      session.legacyImportAbort?.abort();
+      await session.legacyImportRun?.catch(() => undefined);
+      await session.library?.close();
+    })();
+    session.closing = task;
+    this.closingSessions.add(task);
+    void task.finally(() => {
+      this.closingSessions.delete(task);
+    });
+    return task;
   }
   private async unavailable(session: Session, error: unknown) {
     const lib = session.library!;
@@ -738,6 +767,47 @@ export class LibraryWindows {
         return Reflect.apply(inboxServer[method], inboxServer, args);
       },
     );
+    ipcMain.handle('hb:legacy-folder-import', async (event, method: string, ...args: unknown[]) => {
+      const session = this.sender(event);
+      if (method === 'chooseFolder') {
+        return this.chooseDirectory(session.window);
+      }
+      if (method === 'stop') {
+        session.legacyImportAbort?.abort();
+        return;
+      }
+      if (method === 'start') {
+        if (session.closed || !session.library) {
+          throw new Error(localize('folder.error.libraryClosed'));
+        }
+        if (session.legacyImportAbort) {
+          throw new Error(localize('legacyFolderImport.alreadyRunning'));
+        }
+        const folder = typeof args[0] === 'string' ? args[0] : '';
+        const controller = new AbortController();
+        session.legacyImportAbort = controller;
+        const run = runLegacyHamsterbaseFolderImport(
+          session.library,
+          folder,
+          controller.signal,
+          (state) => {
+            if (!session.closed) this.notify({ legacyFolderImport: state }, session);
+          },
+        );
+        session.legacyImportRun = run;
+        try {
+          return await run;
+        } finally {
+          if (session.legacyImportAbort === controller) {
+            session.legacyImportAbort = undefined;
+          }
+          if (session.legacyImportRun === run) {
+            session.legacyImportRun = undefined;
+          }
+        }
+      }
+      throw new Error(localize('folder.error.unknownOperation'));
+    });
     ipcMain.handle(
       'hb:desktop-preferences',
       (event, method: keyof typeof desktopPreferences, ...args: unknown[]) => {

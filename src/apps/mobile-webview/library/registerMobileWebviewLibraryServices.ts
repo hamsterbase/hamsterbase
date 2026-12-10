@@ -51,8 +51,11 @@ export async function registerMobileWebviewLibraryServices(
       ]);
     });
   };
-  const navigation: MobileWebviewNavigation = new MobileWebviewNavigation(registry, flush, () =>
-    synapse.close(),
+  const navigation: MobileWebviewNavigation = new MobileWebviewNavigation(
+    registry,
+    flush,
+    () => synapse.close(),
+    () => synapse.pauseAndAbortCloud(),
   );
   const synapse: MobileWebviewSynapseService = new MobileWebviewSynapseService(
     host,

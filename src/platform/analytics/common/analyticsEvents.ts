@@ -27,6 +27,7 @@ export type WebpageSaveSource =
   | 'extension'
   | 'bookmark_upgrade'
   | 'hamsterbase_import'
+  | 'hamsterbase_folder_import'
   | 'inbox_http'
   | 'inbox_folder';
 /** 网页保存格式。 */

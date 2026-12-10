@@ -4,7 +4,10 @@ import {
   type S3StorageOptions,
 } from '@hamsterbase-vendor/synapse/providers/object-storage/s3';
 
-export type S3Transport = Pick<S3StorageOptions, 'fetch' | 'requestHandler'>;
+export type S3Transport = Pick<
+  S3StorageOptions,
+  'fetch' | 'requestHandler' | 'maxAttempts' | 'signal'
+>;
 
 export function createS3Remote({ config }: S3StorageConnection, transport?: S3Transport) {
   return createS3ObjectStorage({

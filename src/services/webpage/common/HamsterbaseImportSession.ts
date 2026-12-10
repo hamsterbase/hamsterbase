@@ -363,15 +363,15 @@ export class HamsterbaseImportSession extends Disposable {
       throw new Error(localize('hamsterbaseImport.unsupportedFormat', { ext: item.ext || '?' }));
     }
 
-    // 列表接口仅返回 annotateCount 和 labels；存在批注或缺少批注计数时拉取单篇详情，避免静默丢失批注。
+    // 列表接口仅返回 annotateCount 和 labels；存在批注或缺少批注计数时并行拉取单篇详情与正文，避免静默丢失批注。
     const needsDetail =
       !item.highlights && (item.annotateCount === undefined || item.annotateCount > 0);
-    const detail = needsDetail
-      ? await fetchHamsterbaseWebpageDetail(credentials, item.id, requestOptions)
-      : undefined;
-    if (this.isCancelled(controller)) return { status: 'aborted' };
-
-    const bytes = await fetchHamsterbaseWebpageContent(credentials, item.id, requestOptions);
+    const [detail, bytes] = await Promise.all([
+      needsDetail
+        ? fetchHamsterbaseWebpageDetail(credentials, item.id, requestOptions)
+        : Promise.resolve(undefined),
+      fetchHamsterbaseWebpageContent(credentials, item.id, requestOptions),
+    ]);
     if (this.isCancelled(controller)) return { status: 'aborted' };
 
     if (

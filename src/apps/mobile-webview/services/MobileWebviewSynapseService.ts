@@ -128,6 +128,9 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     )
       await this.instance.confirmUploaded();
   }
+  pauseAndAbortCloud() {
+    return this.library?.pauseAndAbortCloud();
+  }
   async close() {
     this.session = undefined;
     await this.library?.close();
