@@ -3,11 +3,20 @@ import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
-import { ChevronLeft, CircleUserRound, Database, Languages, ShieldCheck, Sun } from 'lucide-react';
+import {
+  AppWindow,
+  ChevronLeft,
+  CircleUserRound,
+  Database,
+  Languages,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
 import { Link, Outlet, useLinkClickHandler, useLocation } from 'react-router';
 import { SidebarGroup } from '@hamsterbase/ui';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import {
+  DESKTOP_SETTINGS_DESKTOP_PATH,
   DESKTOP_SETTINGS_LIBRARY_PATH,
   DESKTOP_SETTINGS_ACCOUNT_PATH,
   DESKTOP_SETTINGS_THEME_PATH,
@@ -17,7 +26,13 @@ import {
   DESKTOP_WEBPAGES_LIBRARY_PATH,
 } from '@/library/services/desktop-routes/desktopRoutes';
 
-export function SettingsLayout({ compactSidebar }: { compactSidebar?: boolean }) {
+export function SettingsLayout({
+  compactSidebar,
+  hasDesktopSettings,
+}: {
+  compactSidebar?: boolean;
+  hasDesktopSettings?: boolean;
+}) {
   const location = useLocation();
   const imports = useService(IWebImportHost);
   const onAccountClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_ACCOUNT_PATH, {
@@ -36,6 +51,9 @@ export function SettingsLayout({ compactSidebar }: { compactSidebar?: boolean })
     state: location.state,
   });
   const onTranslationClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_TRANSLATION_PATH, {
+    state: location.state,
+  });
+  const onDesktopClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_DESKTOP_PATH, {
     state: location.state,
   });
   const returnTo =
@@ -110,6 +128,18 @@ export function SettingsLayout({ compactSidebar }: { compactSidebar?: boolean })
                           onClick: onTranslationClick,
                         },
                       ]),
+                  ...(hasDesktopSettings
+                    ? [
+                        {
+                          id: 'desktop',
+                          href: DESKTOP_SETTINGS_DESKTOP_PATH,
+                          icon: <AppWindow size={16} strokeWidth={1.5} />,
+                          label: localize('settings.desktop'),
+                          active: location.pathname === DESKTOP_SETTINGS_DESKTOP_PATH,
+                          onClick: onDesktopClick,
+                        },
+                      ]
+                    : []),
                 ]}
               />
               <SidebarGroup

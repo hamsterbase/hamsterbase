@@ -14,11 +14,12 @@ export function setAnalyticsDefault(enabled: boolean): void {
 }
 
 export function isAnalyticsEnabled(): boolean {
+  if (sessionValue !== undefined) return sessionValue;
   try {
     const value = window.localStorage.getItem(ANALYTICS_STORAGE_KEY);
     return value === 'on' || (value !== 'off' && defaultEnabled);
   } catch {
-    return sessionValue ?? defaultEnabled;
+    return defaultEnabled;
   }
 }
 
@@ -26,6 +27,7 @@ export function setAnalyticsEnabled(enabled: boolean): void {
   try {
     if (enabled && defaultEnabled) window.localStorage.removeItem(ANALYTICS_STORAGE_KEY);
     else window.localStorage.setItem(ANALYTICS_STORAGE_KEY, enabled ? 'on' : 'off');
+    sessionValue = undefined;
   } catch {
     sessionValue = enabled;
   }

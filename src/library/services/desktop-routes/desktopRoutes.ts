@@ -6,6 +6,7 @@ export const DESKTOP_SETTINGS_LANGUAGE_PATH = '/desktop/settings/language';
 export const DESKTOP_SETTINGS_THEME_PATH = '/desktop/settings/theme';
 export const DESKTOP_SETTINGS_PRIVACY_PATH = '/desktop/settings/privacy';
 export const DESKTOP_SETTINGS_TRANSLATION_PATH = '/desktop/settings/translation';
+export const DESKTOP_SETTINGS_DESKTOP_PATH = '/desktop/settings/desktop';
 export const DESKTOP_SETTINGS_LIBRARY_PATH = '/desktop/settings/library';
 
 export const DESKTOP_WEBPAGES_PATH = '/desktop/webpages';

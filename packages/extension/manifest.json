@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "HamsterBase",
   "version": "0.1.0",
-  "description": "直连加密资料库的网页阅读、翻译、批注与 MHTML 快照保存插件",
+  "description": "直连加密资料库，阅读、翻译、批注并保存网页快照",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -10,7 +10,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "HamsterBase · 点击进入阅读模式并保存",
+    "default_title": "HamsterBase · 阅读并保存",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -30,7 +30,7 @@
         "default": "Alt+Shift+S",
         "mac": "Alt+Shift+S"
       },
-      "description": "快速保存当前网页 MHTML 快照到 HamsterBase"
+      "description": "保存当前网页快照到 HamsterBase"
     }
   },
   "content_security_policy": {

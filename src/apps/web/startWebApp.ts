@@ -1,6 +1,12 @@
 import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktopRoutes';
-import { MOBILE_READER_ROUTE } from '@/mobile/services/routes/mobileRoutes';
+import {
+  MOBILE_COLLECTION_ROUTE,
+  MOBILE_READER_ROUTE,
+  MOBILE_VIEW_EDIT_ROUTE,
+  MOBILE_VIEW_ROUTE,
+} from '@/mobile/services/routes/mobileRoutes';
 import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics';
+import { isMobileWebEntry } from '@/platform/analytics/browser/routeTemplate';
 import { isChromeExtensionEnvironment } from '@/platform/chrome-extension/common/chromeApi';
 import {
   isGoogleOAuthCallbackPath,
@@ -8,17 +14,6 @@ import {
 } from './handleGoogleOAuthCallback';
 import { LibraryInitialization } from './services/LibraryInitialization';
 import { BrowserLaunchService, EXTENSION_RETURN_HASH_KEY } from './services/BrowserLaunchService';
-
-function isMobileEntry(): boolean {
-  const { pathname } = window.location;
-  if (pathname === '/mobile' || pathname.startsWith('/mobile/')) return true;
-  if (pathname !== '/') return false;
-  const userAgent = navigator.userAgent;
-  return (
-    !/ipad/i.test(userAgent) &&
-    /android|iphone|ipod|mobile|webos|blackberry|iemobile|opera mini/i.test(userAgent)
-  );
-}
 
 function preserveExtensionClipHash(): void {
   const hash = window.location.hash;
@@ -36,11 +31,14 @@ export async function startWebApp(element: HTMLElement): Promise<void> {
     renderGoogleOAuthCallbackPage(element);
     return;
   }
-  const mobile = !extension && isMobileEntry();
+  const mobile = !extension && isMobileWebEntry();
   if (!extension) {
     new BrowserAnalytics(mobile ? 'mobile-web' : 'web', [
       DESKTOP_WEBPAGE_ROUTE,
       MOBILE_READER_ROUTE,
+      MOBILE_COLLECTION_ROUTE,
+      MOBILE_VIEW_ROUTE,
+      MOBILE_VIEW_EDIT_ROUTE,
     ]).start();
   }
   const launch = new BrowserLaunchService(new LibraryInitialization());

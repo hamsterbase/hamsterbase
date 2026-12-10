@@ -18,7 +18,10 @@ import {
   MOBILE_SETUP_RESTORE_S3_PATH,
   MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
+  MOBILE_VIEW_NEW_PATH,
   parseMobileReaderWebpageId,
+  parseMobileViewEditId,
+  parseMobileViewId,
 } from './mobileRoutes';
 
 /** 移动端页面切换动画方向；'none' 用于底栏分区切换、搜索框原地展开及重定向等无需整页滑动的场景。 */
@@ -72,6 +75,7 @@ export function getMobileRouteDepth(pathname: string): number | undefined {
 
   const collectionId = parseMobileCollectionPath(pathname);
   if (isMobileCollectionId(collectionId)) return 1;
+  if (path === MOBILE_VIEW_NEW_PATH || parseMobileViewId(pathname) !== undefined) return 1;
 
   if (
     path === MOBILE_SETUP_NEW_LOCAL_PATH ||
@@ -81,7 +85,8 @@ export function getMobileRouteDepth(pathname: string): number | undefined {
     path === MOBILE_SETUP_RESTORE_S3_PATH ||
     path === MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH ||
     path === MOBILE_SETTINGS_LIBRARY_NAME_PATH ||
-    path === MOBILE_TRANSLATION_CONNECTION_PATH
+    path === MOBILE_TRANSLATION_CONNECTION_PATH ||
+    parseMobileViewEditId(pathname) !== undefined
   ) {
     return 2;
   }

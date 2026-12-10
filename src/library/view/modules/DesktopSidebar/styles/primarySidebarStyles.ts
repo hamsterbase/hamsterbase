@@ -3,7 +3,8 @@ import { surfaceShadow } from '@/base/styles/surfaceShadow';
 
 export const primarySidebarStyles = {
   ResizableInner: 'flex h-full min-h-0 w-full flex-col',
-  Import: 'mt-2 flex h-11 flex-none items-center gap-2 px-3',
+  Import:
+    'mt-2 [:root[data-macos-titlebar=true]_&]:mt-0 flex h-11 flex-none items-center gap-2 px-3',
   LibraryMenuTrigger:
     'flex h-7 min-w-0 shrink items-center gap-1.5 rounded-[10px] border-0 bg-transparent pl-[5px] pr-[9px] text-left text-[var(--hb-sidebar-heading)] hover:bg-[var(--hb-sidebar-hover)] aria-expanded:bg-[var(--hb-sidebar-hover)] focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent',
   LibraryName: 'min-w-0 truncate font-ui text-[13px] font-[550] leading-[23px]',

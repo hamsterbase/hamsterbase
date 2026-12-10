@@ -1,5 +1,6 @@
 export const setupStyles = {
-  PageLayout: 'flex min-h-screen items-start justify-center bg-surface-alt px-6 py-[6vh] text-ink',
+  PageLayout:
+    'flex min-h-screen items-start justify-center bg-surface-alt px-6 py-[6vh] [:root[data-macos-titlebar=true]_&]:pt-[max(6vh,38px)] text-ink',
   Container:
     'flex h-[min(var(--setup-height,720px),88dvh)] min-h-[540px] w-full max-w-[640px] flex-col overflow-hidden rounded-xl border-[0.5px] border-line bg-surface p-8 shadow-[var(--hb-panel-shadow)]',
   RestoreContainer: '[--setup-height:880px]',

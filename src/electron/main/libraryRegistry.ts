@@ -39,7 +39,7 @@ export class LibraryRegistry {
         if (!(error instanceof SyntaxError || error instanceof z.ZodError)) throw error;
         const backup = path.join(directory, 'state-damaged-' + randomUUID() + '.json');
         await rename(file, backup);
-        loadError = '最近资料库登记损坏。原文件保存在 ' + backup + '，可以重新选择资料库文件夹。';
+        loadError = '资料库记录已损坏，原文件已备份至 ' + backup + '，请重新选择资料库文件夹。';
       }
       return new LibraryRegistry(
         file,

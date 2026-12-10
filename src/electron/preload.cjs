@@ -47,6 +47,9 @@ const bridge = {
     os: process.platform === 'win32' ? 'windows' : process.platform === 'linux' ? 'linux' : 'macos',
     // 与 ELECTRON_PACKAGED_ARGUMENT 一致，由主进程通过 additionalArguments 传入。
     packaged: process.argv.includes('--hamsterbase-packaged'),
+    version: process.argv
+      .find((arg) => arg.startsWith('--hamsterbase-version='))
+      ?.slice('--hamsterbase-version='.length),
   },
   clipboard: { writeText: (text) => ipcRenderer.invoke('hb:clipboard-write', text) },
   updates: {
@@ -76,6 +79,33 @@ const bridge = {
     onChange: (listener) =>
       onChange((change) => {
         if (typeof change === 'object' && 'inboxServer' in change) listener(change.inboxServer);
+      }),
+  },
+  desktopPreferences: {
+    ...commands(
+      'hb:desktop-preferences',
+      /** @satisfies {Record<Exclude<keyof Bridge['desktopPreferences'],'onChange'>,true>} */ ({
+        getState: true,
+        setOpenAtLogin: true,
+        setMinimizeToTray: true,
+      }),
+    ),
+    onChange: (listener) =>
+      onChange((change) => {
+        if (typeof change === 'object' && 'desktopPreferences' in change)
+          listener(change.desktopPreferences);
+      }),
+  },
+  window: {
+    ...commands(
+      'hb:window',
+      /** @satisfies {Record<Exclude<keyof Bridge['window'],'onFullScreenChange'>,true>} */ ({
+        isFullScreen: true,
+      }),
+    ),
+    onFullScreenChange: (listener) =>
+      onChange((change) => {
+        if (typeof change === 'object' && 'fullScreen' in change) listener(change.fullScreen);
       }),
   },
   folders: commands(
@@ -138,7 +168,13 @@ const bridge = {
     return onChange((change) => {
       if (
         typeof change !== 'object' ||
-        !('update' in change || 'inboxServer' in change || 'webpageSaved' in change)
+        !(
+          'update' in change ||
+          'inboxServer' in change ||
+          'desktopPreferences' in change ||
+          'fullScreen' in change ||
+          'webpageSaved' in change
+        )
       )
         listener(change);
     });

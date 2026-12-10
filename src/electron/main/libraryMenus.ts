@@ -77,7 +77,7 @@ export function updateLibraryMenus(
     },
   }));
   const picker: MenuItemConstructorOptions = {
-    label: localize('libraryManagement.title'),
+    label: localize('folder.manageLibraries'),
     accelerator: 'CmdOrCtrl+Shift+O',
     click: () => {
       void showPicker();
@@ -138,4 +138,41 @@ export function updateLibraryMenus(
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   refreshUpdateMenu(updater.state);
   app.dock?.setMenu(Menu.buildFromTemplate([picker, ...recent]));
+}
+
+export function buildTrayMenu(
+  entries: readonly RecentFolder[],
+  showMain: () => Promise<void>,
+  showPicker: () => Promise<void>,
+  openRecent: (folder: string) => Promise<void>,
+): Menu {
+  const recent: MenuItemConstructorOptions[] = entries.slice(0, 8).map((entry) => ({
+    label: entry.name,
+    click: () => {
+      void openRecent(entry.folder);
+    },
+  }));
+  const template: MenuItemConstructorOptions[] = [
+    {
+      label: localize('tray.showWindow'),
+      click: () => {
+        void showMain();
+      },
+    },
+    {
+      label: localize('folder.manageLibraries'),
+      click: () => {
+        void showPicker();
+      },
+    },
+    ...(recent.length ? [{ type: 'separator' as const }, ...recent] : []),
+    { type: 'separator' },
+    {
+      label: localize('tray.quit'),
+      click: () => {
+        app.quit();
+      },
+    },
+  ];
+  return Menu.buildFromTemplate(template);
 }

@@ -1,6 +1,7 @@
 import { ToastStore } from '@hamsterbase/ui';
-import { createRoot } from 'react-dom/client';
+import { renderAppRoot } from '@/base/react/renderAppRoot';
 import { ServiceProvider } from '@/base/react/useService';
+import { reportFrontendError } from '@/platform/analytics/common/errorReporter';
 import type { FolderWindowTarget } from '@/core/folderLibrary';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import type { ElectronLibraryWindowService } from '../services/window/ElectronLibraryWindowService';
@@ -20,7 +21,8 @@ export async function mountElectronInitializationApp(
   const initialFlow = target.page === 'new' ? 'create' : 'home';
   if (initialFlow === 'home' && target.error) showError(target.error);
   const services = await registerElectronInitializationServices(bridge, windows, showError);
-  createRoot(element).render(
+  renderAppRoot(
+    element,
     <ServiceProvider instantiationService={services}>
       <FolderInitializationApp
         initialFlow={initialFlow}
@@ -29,5 +31,6 @@ export async function mountElectronInitializationApp(
         toastStore={toastStore}
       />
     </ServiceProvider>,
+    reportFrontendError,
   );
 }

@@ -36,7 +36,7 @@ async function updateTabBadge(tab: ChromeTab, savedUrls?: Record<string, string>
   if (!normalized) {
     await chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => undefined);
     await chrome.action
-      .setTitle({ tabId: tab.id, title: 'HamsterBase — 打开加密资料库' })
+      .setTitle({ tabId: tab.id, title: 'HamsterBase · 打开资料库' })
       .catch(() => undefined);
     return;
   }
@@ -53,9 +53,7 @@ async function updateTabBadge(tab: ChromeTab, savedUrls?: Record<string, string>
   await chrome.action
     .setTitle({
       tabId: tab.id,
-      title: saved
-        ? 'HamsterBase · 已保存到资料库（点击进入阅读模式）'
-        : 'HamsterBase · 点击进入阅读模式并保存',
+      title: saved ? 'HamsterBase · 已保存（点击阅读）' : 'HamsterBase · 阅读并保存',
     })
     .catch(() => undefined);
 }
@@ -201,7 +199,7 @@ async function setupContextMenus(): Promise<void> {
   await chrome.contextMenus.removeAll().catch(() => undefined);
   chrome.contextMenus.create({
     id: MENU_OPEN_READER,
-    title: '在 HamsterBase 阅读模式中打开',
+    title: '在 HamsterBase 中阅读',
     contexts: ['page'],
   });
   chrome.contextMenus.create({

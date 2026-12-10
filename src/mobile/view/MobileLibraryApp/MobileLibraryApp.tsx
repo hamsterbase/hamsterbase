@@ -28,6 +28,9 @@ import {
   MOBILE_SETTINGS_PATH,
   MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
+  MOBILE_VIEW_EDIT_ROUTE,
+  MOBILE_VIEW_NEW_PATH,
+  MOBILE_VIEW_ROUTE,
 } from '@/mobile/services/routes/mobileRoutes';
 import { MobileAppUpdateDialog } from '@/mobile/view/shared/components/MobileAppUpdateDialog/MobileAppUpdateDialog';
 import { MobileTabBar } from '@/mobile/view/shared/components/MobileTabBar/MobileTabBar';
@@ -46,6 +49,8 @@ import { LibrarySettingsPage } from '@/mobile/view/pages/Settings/LibrarySetting
 import { SettingsPage } from '@/mobile/view/pages/Settings/SettingsPage/SettingsPage';
 import { TranslationConnectionPage } from '@/mobile/view/pages/Settings/TranslationConnectionPage/TranslationConnectionPage';
 import { TranslationPage } from '@/mobile/view/pages/Settings/TranslationPage/TranslationPage';
+import { ViewEditorPage } from '@/mobile/view/pages/View/ViewEditorPage/ViewEditorPage';
+import { ViewPage } from '@/mobile/view/pages/View/ViewPage/ViewPage';
 import { avoidKeyboard } from './avoidKeyboard';
 
 /** 移动端资料库主应用外壳：待读、资料库、设置与搜索四个入口共用底部导航栏，二级页自动隐藏导航栏。 */
@@ -74,6 +79,9 @@ export function MobileLibraryApp() {
           <Route path={MOBILE_LIBRARY_PATH} element={<LibraryPage onImport={() => open()} />} />
           <Route path={MOBILE_SEARCH_PATH} element={<SearchPage />} />
           <Route path={MOBILE_COLLECTION_ROUTE} element={<CollectionPage />} />
+          <Route path={MOBILE_VIEW_NEW_PATH} element={<ViewEditorPage />} />
+          <Route path={MOBILE_VIEW_ROUTE} element={<ViewPage />} />
+          <Route path={MOBILE_VIEW_EDIT_ROUTE} element={<ViewEditorPage />} />
           <Route path={MOBILE_READER_ROUTE} element={<ReaderPage />} />
           <Route path={MOBILE_SETTINGS_PATH} element={<SettingsPage />} />
           <Route path={MOBILE_SETTINGS_ACCOUNT_PATH} element={<AccountPage />} />

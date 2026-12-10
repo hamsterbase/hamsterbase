@@ -9,14 +9,19 @@ import {
   isAnalyticsEnabled,
   onDidChangeAnalyticsPreference,
 } from './analyticsPreference';
+import { activateBrowserErrorReporter } from './BrowserErrorReporter';
+import {
+  compileRouteTemplates,
+  isSupportedWebAnalyticsLocation,
+  matchRouteTemplate,
+  type CompiledRoutes,
+} from './routeTemplate';
 
 const SCRIPT_URL = 'https://u.hamsterbase.com/script.js';
 const SEND_URL = 'https://u.hamsterbase.com/api/send';
 const WEBSITE_ID = 'd9329e00-0d2a-464c-b41c-fe27b5cccf35';
 const BEFORE_SEND = 'hamsterbaseAnalyticsBeforeSend';
 const MAX_PENDING_EVENTS = 20;
-/** 本机、IP 地址和 .local 主机上的预览与测试不上报。 */
-const LOCAL_HOSTNAME = /^(localhost|[\d.]+|\[[\da-f:.]+\])$|\.(local|localhost)$/i;
 
 interface UmamiPayload {
   readonly url?: string;
@@ -59,7 +64,7 @@ export function trackBrowserAnalyticsEvent(
  * 用户在设置中关闭统计后，每次上报前都会取消；关闭期间不加载脚本，重新开启时再加载。
  */
 export class BrowserAnalytics {
-  private readonly routes: readonly (readonly string[])[];
+  private readonly routes: CompiledRoutes;
   private readonly pendingEvents: Array<
     readonly [AnalyticsEventName, Record<string, AnalyticsEventValue> | undefined]
   > = [];
@@ -68,21 +73,35 @@ export class BrowserAnalytics {
   /**
    * @param platform 作为 Umami tag 上报，用于区分平台。
    * @param routes 带参数的路由模板，例如 `/mobile/read/:webpageId`。
+   * @param version 桌面或移动原生宿主传入的应用版本号；未提供时（如网页版）省略 release 字段。
    */
   constructor(
     private readonly platform: AnalyticsPlatform,
     routes: readonly string[],
+    private readonly version?: string,
   ) {
-    this.routes = routes.map((route) => route.split('/').map((part) => part.replace(/\?$/, '')));
+    this.routes = compileRouteTemplates(routes);
   }
 
   start(): void {
     if (!import.meta.env.PROD) return;
     if (this.platform === 'android' || this.platform === 'ios') {
+      activateBrowserErrorReporter({
+        platform: this.platform,
+        routes: this.routes,
+        version: this.version,
+      });
       this.startNativeMobile();
       return;
     }
-    if (this.isLocalPreview()) return;
+    if (this.platform === 'web' || this.platform === 'mobile-web') {
+      if (!isSupportedWebAnalyticsLocation()) return;
+    }
+    activateBrowserErrorReporter({
+      platform: this.platform,
+      routes: this.routes,
+      version: this.version,
+    });
     const beforeSend = (_type: string, payload: UmamiPayload): UmamiPayload | undefined =>
       isAnalyticsEnabled()
         ? {
@@ -231,11 +250,6 @@ export class BrowserAnalytics {
     document.head.append(script);
   }
 
-  private isLocalPreview(): boolean {
-    const { protocol, hostname } = window.location;
-    return (protocol === 'http:' || protocol === 'https:') && LOCAL_HOSTNAME.test(hostname);
-  }
-
   private anonymize(value: string | undefined): string | undefined {
     if (!value) return value;
     try {
@@ -249,12 +263,6 @@ export class BrowserAnalytics {
   }
 
   private routePath(pathname: string): string {
-    const segments = pathname.replace(/(.)\/+$/, '$1').split('/');
-    const route = this.routes.find(
-      (parts) =>
-        parts.length === segments.length &&
-        parts.every((part, index) => part.startsWith(':') || part === segments[index]),
-    );
-    return route ? route.join('/') : pathname;
+    return matchRouteTemplate(this.routes, pathname);
   }
 }

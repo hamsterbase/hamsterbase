@@ -4,6 +4,7 @@ import type { SmartView, SmartViewInput } from '@/core/smartViewModels';
 import type { BuiltinWebpageSorts, WebpageListScope, WebpageSort } from '@/core/webpageSort';
 export interface SmartViewState {
   readonly ready: boolean;
+  readonly syncing?: boolean;
   readonly views: readonly SmartView[];
   readonly builtinSorts: Readonly<BuiltinWebpageSorts>;
   readonly error?: string;

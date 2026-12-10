@@ -39,6 +39,7 @@ export function FolderInitializationApp({
   };
   return (
     <>
+      <div className="hb-macos-titlebar fixed inset-x-0 top-0 z-10" aria-hidden />
       {flow === 'home' ? (
         <FolderPickerPage
           onCreate={() => navigate('create')}

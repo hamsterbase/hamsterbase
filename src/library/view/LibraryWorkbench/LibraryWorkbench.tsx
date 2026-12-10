@@ -31,6 +31,7 @@ import { appStyles } from '@/library/view/LibraryWorkbench/styles/appStyles';
 export interface LibraryWorkbenchProps {
   readonly syncButton: ReactNode;
   readonly storageSettings: ReactNode;
+  readonly desktopSettings?: ReactNode;
   readonly cacheDescription?: string;
   readonly compactSidebar?: boolean;
   readonly sidebarFooter?: ReactNode;
@@ -39,6 +40,7 @@ export interface LibraryWorkbenchProps {
 export function LibraryWorkbench({
   syncButton,
   storageSettings,
+  desktopSettings,
   cacheDescription,
   compactSidebar,
   sidebarFooter,
@@ -54,6 +56,7 @@ export function LibraryWorkbench({
   return (
     <>
       <main className={appStyles.Root}>
+        <div className="hb-macos-titlebar bg-surface" aria-hidden />
         <div className={appStyles.Frame}>
           <div className={appStyles.Content}>
             <div className={appStyles.RouteContent}>
@@ -89,7 +92,12 @@ export function LibraryWorkbench({
                   <Route element={<AnnotationsPage />} path={DESKTOP_ANNOTATIONS_PATH} />
                 </Route>
                 <Route
-                  element={<SettingsLayout compactSidebar={compactSidebar} />}
+                  element={
+                    <SettingsLayout
+                      compactSidebar={compactSidebar}
+                      hasDesktopSettings={Boolean(desktopSettings)}
+                    />
+                  }
                   path={DESKTOP_SETTINGS_PATH}
                 >
                   <Route
@@ -100,6 +108,7 @@ export function LibraryWorkbench({
                   />
                   <Route path="language" element={<LanguagePage />} />
                   <Route path="translation" element={<TranslationPage />} />
+                  {desktopSettings ? <Route path="desktop" element={desktopSettings} /> : null}
                   <Route
                     path="library"
                     element={

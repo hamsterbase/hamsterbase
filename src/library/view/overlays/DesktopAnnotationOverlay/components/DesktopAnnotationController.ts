@@ -61,6 +61,7 @@ export class DesktopAnnotationController extends DesktopOverlayController {
   color: WebpageAnnotationColor;
   saving = false;
   error: string | undefined;
+  private composerElement: HTMLElement | null = null;
 
   constructor(
     init: DesktopOverlayInitOptions,
@@ -76,14 +77,22 @@ export class DesktopAnnotationController extends DesktopOverlayController {
     const frameDocument = options.frame.contentDocument;
     document.addEventListener('keydown', this.handleKey);
     frameDocument?.addEventListener('keydown', this.handleKey);
-    // oxlint-disable-next-line eslint/no-underscore-dangle -- 释放浮层时同时释放 iframe 键盘监听。
+    document.addEventListener('pointerdown', this.handlePointerDown, true);
+    frameDocument?.addEventListener('pointerdown', this.handlePointerDown, true);
+    // oxlint-disable-next-line eslint/no-underscore-dangle -- 释放浮层时同时释放全局与 iframe 事件监听。
     this._register({
       dispose: () => {
         document.removeEventListener('keydown', this.handleKey);
         frameDocument?.removeEventListener('keydown', this.handleKey);
+        document.removeEventListener('pointerdown', this.handlePointerDown, true);
+        frameDocument?.removeEventListener('pointerdown', this.handlePointerDown, true);
       },
     });
   }
+
+  readonly setComposerElement = (element: HTMLElement | null): void => {
+    this.composerElement = element;
+  };
 
   close(): void {
     if (!this.saving) this.dispose();
@@ -193,5 +202,11 @@ export class DesktopAnnotationController extends DesktopOverlayController {
     if (key === 'n') this.editNote(true);
     else if (key === 'c') void this.copy();
     else if (!this.editingNote) void this.save();
+  };
+
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    if (this.disposed || this.saving || !this.service.isTopOverlay(this)) return;
+    if (this.composerElement && event.composedPath().includes(this.composerElement)) return;
+    this.close();
   };
 }

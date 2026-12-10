@@ -270,6 +270,18 @@ textarea:focus-visible {
   outline-offset: -1px;
 }
 
+.hb-macos-titlebar {
+  display: none;
+}
+
+:root[data-macos-titlebar='true'] .hb-macos-titlebar {
+  display: block;
+  height: 38px;
+  flex: none;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
 .hb-library-menu {
   --hub-border: var(--hb-menu-border);
   --hub-bg-muted: var(--hb-menu-highlight);

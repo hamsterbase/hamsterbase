@@ -7,18 +7,25 @@ import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsingService';
 import { mobileCollectionPath } from '@/mobile/services/routes/mobileRoutes';
+import { IMobileScrollRestorationService } from '@/mobile/services/scroll/mobileScrollRestorationService';
+import { MobileLibraryViewsSection } from './components/MobileLibraryViewsSection/MobileLibraryViewsSection';
 
-/** 移动端「资料库」目录页：汇总内置列表（全部/收藏）。 */
+/** 移动端「资料库」目录页：汇总内置列表（全部/收藏）与智能视图。 */
 export function LibraryPage({ onImport }: { onImport(): void }) {
   const webpageService = useService(IWebpageService);
   const browsingService = useService(IMobileBrowsingService);
+  const scrollRestorationService = useService(IMobileScrollRestorationService);
 
   useWatchEvent(webpageService.onDidChange);
 
   const counts = browsingService.getCollectionCounts();
 
   return (
-    <main className="m-page" data-testid="mobile-library-page">
+    <main
+      ref={scrollRestorationService.bindScrollContainer}
+      className="m-page"
+      data-testid="mobile-library-page"
+    >
       <div className="m-page-header">
         <h1 className="m-page-title">{localize('mobile.tabLibrary')}</h1>
         <MobileImportButton onClick={onImport} />
@@ -71,6 +78,8 @@ export function LibraryPage({ onImport }: { onImport(): void }) {
           </Link>
         </div>
       </section>
+
+      <MobileLibraryViewsSection />
     </main>
   );
 }

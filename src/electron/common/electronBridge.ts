@@ -10,6 +10,7 @@ import type {
   RecentFolder,
 } from '@/core/folderLibrary';
 import type { InboxServerState } from '@/core/inboxServer';
+import type { DesktopPreferencesState } from '@/core/desktopPreferences';
 import type { WebpageSnapshotFormat } from '@/core/documentModels';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
 import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
@@ -30,15 +31,19 @@ export type DesktopChange =
   | FolderChange
   | { update: AppUpdateState }
   | { inboxServer: InboxServerState }
+  | { desktopPreferences: DesktopPreferencesState }
+  | { fullScreen: boolean }
   | { webpageSaved: ElectronWebpageSavedEvent };
 
 /** 主进程创建窗口时传给 preload 的命令行参数，表示当前运行的是正式安装包。 */
 export const ELECTRON_PACKAGED_ARGUMENT = '--hamsterbase-packaged';
+export const ELECTRON_VERSION_ARGUMENT_PREFIX = '--hamsterbase-version=';
 
 export interface ElectronRuntime {
   readonly os: 'macos' | 'windows' | 'linux';
   /** 开发与 E2E 直接运行未打包的 Electron，此时为 false。 */
   readonly packaged: boolean;
+  readonly version?: string;
 }
 
 export interface ElectronBridge {
@@ -53,8 +58,24 @@ export interface ElectronBridge {
   readonly inboxServer: ElectronInboxServerCommands & {
     onChange(listener: (state: InboxServerState) => void): () => void;
   };
+  readonly desktopPreferences: ElectronDesktopPreferencesCommands & {
+    onChange(listener: (state: DesktopPreferencesState) => void): () => void;
+  };
+  readonly window: ElectronWindowCommands & {
+    onFullScreenChange(listener: (fullScreen: boolean) => void): () => void;
+  };
   onWebpageSaved(listener: (event: ElectronWebpageSavedEvent) => void): () => void;
   onChange(listener: (change: FolderChange) => void): () => void;
+}
+
+export interface ElectronDesktopPreferencesCommands {
+  getState(): Promise<DesktopPreferencesState>;
+  setOpenAtLogin(enabled: boolean): Promise<DesktopPreferencesState>;
+  setMinimizeToTray(enabled: boolean): Promise<DesktopPreferencesState>;
+}
+
+export interface ElectronWindowCommands {
+  isFullScreen(): Promise<boolean>;
 }
 
 export interface ElectronInboxServerCommands {

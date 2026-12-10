@@ -17,12 +17,18 @@ export default defineConfig({
       name: 'sandboxed-preload',
       buildStart() {
         this.addWatchFile(path.resolve('src/electron/preload.cjs'));
+        this.addWatchFile(path.resolve('packages/electron/icon.png'));
       },
       generateBundle() {
         this.emitFile({
           type: 'asset',
           fileName: 'preload.cjs',
           source: readFileSync('src/electron/preload.cjs', 'utf8'),
+        });
+        this.emitFile({
+          type: 'asset',
+          fileName: 'tray-icon.png',
+          source: readFileSync('packages/electron/icon.png'),
         });
       },
     },

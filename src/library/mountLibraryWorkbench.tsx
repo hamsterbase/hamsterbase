@@ -4,12 +4,13 @@ import type {
   IInstantiationService,
   ServicesAccessor,
 } from '@hamsterbase/foundation/instantiation';
-import { createRoot } from 'react-dom/client';
+import { renderAppRoot } from '@/base/react/renderAppRoot';
+import { ServiceProvider } from '@/base/react/useService';
+import { reportFrontendError } from '@/platform/analytics/common/errorReporter';
 import { RouterProvider } from 'react-router';
 import type { ExternalLibrarySync } from './services/webpage-sync/WebpageSyncTriggersContribution';
 import { createLibraryRouter } from './view/LibraryWorkbench/createLibraryRouter';
 import type { LibraryWorkbenchProps } from './view/LibraryWorkbench/LibraryWorkbench';
-import { ServiceProvider } from '@/base/react/useService';
 import { IMenuService, type MenuService } from './workbench/actions/menuService';
 import { ContributionRegistry } from './workbench/contributions/ContributionRegistry';
 import { INavigationService } from './workbench/navigation/navigationService';
@@ -44,10 +45,12 @@ export async function mountLibraryWorkbench(
   registerLibraryContributions(contributions, options.externalSync);
   options.registerExtraContributions?.(contributions);
   await contributions.start('blockStartup', services);
-  createRoot(element).render(
+  renderAppRoot(
+    element,
     <ServiceProvider instantiationService={services}>
       <RouterProvider router={router} />
     </ServiceProvider>,
+    reportFrontendError,
   );
 
   window.requestAnimationFrame(() => {

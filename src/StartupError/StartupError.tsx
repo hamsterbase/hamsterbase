@@ -1,5 +1,5 @@
 import { getValidLocaleKey, type AppLocale } from '@/base/locales/common/locale';
-import { errorMessage } from '@/base/utils/error';
+import { formatErrorText } from '@/base/utils/error';
 
 const startupErrorMessages: Record<AppLocale, { readonly title: string; readonly reload: string }> =
   {
@@ -20,7 +20,7 @@ export function StartupError({ cause }: { readonly cause: unknown }) {
     >
       <div>
         <h1 className="font-editorial text-2xl font-semibold">{copy.title}</h1>
-        <p className="mt-3 max-w-lg font-ui text-sm text-muted">{errorMessage(cause)}</p>
+        <p className="mt-3 max-w-lg font-ui text-sm text-muted">{formatErrorText(cause)}</p>
         <button
           className="mt-6 inline-flex min-h-10 items-center rounded-lg bg-ink px-5 font-ui text-sm text-surface"
           type="button"

@@ -1,8 +1,10 @@
 import { errorMessage } from '@/base/utils/error';
 import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktopRoutes';
 import {
-  MOBILE_READER_ROUTE,
   MOBILE_COLLECTION_ROUTE,
+  MOBILE_READER_ROUTE,
+  MOBILE_VIEW_EDIT_ROUTE,
+  MOBILE_VIEW_ROUTE,
 } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
 import { setAnalyticsDefault } from '@/platform/analytics/browser/analyticsPreference';
@@ -21,13 +23,19 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
   let handleSetupBack: (() => boolean) | undefined;
   setAnalyticsDefault(host.platform !== 'ios');
   if (host.platform === 'ios') setFreeWebpageLimit(99_999);
-  if (host.platform === 'android') await import('./styles/androidWindow.css');
   if (!host.debug && (host.platform === 'android' || host.platform === 'ios'))
-    new BrowserAnalytics(host.platform, [
-      MOBILE_READER_ROUTE,
-      MOBILE_COLLECTION_ROUTE,
-      DESKTOP_WEBPAGE_ROUTE,
-    ]).start();
+    new BrowserAnalytics(
+      host.platform,
+      [
+        MOBILE_READER_ROUTE,
+        MOBILE_COLLECTION_ROUTE,
+        MOBILE_VIEW_ROUTE,
+        MOBILE_VIEW_EDIT_ROUTE,
+        DESKTOP_WEBPAGE_ROUTE,
+      ],
+      host.version,
+    ).start();
+  if (host.platform === 'android') await import('./styles/androidWindow.css');
   host.onBack(() => {
     if (element.inert) return;
     const dialog =

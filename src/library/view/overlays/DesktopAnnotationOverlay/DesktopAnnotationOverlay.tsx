@@ -27,6 +27,7 @@ export function DesktopAnnotationOverlay() {
   );
   return createPortal(
     <div
+      ref={controller.setComposerElement}
       className={annotationStyles.Composer}
       data-testid={desktopTestIds.annotationComposer}
       style={{

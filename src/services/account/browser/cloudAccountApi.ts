@@ -60,8 +60,8 @@ async function request(path: string, options: RequestInit): Promise<unknown> {
         credentials: 'omit',
         signal: timeout.signal,
       });
-    } catch {
-      throw new Error(localize('account.networkError'));
+    } catch (cause) {
+      throw new Error(localize('account.networkError'), { cause });
     }
     const payload = await response.json().catch(() => undefined);
     const code = payload?.error?.code;

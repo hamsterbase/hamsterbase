@@ -58,10 +58,10 @@ app.on('open-file', (event, file) => {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
-    if (windows) void windows.picker();
+    if (windows) void windows.activateFromExternal();
   });
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+    if (process.platform !== 'darwin' && !windows?.keepsRunningInTray()) app.quit();
   });
   app
     .whenReady()

@@ -1,5 +1,7 @@
 import { ElectronClipboardService } from '../services/clipboard/ElectronClipboardService';
 import { ElectronAppUpdateService } from '../services/app-update/ElectronAppUpdateService';
+import { ElectronDesktopPreferencesService } from '../services/desktop-preferences/ElectronDesktopPreferencesService';
+import { IDesktopPreferencesService } from '../services/desktop-preferences/desktopPreferencesService';
 import { ElectronInboxServerService } from '../services/inbox-server/ElectronInboxServerService';
 import { IInboxServerService } from '../services/inbox-server/inboxServerService';
 import { IAppUpdateService } from '@/platform/app-update/common/appUpdateService';
@@ -13,11 +15,7 @@ import { ServiceCollection } from '@hamsterbase/foundation/instantiation';
 import type { FolderWindowTarget } from '@/core/folderLibrary';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import { registerLibraryServices } from '@/library/registerLibraryServices';
-import { ElectronFolderSelectionService } from '../services/folder-selection/ElectronFolderSelectionService';
-import {
-  IFolderSelectionService,
-  IRecentFolderActions,
-} from '../services/folder-selection/folderSelectionService';
+import { IRecentFolderActions } from '../services/folder-selection/folderSelectionService';
 import type { ElectronLibraryWindowService } from '../services/window/ElectronLibraryWindowService';
 import { IFolderWindowService } from '../services/window/folderWindowService';
 import { ElectronFolderStorageService } from './services/folder-storage/ElectronFolderStorageService';
@@ -33,16 +31,15 @@ export async function registerElectronLibraryServices(
   const clipboard = new ElectronClipboardService(bridge);
   const synapse = new ElectronRendererSynapseService(bridge, info.scope);
   const services = new ServiceCollection();
-  const selection = new ElectronFolderSelectionService(bridge);
   const storage = new ElectronFolderStorageService(bridge, info);
-  services.set(IFolderSelectionService, selection);
   services.set(IRecentFolderActions, new ElectronRecentFolderActions(bridge, windows));
   services.set(IFolderStorageService, storage);
   services.set(IFolderWindowService, windows);
   services.set(IInboxServerService, await ElectronInboxServerService.create(bridge));
+  services.set(IDesktopPreferencesService, await ElectronDesktopPreferencesService.create(bridge));
   if (bridge.runtime.os === 'macos')
     services.set(IAppUpdateService, await ElectronAppUpdateService.create(bridge));
-  await Promise.all([selection.refresh(), storage.refresh()]);
+  await storage.refresh();
   const launch = {
     mode: 'normal',
     library: {

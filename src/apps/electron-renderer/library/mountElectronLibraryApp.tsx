@@ -5,6 +5,7 @@ import { mountLibraryWorkbench } from '@/library/mountLibraryWorkbench';
 import type { ElectronLibraryWindowService } from '../services/window/ElectronLibraryWindowService';
 import { registerElectronLibraryServices } from './registerElectronLibraryServices';
 import { registerFolderMenu } from './registerFolderMenu';
+import { DesktopAppSettings } from './view/modules/DesktopAppSettings/DesktopAppSettings';
 import { FolderStorageSettings } from './view/modules/FolderStorageSettings/FolderStorageSettings';
 import { FolderSyncButton } from './view/modules/FolderSyncButton/FolderSyncButton';
 import { SidebarAppUpdate } from './view/modules/SidebarAppUpdate/SidebarAppUpdate';
@@ -22,6 +23,7 @@ export async function mountElectronLibraryApp(
       sidebarFooter: bridge.runtime.os === 'macos' && <SidebarAppUpdate />,
       syncButton: <FolderSyncButton />,
       storageSettings: <FolderStorageSettings />,
+      desktopSettings: <DesktopAppSettings isMacos={bridge.runtime.os === 'macos'} />,
       cacheDescription: localize('folder.cache'),
     },
     registerMenu: registerFolderMenu,

@@ -1,4 +1,4 @@
-import { ActionSheet, SettingsGroup, Sheet } from '@hamsterbase/ui/mobile';
+import { ActionSheet, SettingsGroup, Sheet, type ActionSheetItem } from '@hamsterbase/ui/mobile';
 import { Ellipsis, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { localize, type MessageKey } from '@/base/locales/nls';
@@ -15,19 +15,41 @@ const SORT_LABELS: Record<WebpageSortField, MessageKey> = {
 export interface MobileSortControlProps {
   readonly value: WebpageSort;
   readonly disabled?: boolean;
+  readonly hideSort?: boolean;
+  readonly extraItems?: readonly ActionSheetItem[];
   readonly onChange: (change: Partial<WebpageSort>) => void;
 }
 
 /** 移动端页面右上角圆形「更多」按钮：菜单进入排序面板，再以单选弹窗切换排序方式与方向。 */
-export function MobileSortControl({ value, disabled = false, onChange }: MobileSortControlProps) {
+export function MobileSortControl({
+  value,
+  disabled = false,
+  hideSort = false,
+  extraItems,
+  onChange,
+}: MobileSortControlProps) {
   const [sheet, setSheet] = useState<'closed' | 'menu' | 'sort'>('closed');
+  const menuItems: ActionSheetItem[] = [
+    ...(!hideSort
+      ? [
+          {
+            id: 'sort',
+            label: localize('mobile.sort'),
+            icon: <SlidersHorizontal size={17} strokeWidth={1.7} />,
+            'data-testid': 'mobile-sort-menu-option',
+            onSelect: () => setSheet('sort'),
+          } satisfies ActionSheetItem,
+        ]
+      : []),
+    ...(extraItems ?? []),
+  ];
 
   return (
     <>
       <button
         type="button"
         className="m-glass m-top-action"
-        disabled={disabled}
+        disabled={disabled || menuItems.length === 0}
         aria-label={localize('mobile.moreActions')}
         aria-haspopup="dialog"
         data-testid="mobile-sort-trigger"
@@ -41,15 +63,7 @@ export function MobileSortControl({ value, disabled = false, onChange }: MobileS
         aria-label={localize('mobile.moreActions')}
         data-testid="mobile-sort-menu-sheet"
         onClose={() => setSheet('closed')}
-        items={[
-          {
-            id: 'sort',
-            label: localize('mobile.sort'),
-            icon: <SlidersHorizontal size={17} strokeWidth={1.7} />,
-            'data-testid': 'mobile-sort-menu-option',
-            onSelect: () => setSheet('sort'),
-          },
-        ]}
+        items={menuItems}
       />
 
       <Sheet

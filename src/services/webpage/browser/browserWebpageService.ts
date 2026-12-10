@@ -3,6 +3,7 @@ import { FREE_WEBPAGE_LIMIT, type WebpageSnapshotExport } from '../common/webpag
 import { Emitter } from '@hamsterbase/foundation/event';
 import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
 import { localize } from '@/base/locales/nls';
+import { observeCaughtRuntimeError } from '@/base/utils/error';
 import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import { contentHash } from '@hamsterbase-vendor/synapse/internal/crypto/hash';
 import {
@@ -1121,6 +1122,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 }
 
 function toError(value: unknown): Error {
+  observeCaughtRuntimeError(value);
   if (value instanceof UnsupportedFormatError) {
     return new Error(localize('error.upgradeRequired'), { cause: value });
   }

@@ -12,6 +12,9 @@ export const MOBILE_INBOX_PATH = '/mobile/inbox';
 export const MOBILE_LIBRARY_PATH = '/mobile/library';
 export const MOBILE_SEARCH_PATH = '/mobile/search';
 export const MOBILE_COLLECTION_ROUTE = '/mobile/collection/:collectionId';
+export const MOBILE_VIEW_NEW_PATH = '/mobile/views/new';
+export const MOBILE_VIEW_ROUTE = '/mobile/view/:viewId';
+export const MOBILE_VIEW_EDIT_ROUTE = '/mobile/view/:viewId/edit';
 export const MOBILE_READER_ROUTE = '/mobile/read/:webpageId';
 export const MOBILE_SETTINGS_PATH = '/mobile/settings';
 export const MOBILE_SETTINGS_ACCOUNT_PATH = '/mobile/settings/account';
@@ -66,12 +69,52 @@ export interface MobileReaderLocationState {
   readonly openSource?: 'auto';
 }
 
+export interface MobileViewEditLocationState {
+  readonly fromViewPage?: boolean;
+}
+
 export function isMobileCollectionId(value: string | undefined): value is MobileCollectionId {
   return value === 'all' || value === 'favorites';
 }
 
 export function mobileCollectionPath(collectionId: MobileCollectionId): string {
   return `/mobile/collection/${collectionId}`;
+}
+
+export function mobileViewPath(viewId: string): string {
+  return `/mobile/view/${encodeURIComponent(viewId)}`;
+}
+
+export function mobileViewEditPath(viewId: string): string {
+  return `/mobile/view/${encodeURIComponent(viewId)}/edit`;
+}
+
+export function parseMobileViewId(pathname: string): string | undefined {
+  const prefix = '/mobile/view/';
+  const normalized = pathname.replace(/\/+$/, '');
+  if (!normalized.toLowerCase().startsWith(prefix)) return undefined;
+  const raw = normalized.slice(prefix.length);
+  if (!raw || raw.includes('/')) return undefined;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function parseMobileViewEditId(pathname: string): string | undefined {
+  const prefix = '/mobile/view/';
+  const suffix = '/edit';
+  const normalized = pathname.replace(/\/+$/, '');
+  const lower = normalized.toLowerCase();
+  if (!lower.startsWith(prefix) || !lower.endsWith(suffix)) return undefined;
+  const raw = normalized.slice(prefix.length, normalized.length - suffix.length);
+  if (!raw || raw.includes('/')) return undefined;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 }
 
 /** 搜索页地址的查询部分，关键词为空时不带参数。 */

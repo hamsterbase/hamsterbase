@@ -1,8 +1,9 @@
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
-import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { localize } from '@/base/locales/nls';
+import { renderAppRoot } from '@/base/react/renderAppRoot';
 import { ServiceProvider } from '@/base/react/useService';
+import { reportFrontendError } from '@/platform/analytics/common/errorReporter';
 import { createMemoryStorageConnection } from '@/core/storageConnection';
 import { ILibraryService } from '@/services/library/common/libraryService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
@@ -42,10 +43,12 @@ export async function mountMobileLibraryApp(
     accessor.get(IMobileReaderService);
   });
 
-  createRoot(element).render(
+  renderAppRoot(
+    element,
     <ServiceProvider instantiationService={services}>
       <RouterProvider router={router} useTransitions={false} />
     </ServiceProvider>,
+    reportFrontendError,
   );
 
   if (launch.mode === 'normal') {

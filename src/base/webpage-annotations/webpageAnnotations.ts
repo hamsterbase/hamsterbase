@@ -411,7 +411,10 @@ export class WebpageAnnotationFrame {
   }
 
   private emitSelection(selection: FrameSelection | undefined): void {
-    if (!selection) return;
+    if (!selection) {
+      this.lastSelectionSignature = '';
+      return;
+    }
     const signature = JSON.stringify([selection.anchor, selection.initialNote]);
     const now = Date.now();
     if (signature === this.lastSelectionSignature && now - this.lastSelectionAt < 300) return;

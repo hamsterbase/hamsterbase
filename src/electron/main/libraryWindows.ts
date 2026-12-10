@@ -3,15 +3,18 @@ import { recoveryFileName, recoveryFileText } from '@/base/recoveryFile';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import type { LibraryDocuments } from '@/services/synapse/common/libraryDocuments';
-import { refreshUpdateMenu, updateLibraryMenus } from './libraryMenus';
+import { buildTrayMenu, refreshUpdateMenu, updateLibraryMenus } from './libraryMenus';
 import { AppUpdater } from './appUpdater';
+import { DesktopPreferences } from './desktopPreferences';
 import {
   app,
   BrowserWindow,
   ipcMain,
   clipboard,
   dialog,
+  nativeImage,
   shell,
+  Tray,
   type IpcMainInvokeEvent,
 } from 'electron';
 import { once } from 'node:events';
@@ -19,6 +22,7 @@ import path from 'node:path';
 import type { FolderCreation, FolderWindowTarget, RecentFolder } from '@/core/folderLibrary';
 import {
   ELECTRON_PACKAGED_ARGUMENT,
+  ELECTRON_VERSION_ARGUMENT_PREFIX,
   type ElectronFolderCommands,
   type DesktopChange,
   type ElectronBridge,
@@ -73,10 +77,20 @@ interface Session {
 export class LibraryWindows {
   private readonly sessions = new Map<number, Session>();
   private readonly failures = new Map<string, string>();
+  private readonly forceClosing = new WeakSet<BrowserWindow>();
+  private tray?: Tray;
   private activeLibraryFolder?: string;
+  private lastHiddenLibraryFolder?: string;
   private opening: Promise<unknown> = Promise.resolve();
   private quitting = false;
   private quitReady = false;
+  private readonly desktopPreferences = new DesktopPreferences(
+    app.getPath('userData'),
+    (desktopPreferences) => {
+      this.notify({ desktopPreferences });
+      this.syncTray();
+    },
+  );
   private readonly updater = new AppUpdater(
     (update, previous) => {
       this.notify({ update });
@@ -204,6 +218,97 @@ export class LibraryWindows {
       (folder) => this.openRecent(folder),
       this.updater,
     );
+    this.refreshTrayMenu();
+  }
+
+  private createTrayIcon() {
+    const source = nativeImage.createFromPath(
+      path.join(app.getAppPath(), 'dist-electron', 'tray-icon.png'),
+    );
+    if (process.platform === 'darwin') {
+      const icon = nativeImage.createEmpty();
+      icon.addRepresentation({
+        scaleFactor: 1,
+        buffer: source.resize({ width: 18, height: 18, quality: 'best' }).toPNG(),
+      });
+      icon.addRepresentation({
+        scaleFactor: 2,
+        buffer: source.resize({ width: 36, height: 36, quality: 'best' }).toPNG(),
+      });
+      return icon;
+    }
+    return source.resize({ width: 16, height: 16, quality: 'best' });
+  }
+
+  private refreshTrayMenu() {
+    if (!this.tray || this.tray.isDestroyed()) return;
+    this.tray.setContextMenu(
+      buildTrayMenu(
+        this.recent(),
+        () => this.showFromTray(),
+        () => this.picker(),
+        (folder) => this.openRecent(folder),
+      ),
+    );
+  }
+
+  private syncTray() {
+    if (this.desktopPreferences.state.minimizeToTray) {
+      if (!this.tray || this.tray.isDestroyed()) {
+        const tray = new Tray(this.createTrayIcon());
+        tray.setToolTip('HamsterBase');
+        if (process.platform !== 'darwin') {
+          tray.on('click', () => {
+            void this.showFromTray();
+          });
+        }
+        this.tray = tray;
+      }
+      this.refreshTrayMenu();
+    } else {
+      for (const session of this.sessions.values()) {
+        if (!session.window.isDestroyed() && !session.window.isVisible()) session.window.show();
+      }
+      if (this.tray && !this.tray.isDestroyed()) this.tray.destroy();
+      this.tray = undefined;
+    }
+  }
+
+  keepsRunningInTray() {
+    return Boolean(this.tray && !this.tray.isDestroyed());
+  }
+
+  async showFromTray() {
+    const isHiddenLibrary = (session?: Session) =>
+      Boolean(session?.library && !session.window.isDestroyed() && !session.window.isVisible());
+    const lastHidden = this.lastHiddenLibraryFolder
+      ? this.byFolder(this.lastHiddenLibraryFolder)
+      : undefined;
+    const active = this.activeLibraryFolder ? this.byFolder(this.activeLibraryFolder) : undefined;
+    const candidate =
+      (isHiddenLibrary(lastHidden) ? lastHidden : undefined) ??
+      [...this.sessions.values()].find((session) => isHiddenLibrary(session)) ??
+      (active && !active.window.isDestroyed() ? active : undefined) ??
+      [...this.sessions.values()].find(
+        (session) => session.library && !session.window.isDestroyed(),
+      ) ??
+      this.pickerSession();
+    if (candidate && !candidate.window.isDestroyed()) {
+      this.focus(candidate);
+      return;
+    }
+    await this.openLastUsed();
+  }
+
+  async activateFromExternal() {
+    const hasHiddenLibrary = [...this.sessions.values()].some(
+      (session) => session.library && !session.window.isDestroyed() && !session.window.isVisible(),
+    );
+    if (hasHiddenLibrary) {
+      await this.showFromTray();
+      return;
+    }
+    await this.picker();
   }
 
   private async quitAfterSaving(install?: () => void) {
@@ -234,17 +339,20 @@ export class LibraryWindows {
         await this.inboxServer.close().catch(console.error);
       }
       this.quitReady = true;
+      if (this.tray && !this.tray.isDestroyed()) this.tray.destroy();
+      this.tray = undefined;
       if (install) install();
       else app.quit();
     } catch (error) {
       this.quitting = false;
       this.quitReady = false;
+      this.syncTray();
       if (inboxSuspended && !closingLibraries) void this.inboxServer.resume().catch(console.error);
       throw error;
     }
   }
 
-  private async make(target: FolderWindowTarget, library?: FolderLibrary) {
+  private async make(target: FolderWindowTarget, library?: FolderLibrary, hidden = false) {
     const picker = target.kind === 'picker';
     const window = new BrowserWindow({
       title: library?.info.name ?? 'HamsterBase',
@@ -254,12 +362,20 @@ export class LibraryWindows {
       minHeight: 470,
       resizable: !picker,
       show: false,
+      ...(process.platform === 'darwin'
+        ? {
+            titleBarStyle: 'hidden' as const,
+            trafficLightPosition: { x: 14, y: 12 },
+          }
+        : {}),
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
         preload: path.join(app.getAppPath(), 'dist-electron', 'preload.cjs'),
-        additionalArguments: app.isPackaged ? [ELECTRON_PACKAGED_ARGUMENT] : [],
+        additionalArguments: app.isPackaged
+          ? [ELECTRON_PACKAGED_ARGUMENT, `${ELECTRON_VERSION_ARGUMENT_PREFIX}${app.getVersion()}`]
+          : [],
       },
     });
     const contents = window.webContents;
@@ -298,6 +414,9 @@ export class LibraryWindows {
       );
       window.on('focus', () => {
         this.activeLibraryFolder = library.folder;
+        if (this.lastHiddenLibraryFolder === library.folder)
+          this.lastHiddenLibraryFolder = undefined;
+        this.desktopPreferences.refreshFromOs();
         void inspectFolder(library.folder)
           .then((source) => {
             if (source.scope !== library.scope)
@@ -317,6 +436,29 @@ export class LibraryWindows {
         if (!this.quitting) void this.checkRecentFolders();
       });
     }
+    window.on('enter-full-screen', () => this.notify({ fullScreen: true }, session));
+    window.on('leave-full-screen', () => this.notify({ fullScreen: false }, session));
+    if (library) {
+      window.on('close', (event) => {
+        if (
+          this.quitting ||
+          this.forceClosing.has(window) ||
+          !this.desktopPreferences.state.minimizeToTray
+        )
+          return;
+        event.preventDefault();
+        this.lastHiddenLibraryFolder = library.folder;
+        // macOS 全屏窗口直接 hide 会留下黑屏空间，需先退出全屏再隐藏。
+        if (process.platform === 'darwin' && window.isFullScreen()) {
+          window.once('leave-full-screen', () => {
+            if (!this.quitting && !window.isDestroyed()) window.hide();
+          });
+          window.setFullScreen(false);
+        } else {
+          window.hide();
+        }
+      });
+    }
     window.on('closed', () => {
       session.closed = true;
       session.inbox?.close();
@@ -324,11 +466,14 @@ export class LibraryWindows {
       if (library && this.activeLibraryFolder === library.folder) {
         this.activeLibraryFolder = this.fallbackActiveLibraryFolder();
       }
+      if (library && this.lastHiddenLibraryFolder === library.folder) {
+        this.lastHiddenLibraryFolder = undefined;
+      }
       void library?.close();
       if (!this.quitting) this.update();
     });
     window.once('ready-to-show', () => {
-      if (!window.isDestroyed()) window.show();
+      if (!window.isDestroyed() && !hidden) window.show();
     });
     try {
       await window.loadURL(this.url.href);
@@ -341,6 +486,7 @@ export class LibraryWindows {
   private async unavailable(session: Session, error: unknown) {
     const lib = session.library!;
     this.failures.set(lib.folder, errorMessage(error));
+    this.forceClosing.add(session.window);
     session.window.close();
     await this.picker();
     this.update();
@@ -373,7 +519,7 @@ export class LibraryWindows {
     }
     this.notify('libraries');
   }
-  private async openFolder(folder: string, expected?: string, fromPicker = false) {
+  private async openFolder(folder: string, expected?: string, fromPicker = false, hidden = false) {
     const operation = this.opening
       .catch(() => undefined)
       .then(async () => {
@@ -393,7 +539,7 @@ export class LibraryWindows {
             },
           );
           this.registry.register(library.info);
-          await this.make({ kind: 'library', library: library.info }, library);
+          await this.make({ kind: 'library', library: library.info }, library, hidden);
           library.schedule();
         }
         this.failures.delete(source.folder);
@@ -404,21 +550,24 @@ export class LibraryWindows {
           picker.close();
           await closed;
         }
-        if (known && !this.quitting && !known.window.isDestroyed()) this.focus(known);
+        if (known && !this.quitting && !known.window.isDestroyed() && !hidden) this.focus(known);
         this.update();
       });
     this.opening = operation;
     return operation;
   }
-  private async openRecent(folder: string, fromPicker = false) {
+  private async openRecent(folder: string, fromPicker = false, hidden = false) {
     const entry = this.registry.get(folder);
     if (!entry) throw new Error(localize('folder.error.unknownLibrary'));
     try {
-      await this.openFolder(entry.folder, entry.scope, fromPicker);
+      await this.openFolder(entry.folder, entry.scope, fromPicker, hidden);
     } catch (error) {
       this.failures.set(folder, (error as Error).message);
       const session = this.byFolder(folder);
-      if (session) session.window.close();
+      if (session) {
+        this.forceClosing.add(session.window);
+        session.window.close();
+      }
       await this.picker();
       this.update();
     }
@@ -541,6 +690,7 @@ export class LibraryWindows {
   async start() {
     const updaterReady = this.updater.start();
     const inboxServerReady = this.inboxServer.start();
+    const desktopPreferencesReady = this.desktopPreferences.start();
     const updates = {
       getState: async () => {
         await updaterReady;
@@ -558,6 +708,14 @@ export class LibraryWindows {
       setEnabled: (enabled) => this.inboxServer.setEnabled(enabled),
       regenerateToken: () => this.inboxServer.regenerateToken(),
     } satisfies Omit<ElectronBridge['inboxServer'], 'onChange'>;
+    const desktopPreferences = {
+      getState: async () => {
+        await desktopPreferencesReady;
+        return this.desktopPreferences.state;
+      },
+      setOpenAtLogin: (enabled) => this.desktopPreferences.setOpenAtLogin(enabled),
+      setMinimizeToTray: (enabled) => this.desktopPreferences.setMinimizeToTray(enabled),
+    } satisfies Omit<ElectronBridge['desktopPreferences'], 'onChange'>;
     ipcMain.handle('hb:updates', (event, method: keyof typeof updates, ...args: unknown[]) => {
       this.sender(event);
       if (!Object.hasOwn(updates, method))
@@ -573,6 +731,20 @@ export class LibraryWindows {
         return Reflect.apply(inboxServer[method], inboxServer, args);
       },
     );
+    ipcMain.handle(
+      'hb:desktop-preferences',
+      (event, method: keyof typeof desktopPreferences, ...args: unknown[]) => {
+        this.sender(event);
+        if (!Object.hasOwn(desktopPreferences, method))
+          throw new Error(localize('folder.error.unknownOperation'));
+        return Reflect.apply(desktopPreferences[method], desktopPreferences, args);
+      },
+    );
+    ipcMain.handle('hb:window', (event, method: string) => {
+      const session = this.sender(event);
+      if (method === 'isFullScreen') return session.window.isFullScreen();
+      throw new Error(localize('folder.error.unknownOperation'));
+    });
     ipcMain.handle('hb:clipboard-write', (event, text: string) => {
       this.sender(event);
       clipboard.writeText(text);
@@ -599,11 +771,20 @@ export class LibraryWindows {
       void this.quitAfterSaving().catch(console.error);
     });
     app.on('activate', () => {
-      if (!this.sessions.size) void this.openLastUsed();
+      const hasVisible = [...this.sessions.values()].some(
+        (session) => !session.window.isDestroyed() && session.window.isVisible(),
+      );
+      if (!hasVisible) void this.showFromTray();
     });
     const interrupted = this.registry.state.starting;
     this.registry.state.starting = true;
-    await Promise.all([this.registry.save(), updaterReady, inboxServerReady]);
+    await Promise.all([
+      this.registry.save(),
+      updaterReady,
+      inboxServerReady,
+      desktopPreferencesReady,
+    ]);
+    this.syncTray();
     this.menus();
     if (interrupted || this.registry.loadError || process.argv.includes('--library-picker')) {
       await this.picker({
@@ -611,13 +792,13 @@ export class LibraryWindows {
           this.registry.loadError ??
           (interrupted ? localize('folder.error.startupInterrupted') : undefined),
       });
-    } else await this.openLastUsed();
+    } else await this.openLastUsed(this.desktopPreferences.wasOpenedHidden());
     this.registry.state.starting = false;
     await this.registry.save();
   }
-  private async openLastUsed() {
+  private async openLastUsed(hidden = false) {
     const recent = this.registry.recent[0];
-    if (recent) await this.openRecent(recent.folder);
+    if (recent) await this.openRecent(recent.folder, false, hidden);
     else await this.picker();
   }
 }

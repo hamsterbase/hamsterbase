@@ -4,31 +4,46 @@ import { initializeBrowserPreferences } from '@/base/browser/browserPreferences'
 import { localize } from '@/base/locales/nls';
 import { restrictReaderFrameNavigation } from '@/base/webpage-reader/readerFrame';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
+import { reportStartupFailure } from '@/platform/analytics/browser/BrowserErrorReporter';
+import {
+  isMobileWebEntry,
+  isSupportedWebAnalyticsLocation,
+} from '@/platform/analytics/browser/routeTemplate';
+import { isChromeExtensionEnvironment } from '@/platform/chrome-extension/common/chromeApi';
 import { capacitorMobilePlatform } from '@/platform/mobile-host/capacitor/capacitorMobilePlatform';
+import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import { getHarmonyBridge } from '@/platform/mobile-host/harmony/harmonyBridge';
 import { FREE_WEBPAGE_LIMIT, setFreeWebpageLimit } from '@/services/webpage/common/webpageService';
 import { createRoot } from 'react-dom/client';
 import { StartupError } from './StartupError/StartupError';
 
-initializeBrowserPreferences();
-restrictReaderFrameNavigation();
-// 仅允许测试注入更小的免费上限，避免在生产环境中绕过 200 篇限制。
-const freeWebpageLimit = (window as Window & { hamsterbaseFreeWebpageLimit?: unknown })
-  .hamsterbaseFreeWebpageLimit;
-if (
-  typeof freeWebpageLimit === 'number' &&
-  Number.isInteger(freeWebpageLimit) &&
-  freeWebpageLimit > 0 &&
-  freeWebpageLimit < FREE_WEBPAGE_LIMIT
-) {
-  setFreeWebpageLimit(freeWebpageLimit);
-}
 const element = document.querySelector<HTMLElement>('#root');
+let bridge: ElectronBridge | undefined;
+let mobilePlatform: ReturnType<typeof capacitorMobilePlatform>;
+let mobileHost: MobileHost | undefined;
+let harmonyDetected = false;
+
 try {
-  if (!element) throw new Error(localize('error.mountNodeMissing'));
-  const bridge = (window as Window & { hamsterbaseDesktop?: ElectronBridge }).hamsterbaseDesktop;
-  const mobilePlatform = capacitorMobilePlatform();
+  bridge = (window as Window & { hamsterbaseDesktop?: ElectronBridge }).hamsterbaseDesktop;
+  mobilePlatform = capacitorMobilePlatform();
   const harmony = getHarmonyBridge();
+  harmonyDetected = Boolean(harmony);
+
+  initializeBrowserPreferences();
+  restrictReaderFrameNavigation();
+  // 仅允许测试注入更小的免费上限，避免在生产环境中绕过 200 篇限制。
+  const freeWebpageLimit = (window as Window & { hamsterbaseFreeWebpageLimit?: unknown })
+    .hamsterbaseFreeWebpageLimit;
+  if (
+    typeof freeWebpageLimit === 'number' &&
+    Number.isInteger(freeWebpageLimit) &&
+    freeWebpageLimit > 0 &&
+    freeWebpageLimit < FREE_WEBPAGE_LIMIT
+  ) {
+    setFreeWebpageLimit(freeWebpageLimit);
+  }
+  if (!element) throw new Error(localize('error.mountNodeMissing'));
+
   if (bridge) {
     const { startElectronApp } = await import('@/apps/electron-renderer/startElectronApp');
     await startElectronApp(element, bridge);
@@ -37,13 +52,15 @@ try {
       import('@/platform/mobile-host/capacitor/CapacitorMobileHost'),
       import('@/apps/mobile-webview/startMobileWebviewApp'),
     ]);
-    await startMobileWebviewApp(element, await createCapacitorMobileHost(mobilePlatform));
+    mobileHost = await createCapacitorMobileHost(mobilePlatform);
+    await startMobileWebviewApp(element, mobileHost);
   } else if (harmony) {
     const [{ createHarmonyMobileHost }, { startMobileWebviewApp }] = await Promise.all([
       import('@/platform/mobile-host/harmony/HarmonyMobileHost'),
       import('@/apps/mobile-webview/startMobileWebviewApp'),
     ]);
-    await startMobileWebviewApp(element, await createHarmonyMobileHost(harmony));
+    mobileHost = await createHarmonyMobileHost(harmony);
+    await startMobileWebviewApp(element, mobileHost);
   } else {
     const { startWebApp } = await import('@/apps/web/startWebApp');
     await startWebApp(element);
@@ -53,5 +70,24 @@ try {
     const container = document.createElement('div');
     element.replaceChildren(container);
     createRoot(container).render(<StartupError cause={cause} />);
+  }
+  if (bridge) {
+    if (bridge.runtime.packaged) {
+      reportStartupFailure(cause, bridge.runtime.os, bridge.runtime.version);
+    }
+  } else if (mobilePlatform || window.location.protocol === 'capacitor:') {
+    if (
+      mobileHost &&
+      !mobileHost.debug &&
+      (mobileHost.platform === 'android' || mobileHost.platform === 'ios')
+    ) {
+      reportStartupFailure(cause, mobileHost.platform, mobileHost.version);
+    }
+  } else if (
+    !harmonyDetected &&
+    !isChromeExtensionEnvironment() &&
+    isSupportedWebAnalyticsLocation()
+  ) {
+    reportStartupFailure(cause, isMobileWebEntry() ? 'mobile-web' : 'web');
   }
 }

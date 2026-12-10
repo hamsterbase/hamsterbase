@@ -55,17 +55,18 @@ export class BrowserSmartViewService extends Disposable implements SmartViewServ
   private refresh() {
     const ns = this.namespace;
     if (!ns) return;
+    this.state = { ...this.state, syncing: true };
     void this.enqueue(async () => {
       const data = await ns.views();
       if (ns === this.namespace) {
-        this.state = { ready: true, ...data };
+        this.state = { ready: true, syncing: false, ...data };
         this.changed.fire();
       }
     }).catch((error) => this.report(ns, error));
   }
   private report(ns: LibraryDocuments, error: unknown) {
     if (ns !== this.namespace) return;
-    this.state = { ...this.state, error: errorMessage(error) };
+    this.state = { ...this.state, syncing: false, error: errorMessage(error) };
     this.changed.fire();
     this.library.updateSyncState({ status: 'error', error: this.state.error });
   }
