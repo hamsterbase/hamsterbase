@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
+import { createTimeoutSignal } from '@/base/utils/abortSignal';
 import {
   GoogleAuthRevokedError,
   GoogleOAuthCancelledError,
@@ -259,46 +260,55 @@ async function cloudJsonRequest(
   fetchImpl: typeof fetch,
   signal?: AbortSignal,
 ): Promise<unknown> {
-  const timeout = AbortSignal.timeout(20_000);
-  const mergedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  let response: Response;
+  const request = createTimeoutSignal(20_000, signal);
   try {
-    response = await fetchImpl(cloudOrigin + path, {
-      ...init,
-      cache: 'no-store',
-      credentials: 'omit',
-      signal: mergedSignal,
-    });
-  } catch (cause) {
-    if (signal?.aborted) throw new GoogleOAuthCancelledError();
-    throw new TransientCloudOAuthError(localize('account.networkError'), undefined, { cause });
-  }
-  const payload = (await response.json().catch(() => undefined)) as
-    | {
-        readonly data?: unknown;
-        readonly error?: { readonly code?: string | number; readonly message?: string };
+    let response: Response;
+    try {
+      response = await fetchImpl(cloudOrigin + path, {
+        ...init,
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: request.signal,
+      });
+    } catch (cause) {
+      if (signal?.aborted) throw new GoogleOAuthCancelledError();
+      throw new TransientCloudOAuthError(localize('account.networkError'), undefined, { cause });
+    }
+    const payload = (await response.json().catch((cause: unknown) => {
+      if (signal?.aborted) throw new GoogleOAuthCancelledError();
+      if (request.signal.aborted) {
+        throw new TransientCloudOAuthError(localize('account.networkError'), undefined, { cause });
       }
-    | undefined;
-  const code = payload?.error?.code;
-  if (code === 'E05C001') {
-    throw new Error(localize('googleDrive.oauthNotConfigured'));
+      return undefined;
+    })) as
+      | {
+          readonly data?: unknown;
+          readonly error?: { readonly code?: string | number; readonly message?: string };
+        }
+      | undefined;
+    const code = payload?.error?.code;
+    if (code === 'E05C001') {
+      throw new Error(localize('googleDrive.oauthNotConfigured'));
+    }
+    if (code === 'E05C002' || code === 'GOOGLE_AUTH_REVOKED' || response.status === 401) {
+      throw new GoogleAuthRevokedError();
+    }
+    if (code === 'E05C005' || response.status === 429) {
+      throw new TransientCloudOAuthError(
+        localize('googleDrive.oauthRateLimited'),
+        parseRetryAfterMs(response.headers.get('Retry-After')),
+      );
+    }
+    if (response.status >= 500) {
+      throw new TransientCloudOAuthError(localize('googleDrive.oauthExchangeFailed'));
+    }
+    if (!response.ok || payload?.error) {
+      throw new Error(localize('googleDrive.oauthExchangeFailed'));
+    }
+    return payload?.data;
+  } finally {
+    request.dispose();
   }
-  if (code === 'E05C002' || code === 'GOOGLE_AUTH_REVOKED' || response.status === 401) {
-    throw new GoogleAuthRevokedError();
-  }
-  if (code === 'E05C005' || response.status === 429) {
-    throw new TransientCloudOAuthError(
-      localize('googleDrive.oauthRateLimited'),
-      parseRetryAfterMs(response.headers.get('Retry-After')),
-    );
-  }
-  if (response.status >= 500) {
-    throw new TransientCloudOAuthError(localize('googleDrive.oauthExchangeFailed'));
-  }
-  if (!response.ok || payload?.error) {
-    throw new Error(localize('googleDrive.oauthExchangeFailed'));
-  }
-  return payload?.data;
 }
 
 /**

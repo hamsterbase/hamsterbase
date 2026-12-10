@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
+import { createTimeoutSignal } from '@/base/utils/abortSignal';
 import type { AccountAction } from '../common/accountService';
 
 const tokenSchema = z.object({
@@ -49,26 +50,31 @@ async function request(path: string, options: RequestInit): Promise<unknown> {
   const origin = location.hostname.endsWith('.kdtech.site')
     ? 'https://cloud.kdtech.site'
     : 'https://cloud.hamsterbase.com';
-  let response: Response;
+  const timeout = createTimeoutSignal(15000);
   try {
-    response = await fetch(origin + '/api/account/v1/account' + path, {
-      ...options,
-      cache: 'no-store',
-      credentials: 'omit',
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch {
-    throw new Error(localize('account.networkError'));
+    let response: Response;
+    try {
+      response = await fetch(origin + '/api/account/v1/account' + path, {
+        ...options,
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: timeout.signal,
+      });
+    } catch {
+      throw new Error(localize('account.networkError'));
+    }
+    const payload = await response.json().catch(() => undefined);
+    const code = payload?.error?.code;
+    if (
+      code === 'E01C003' ||
+      (response.status === 401 && new Headers(options.headers).has('Authorization'))
+    )
+      throw new SessionExpiredError();
+    if (code === 'E01C001') throw new Error(localize('account.wrongCredentials'));
+    if (code === 'E01C002') throw new Error(localize('account.alreadyExists'));
+    if (!response.ok || payload?.error) throw new Error(localize('account.requestFailed'));
+    return payload?.data;
+  } finally {
+    timeout.dispose();
   }
-  const payload = await response.json().catch(() => undefined);
-  const code = payload?.error?.code;
-  if (
-    code === 'E01C003' ||
-    (response.status === 401 && new Headers(options.headers).has('Authorization'))
-  )
-    throw new SessionExpiredError();
-  if (code === 'E01C001') throw new Error(localize('account.wrongCredentials'));
-  if (code === 'E01C002') throw new Error(localize('account.alreadyExists'));
-  if (!response.ok || payload?.error) throw new Error(localize('account.requestFailed'));
-  return payload?.data;
 }

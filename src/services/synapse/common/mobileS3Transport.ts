@@ -8,11 +8,13 @@ export function mobileS3Transport(host: Pick<MobileHost, 'request'>): S3Transpor
   return {
     fetch: async (input, init) => {
       const request = new Request(input, init);
+      // Chromium 105 之前没有 Request.body，不能只靠它判断有无请求体，否则 POST 正文会被丢弃。
+      const bytes = new Uint8Array(await request.arrayBuffer());
       const result = await host.request({
         url: request.url,
         method: request.method,
         headers: Object.fromEntries(request.headers),
-        body: request.body ? new Uint8Array(await request.arrayBuffer()) : undefined,
+        body: bytes.byteLength > 0 || request.body ? bytes : undefined,
         reload: request.cache === 'reload' || request.cache === 'no-store',
         signal: request.signal,
       });
