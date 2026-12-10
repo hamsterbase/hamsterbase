@@ -5,6 +5,8 @@ import { localize } from '@/base/locales/nls';
 
 export interface MobileTopBarProps {
   readonly backTo: string;
+  /** 二级页标题：紧跟返回按钮显示，滚动时始终可见。 */
+  readonly title?: ReactNode;
   readonly center?: ReactNode;
   readonly trailing?: ReactNode;
   readonly className?: string;
@@ -13,9 +15,10 @@ export interface MobileTopBarProps {
   readonly onBack?: () => void;
 }
 
-/** 悬浮毛玻璃顶栏：左侧返回按钮，中部可选控件，右侧可选操作按钮。 */
+/** 悬浮毛玻璃顶栏：左侧返回按钮与可选页面标题，中部可选控件，右侧可选操作按钮。 */
 export function MobileTopBar({
   backTo,
+  title,
   center,
   trailing,
   className,
@@ -43,8 +46,12 @@ export function MobileTopBar({
     }
   };
 
+  const classNames = ['m-topbar'];
+  if (title) classNames.push('has-title');
+  if (className) classNames.push(className);
+
   return (
-    <header className={className ? `m-topbar ${className}` : 'm-topbar'}>
+    <header className={classNames.join(' ')}>
       <button
         type="button"
         className="m-glass m-back"
@@ -55,6 +62,7 @@ export function MobileTopBar({
       >
         <ChevronLeft aria-hidden size={19} strokeWidth={1.8} />
       </button>
+      {title ? <h1 className="m-topbar-title">{title}</h1> : null}
       {center ? <div className="m-topbar-center">{center}</div> : null}
       {trailing ? <div className="m-topbar-actions">{trailing}</div> : null}
     </header>

@@ -98,11 +98,12 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     await this.onRenamed?.(this.instance.info.name);
     this.changes.fire();
   }
-  async reauthorizeGoogleDrive() {
+  async reauthorizeGoogleDrive(signal?: AbortSignal) {
     const transport = mobileS3Transport(this.host);
     const tokens = await authorizeGoogleDrive({
       fetch: transport.fetch,
       openExternal: (url) => this.host.openExternal(url),
+      signal,
     });
     await this.instance.reauthorizeGoogleDrive(tokens);
     this.changes.fire();

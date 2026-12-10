@@ -23,6 +23,7 @@ import {
   MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH,
   MOBILE_SETTINGS_ACCOUNT_PATH,
   MOBILE_SETTINGS_IMPORT_PATH,
+  MOBILE_SETTINGS_LIBRARY_NAME_PATH,
   MOBILE_SETTINGS_LIBRARY_PATH,
   MOBILE_SETTINGS_PATH,
   MOBILE_TRANSLATION_CONNECTION_PATH,
@@ -40,6 +41,7 @@ import { AboutPage } from '@/mobile/view/pages/Settings/AboutPage/AboutPage';
 import { AccountLoginPage } from '@/mobile/view/pages/Settings/AccountLoginPage/AccountLoginPage';
 import { AccountPage } from '@/mobile/view/pages/Settings/AccountPage/AccountPage';
 import { ImportSettingsPage } from '@/mobile/view/pages/Settings/ImportSettingsPage/ImportSettingsPage';
+import { LibraryNamePage } from '@/mobile/view/pages/Settings/LibraryNamePage/LibraryNamePage';
 import { LibrarySettingsPage } from '@/mobile/view/pages/Settings/LibrarySettingsPage/LibrarySettingsPage';
 import { SettingsPage } from '@/mobile/view/pages/Settings/SettingsPage/SettingsPage';
 import { TranslationConnectionPage } from '@/mobile/view/pages/Settings/TranslationConnectionPage/TranslationConnectionPage';
@@ -77,6 +79,7 @@ export function MobileLibraryApp() {
           <Route path={MOBILE_SETTINGS_ACCOUNT_PATH} element={<AccountPage />} />
           <Route path={MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH} element={<AccountLoginPage />} />
           <Route path={MOBILE_SETTINGS_LIBRARY_PATH} element={<LibrarySettingsPage />} />
+          <Route path={MOBILE_SETTINGS_LIBRARY_NAME_PATH} element={<LibraryNamePage />} />
           <Route path={MOBILE_SETTINGS_IMPORT_PATH} element={<ImportSettingsPage />} />
           <Route path={MOBILE_SETTINGS_ABOUT_PATH} element={<AboutPage />} />
           <Route path={MOBILE_TRANSLATION_PATH} element={<TranslationPage />} />

@@ -56,6 +56,7 @@ export function CollectionPage() {
     >
       <MobileTopBar
         backTo={MOBILE_LIBRARY_PATH}
+        title={title}
         trailing={
           <MobileSortControl
             value={sort}
@@ -63,10 +64,6 @@ export function CollectionPage() {
           />
         }
       />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{title}</h1>
-      </div>
 
       {webpageState.phase === 'loading' ? (
         <MobileSkeleton rows={5} />

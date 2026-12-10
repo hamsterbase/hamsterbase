@@ -3,9 +3,14 @@ import '@/mobile/view/shared/styles/mobile.css';
 import { Navigate, Route, Routes } from 'react-router';
 import {
   MOBILE_SETUP_LEGACY_PATH,
+  MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH,
+  MOBILE_SETUP_NEW_LOCAL_PATH,
   MOBILE_SETUP_NEW_PATH,
+  MOBILE_SETUP_NEW_S3_PATH,
   MOBILE_SETUP_PATH,
+  MOBILE_SETUP_RESTORE_GOOGLE_DRIVE_PATH,
   MOBILE_SETUP_RESTORE_PATH,
+  MOBILE_SETUP_RESTORE_S3_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
 import { LegacyDataPage } from '@/mobile/view/pages/Setup/LegacyDataPage/LegacyDataPage';
 import { NewLibraryPage } from '@/mobile/view/pages/Setup/NewLibraryPage/NewLibraryPage';
@@ -20,8 +25,25 @@ export function MobileInitializationApp() {
     <div className="m-app" data-testid="mobile-initialization-app">
       <Routes>
         <Route path={MOBILE_SETUP_PATH} element={<SetupIndexPage />} />
-        <Route path={MOBILE_SETUP_NEW_PATH} element={<NewLibraryPage />} />
-        <Route path={MOBILE_SETUP_RESTORE_PATH} element={<RestoreLibraryPage />} />
+        <Route path={MOBILE_SETUP_NEW_PATH} element={<NewLibraryPage key="choice" />} />
+        <Route
+          path={MOBILE_SETUP_NEW_LOCAL_PATH}
+          element={<NewLibraryPage key="local" mode="local" />}
+        />
+        <Route
+          path={MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH}
+          element={<NewLibraryPage key="google-drive" mode="google-drive" />}
+        />
+        <Route path={MOBILE_SETUP_NEW_S3_PATH} element={<NewLibraryPage key="s3" mode="s3" />} />
+        <Route path={MOBILE_SETUP_RESTORE_PATH} element={<RestoreLibraryPage key="choice" />} />
+        <Route
+          path={MOBILE_SETUP_RESTORE_GOOGLE_DRIVE_PATH}
+          element={<RestoreLibraryPage key="google-drive" provider="google-drive" />}
+        />
+        <Route
+          path={MOBILE_SETUP_RESTORE_S3_PATH}
+          element={<RestoreLibraryPage key="s3" provider="s3" />}
+        />
         <Route path={MOBILE_SETUP_LEGACY_PATH} element={<LegacyDataPage />} />
         <Route path="*" element={<Navigate replace to={MOBILE_SETUP_PATH} />} />
       </Routes>

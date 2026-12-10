@@ -1,1 +1,1 @@
-{ "string": [{ "name": "camera_reason", "value": "扫描资料库连接二维码。" }, { "name": "clipboard_reason", "value": "读取已复制的链接，以便收藏到资料库。" }] }
+{ "string": [{ "name": "camera_reason", "value": "扫描资料库连接二维码。" }] }

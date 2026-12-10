@@ -1,6 +1,6 @@
 import {
   currentBrowserTheme,
-  getBrowserThemePreference,
+  getNativeThemePreference,
   onDidChangeBrowserTheme,
   type BrowserTheme,
 } from '@/base/browser/browserPreferences';
@@ -44,8 +44,8 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
   let surfaceTheme: BrowserTheme | undefined;
   let lastKey = '';
   const syncAppearance = () => {
-    const lightBackground = (surfaceTheme ?? currentBrowserTheme()) === 'light';
-    const themePreference = getBrowserThemePreference();
+    const lightBackground = (surfaceTheme ?? currentBrowserTheme()) !== 'dark';
+    const themePreference = getNativeThemePreference();
     const key = `${lightBackground}:${themePreference ?? ''}`;
     if (key === lastKey) return Promise.resolve();
     lastKey = key;
@@ -81,7 +81,6 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
     },
     webImport: {
       platform: 'harmony',
-      readClipboard: (previous, manual = false) => call('readClipboard', { previous, manual }),
       copy: (text) => call('copyText', { text }),
       async fetchUrlMetadata(url) {
         const { title } = await call<{ title: string }>('fetchUrlMetadata', { url });

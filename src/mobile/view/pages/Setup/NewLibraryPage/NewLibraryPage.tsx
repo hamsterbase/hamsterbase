@@ -1,36 +1,43 @@
+import { ChevronRight, Cloud, Database, HardDrive } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { errorMessage } from '@/base/utils/error';
 import { GoogleOAuthCancelledError, type GoogleDriveTokens } from '@/core/googleDrive';
 import { generateGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
-import { MOBILE_SETUP_PATH } from '@/mobile/services/routes/mobileRoutes';
+import {
+  MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH,
+  MOBILE_SETUP_NEW_LOCAL_PATH,
+  MOBILE_SETUP_NEW_PATH,
+  MOBILE_SETUP_NEW_S3_PATH,
+  MOBILE_SETUP_PATH,
+} from '@/mobile/services/routes/mobileRoutes';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
 import type { MobileS3FormSubmission } from '@/mobile/services/setup/mobileS3FormSchema';
 import { MobileCheckbox } from '@/mobile/view/shared/components/MobileCheckbox/MobileCheckbox';
 import { MobileRecoveryPhraseGrid } from '@/mobile/view/shared/components/MobileRecoveryPhraseGrid/MobileRecoveryPhraseGrid';
 import { MobileS3Form } from '@/mobile/view/shared/components/MobileS3Form/MobileS3Form';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { MobileSegmented } from '@/mobile/view/shared/components/MobileSegmented/MobileSegmented';
 import { LocalLibraryForm } from './LocalLibraryForm/LocalLibraryForm';
 import { MobileGoogleDriveCreateForm } from './MobileGoogleDriveCreateForm/MobileGoogleDriveCreateForm';
 
 type CreateMode = 'local' | 'google-drive' | 's3';
 type CreateStep = 'credentials' | 'recovery';
 
-/** 移动端新建资料库流程：支持本机、Google Drive 与 S3 兼容对象存储。 */
-export function NewLibraryPage() {
+/** 移动端新建资料库流程：先以开放式列表选择存储方式，再进入对应子页完成配置。 */
+export function NewLibraryPage({ mode }: { readonly mode?: CreateMode }) {
   const setupService = useService(IMobileSetupService);
   const clipboard = useService(IClipboardService);
   const formId = useId();
-  const [mode, setMode] = useState<CreateMode>(setupService.createLocal ? 'local' : 's3');
   const [step, setStep] = useState<CreateStep>('credentials');
   const [pending, setPending] = useState<MobileS3FormSubmission>();
   const [phrase, setPhrase] = useState<string>();
   const [acknowledged, setAcknowledged] = useState(false);
   const [copied, setCopied] = useState(false);
   const [gdriveTokens, setGdriveTokens] = useState<GoogleDriveTokens>();
+  const [gdrivePhase, setGdrivePhase] = useState<'idle' | 'authorizing' | 'creating'>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const rootIdRef = useRef<string>(undefined);
@@ -39,6 +46,73 @@ export function NewLibraryPage() {
     (node: HTMLElement | null) => (node ? () => abortRef.current?.abort() : undefined),
     [],
   );
+
+  if (!mode) {
+    const choices = [
+      ...(setupService.createLocal
+        ? [
+            {
+              id: 'local',
+              to: MOBILE_SETUP_NEW_LOCAL_PATH,
+              testId: 'mobile-setup-choice-local',
+              icon: <HardDrive size={18} strokeWidth={1.65} />,
+              title: localize('mobile.localOnly'),
+              subtitle: localize('mobile.localOnlyHint'),
+            },
+          ]
+        : []),
+      {
+        id: 'google-drive',
+        to: MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH,
+        testId: 'mobile-setup-choice-google-drive',
+        icon: <Cloud size={18} strokeWidth={1.65} />,
+        title: localize('googleDrive.title'),
+        subtitle: localize('googleDrive.storageDescription'),
+      },
+      {
+        id: 's3',
+        to: MOBILE_SETUP_NEW_S3_PATH,
+        testId: 'mobile-setup-choice-s3',
+        icon: <Database size={18} strokeWidth={1.65} />,
+        title: localize('onboarding.s3Title'),
+        subtitle: localize('onboarding.storageS3Description'),
+      },
+    ];
+
+    return (
+      <main className="m-page" data-testid="mobile-setup-new-choice-page">
+        <MobileTopBar backTo={MOBILE_SETUP_PATH} title={localize('onboarding.storageTitle')} />
+
+        <section className="m-section m-nav-section">
+          <div className="m-nav-list">
+            {choices.map((choice) => (
+              <Link
+                key={choice.id}
+                to={choice.to}
+                className="m-nav-row is-top"
+                data-testid={choice.testId}
+              >
+                <span className="m-nav-row-icon" aria-hidden>
+                  {choice.icon}
+                </span>
+                <div className="m-nav-row-body">
+                  <div className="m-nav-row-title">{choice.title}</div>
+                  <div className="m-nav-row-subtitle is-wrap">{choice.subtitle}</div>
+                </div>
+                <span className="m-nav-row-trailing" aria-hidden>
+                  <ChevronRight size={16} strokeWidth={1.65} className="m-nav-row-chevron" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (mode === 'local' && !setupService.createLocal) {
+    return <Navigate replace to={MOBILE_SETUP_NEW_PATH} />;
+  }
 
   const continueToRecovery = async (submission: MobileS3FormSubmission) => {
     if (busy) return;
@@ -75,8 +149,13 @@ export function NewLibraryPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const tokens = gdriveTokens ?? (await setupService.authorizeGoogleDrive(controller.signal));
-      setGdriveTokens(tokens);
+      let tokens = gdriveTokens;
+      if (!tokens) {
+        setGdrivePhase('authorizing');
+        tokens = await setupService.authorizeGoogleDrive(controller.signal);
+        setGdriveTokens(tokens);
+      }
+      setGdrivePhase('creating');
       rootIdRef.current ??= generateGoogleDriveRootId();
       await setupService.createGoogleDrive({
         name: submission.name,
@@ -87,58 +166,33 @@ export function NewLibraryPage() {
       if (!(cause instanceof GoogleOAuthCancelledError)) {
         setError(errorMessage(cause));
       }
+      setGdrivePhase('idle');
       setBusy(false);
     }
   };
 
-  const modeOptions = setupService.createLocal
-    ? [
-        { value: 'local' as const, label: localize('mobile.localOnly'), disabled: busy },
-        { value: 'google-drive' as const, label: localize('googleDrive.title'), disabled: busy },
-        { value: 's3' as const, label: localize('mobile.localAndS3'), disabled: busy },
-      ]
-    : [
-        { value: 's3' as const, label: 'S3', disabled: busy },
-        { value: 'google-drive' as const, label: localize('googleDrive.title'), disabled: busy },
-      ];
-
   return (
     <main ref={attachCleanup} className="m-page has-bottom-bar" data-testid="mobile-setup-new-page">
-      <MobileTopBar backTo={MOBILE_SETUP_PATH} />
-
-      <div className="m-hero">
-        {mode === 's3' && (
-          <div className="m-step-label">
-            {localize(step === 'credentials' ? 'mobile.stepCredentials' : 'mobile.stepRecovery')}
-          </div>
+      <MobileTopBar
+        backTo={MOBILE_SETUP_NEW_PATH}
+        title={localize(
+          mode === 'local'
+            ? 'libraryManagement.add'
+            : mode === 'google-drive'
+              ? 'googleDrive.newTitle'
+              : step === 'credentials'
+                ? 'mobile.setupNewTitle'
+                : 'onboarding.generateTitle',
         )}
-        <h1 className="m-hero-title">
-          {localize(
-            mode === 'local'
-              ? 'libraryManagement.add'
-              : mode === 'google-drive'
-                ? 'googleDrive.newTitle'
-                : step === 'credentials'
-                  ? 'mobile.setupNewTitle'
-                  : 'onboarding.generateTitle',
-          )}
-        </h1>
-      </div>
+        trailing={
+          mode === 's3' ? (
+            <span className="m-topbar-step">
+              {localize(step === 'credentials' ? 'mobile.stepCredentials' : 'mobile.stepRecovery')}
+            </span>
+          ) : undefined
+        }
+      />
 
-      {step === 'credentials' && (
-        <section className="m-section">
-          <MobileSegmented
-            label={localize('folder.stepMode')}
-            value={mode}
-            options={modeOptions}
-            onChange={(next) => {
-              abortRef.current?.abort();
-              setMode(next);
-              setError(undefined);
-            }}
-          />
-        </section>
-      )}
       {mode === 'local' ? (
         <LocalLibraryForm
           formId={formId}
@@ -233,9 +287,11 @@ export function NewLibraryPage() {
                   ? 'onboarding.creating'
                   : 'onboarding.createLibrary'
                 : mode === 'google-drive'
-                  ? busy
-                    ? 'googleDrive.creating'
-                    : 'googleDrive.connectAndCreate'
+                  ? gdrivePhase === 'authorizing'
+                    ? 'googleDrive.authorizing'
+                    : gdrivePhase === 'creating'
+                      ? 'googleDrive.creating'
+                      : 'googleDrive.connectAndCreate'
                   : busy
                     ? 'onboarding.checking'
                     : 'onboarding.testAndContinue',

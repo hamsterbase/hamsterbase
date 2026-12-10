@@ -54,10 +54,16 @@ export function languageName(code: string) {
   return new Intl.DisplayNames([getCurrentLocale()], { type: 'language' }).of(code) ?? code;
 }
 
+const appLocaleToTranslationTarget = {
+  'en-US': 'en',
+  'zh-CN': 'zh-CN',
+  'de-DE': 'de',
+  'ja-JP': 'ja',
+} as const;
+
 export function resolveTranslationTarget(target: string) {
   if (target !== 'app') return target;
-  const locale = getCurrentLocale();
-  return locale === 'en-US' ? 'en' : locale;
+  return appLocaleToTranslationTarget[getCurrentLocale()];
 }
 
 /** 桌面失焦时可逐项保存，启用翻译需要完整的连接配置。 */

@@ -33,8 +33,8 @@ importers:
         specifier: 0.1.0
         version: 0.1.0
       '@hamsterbase/ui':
-        specifier: 0.16.1
-        version: 0.16.1(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.17.0
+        version: 0.17.0(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
@@ -354,8 +354,8 @@ packages:
     resolution: {integrity: sha512-eN1t0H4EwplipI5vI2LP4BAA7kCT2nj37EGHBm+OzH1B5IYeXW2c+hPLlr8xYEDvJ5UyUhabql1d4Et9jlSB0Q==}
     engines: {node: '>=20'}
 
-  '@hamsterbase/ui@0.16.1':
-    resolution: {integrity: sha512-c8nzEKhjv91yLsBjbuEKtEb69txHYFn7zWG/hVINCoEC6IWIprXvbw5lcEr1JnonoJZoewGlnQvBUf7c1zhriQ==}
+  '@hamsterbase/ui@0.17.0':
+    resolution: {integrity: sha512-OV0sJ8g3xE+3sQT4Kqk8Az6xysT0c8StiHc71XuM62Rn3F9bPmkXKpr3D9uSnjLTxJTuHevwXVaY4KtAFpaANw==}
     peerDependencies:
       react: ^19.0.0
 
@@ -2822,7 +2822,7 @@ snapshots:
 
   '@hamsterbase/foundation@0.1.0': {}
 
-  '@hamsterbase/ui@0.16.1(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@hamsterbase/ui@0.17.0(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@dnd-kit/dom': 0.5.3
       '@dnd-kit/react': 0.5.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

@@ -64,6 +64,20 @@ const bridge = {
         if (typeof change === 'object' && 'update' in change) listener(change.update);
       }),
   },
+  inboxServer: {
+    ...commands(
+      'hb:inbox-server',
+      /** @satisfies {Record<Exclude<keyof Bridge['inboxServer'],'onChange'>,true>} */ ({
+        getState: true,
+        setEnabled: true,
+        regenerateToken: true,
+      }),
+    ),
+    onChange: (listener) =>
+      onChange((change) => {
+        if (typeof change === 'object' && 'inboxServer' in change) listener(change.inboxServer);
+      }),
+  },
   folders: commands(
     'hb:folders',
     /** @satisfies {Record<keyof Bridge['folders'], true>} */ ({
@@ -86,6 +100,8 @@ const bridge = {
       reauthorizeGoogleDrive: true,
       syncState: true,
       sync: true,
+      syncCloud: true,
+      setSyncPaused: true,
       cacheBytes: true,
       connectionQr: true,
     }),
@@ -113,9 +129,18 @@ const bridge = {
       editView: true,
     }),
   ),
+  onWebpageSaved(listener) {
+    return onChange((change) => {
+      if (typeof change === 'object' && 'webpageSaved' in change) listener(change.webpageSaved);
+    });
+  },
   onChange(listener) {
     return onChange((change) => {
-      if (typeof change !== 'object' || !('update' in change)) listener(change);
+      if (
+        typeof change !== 'object' ||
+        !('update' in change || 'inboxServer' in change || 'webpageSaved' in change)
+      )
+        listener(change);
     });
   },
 };

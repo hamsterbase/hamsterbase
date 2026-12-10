@@ -1,0 +1,12 @@
+/* 移动端资料库二级页私有样式 */
+.m-library-sync-error {
+  color: var(--hb-danger);
+}
+
+.m-library-sync-status {
+  white-space: nowrap;
+}
+
+.m-library-settings-page span:has(> .m-library-sync-status) {
+  flex-shrink: 0;
+}

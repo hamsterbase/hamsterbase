@@ -1,6 +1,6 @@
 import {
   currentBrowserTheme,
-  getBrowserThemePreference,
+  getNativeThemePreference,
   onDidChangeBrowserTheme,
   type BrowserTheme,
 } from '@/base/browser/browserPreferences';
@@ -28,8 +28,8 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
   let surfaceTheme: BrowserTheme | undefined;
   let lastKey = '';
   const syncAppearance = () => {
-    const lightBackground = (surfaceTheme ?? currentBrowserTheme()) === 'light';
-    const themePreference = getBrowserThemePreference();
+    const lightBackground = (surfaceTheme ?? currentBrowserTheme()) !== 'dark';
+    const themePreference = getNativeThemePreference();
     const key = `${lightBackground}:${themePreference ?? ''}`;
     if (key === lastKey) return Promise.resolve();
     lastKey = key;

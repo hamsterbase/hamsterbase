@@ -1,3 +1,5 @@
+import { localize } from '@/base/locales/nls';
+
 export interface S3ConnectionConfig {
   readonly endpoint: string;
   readonly region: string;
@@ -58,7 +60,7 @@ export function createMemoryStorageConnection(
 ): MemoryStorageConnection {
   return {
     kind: 'memory',
-    displayName: input.displayName?.trim() || '内存体验库',
+    displayName: input.displayName?.trim() || localize('library.experienceDefaultName'),
     id: input.id ?? crypto.randomUUID(),
   };
 }

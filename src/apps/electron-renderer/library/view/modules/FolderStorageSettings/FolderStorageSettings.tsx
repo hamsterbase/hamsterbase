@@ -9,6 +9,7 @@ import { useService } from '@/base/react/useService';
 import { IRecentFolderActions } from '@/apps/electron-renderer/services/folder-selection/folderSelectionService';
 import { IFolderStorageService } from '../../../services/folder-storage/folderStorageService';
 import { folderSyncLabel } from '@/core/folderSyncLabel';
+import { InboxServerSettings } from './components/InboxServerSettings/InboxServerSettings';
 
 export function FolderStorageSettings() {
   const folder = useService(IFolderStorageService);
@@ -93,6 +94,7 @@ export function FolderStorageSettings() {
           onReauthorize={() => folder.reauthorizeGoogleDrive()}
         />
       ) : null}
+      <InboxServerSettings />
     </>
   );
 }

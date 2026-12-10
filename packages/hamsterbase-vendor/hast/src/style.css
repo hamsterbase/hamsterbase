@@ -276,9 +276,15 @@ article {
   left: 0.75rem;
   content: '\2039'/ '\4e0a\4e00\5f20';
 }
+.gallery-track[data-prev-label]::scroll-button(left) {
+  content: '\2039'/ attr(data-prev-label);
+}
 .gallery-track::scroll-button(right) {
   right: 0.75rem;
   content: '\203a'/ '\4e0b\4e00\5f20';
+}
+.gallery-track[data-next-label]::scroll-button(right) {
+  content: '\203a'/ attr(data-next-label);
 }
 .gallery-track::scroll-button(*):hover {
   background: white;

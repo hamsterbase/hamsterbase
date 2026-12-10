@@ -1,14 +1,17 @@
 import { ISynapseService } from '@/services/synapse/common/synapseService';
 import { useService } from '@/base/react/useService';
-import { SettingsGroup, Stack } from '@hamsterbase/ui';
+import { Button, SettingsGroup, Stack } from '@hamsterbase/ui';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import { formatBytes } from '@/base/utils/formatBytes';
+import { useDesktopHamsterbaseImportDialog } from '@/library/view/overlays/DesktopHamsterbaseImportDialog/useDesktopHamsterbaseImportDialog';
+import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { useLibraryState } from '@/library/view/shared/hooks/useLibraryState';
 import { useWebpageState } from '@/library/view/shared/hooks/useWebpageState';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 
 export function LibraryPage({
   storageSettings,
@@ -18,6 +21,8 @@ export function LibraryPage({
   cacheDescription?: string;
 }) {
   const synapse = useService(ISynapseService);
+  const webImport = useService(IWebImportHost);
+  const openHamsterbaseImport = useDesktopHamsterbaseImportDialog();
   const { libraryState } = useLibraryState();
   const { webpageState } = useWebpageState();
   const locale = getCurrentLocale();
@@ -72,6 +77,29 @@ export function LibraryPage({
             ]}
           />
           {storageSettings}
+          {!webImport.native ? (
+            <SettingsGroup
+              title={localize('hamsterbaseImport.section')}
+              items={[
+                {
+                  id: 'hamsterbase-import',
+                  type: 'custom',
+                  title: localize('hamsterbaseImport.entryTitle'),
+                  description: localize('hamsterbaseImport.entryDescription'),
+                  control: (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      data-testid={desktopTestIds.hamsterbaseImportOpen}
+                      onClick={openHamsterbaseImport}
+                    >
+                      {localize('hamsterbaseImport.openButton')}
+                    </Button>
+                  ),
+                },
+              ]}
+            />
+          ) : null}
           <SettingsGroup
             title={localize('settings.libraryStats')}
             items={[

@@ -1,8 +1,11 @@
-export const MOBILE_ROOT_PATH = '/mobile';
-
 export const MOBILE_SETUP_PATH = '/mobile/setup';
 export const MOBILE_SETUP_NEW_PATH = '/mobile/setup/new';
+export const MOBILE_SETUP_NEW_LOCAL_PATH = '/mobile/setup/new/local';
+export const MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH = '/mobile/setup/new/google-drive';
+export const MOBILE_SETUP_NEW_S3_PATH = '/mobile/setup/new/s3';
 export const MOBILE_SETUP_RESTORE_PATH = '/mobile/setup/restore';
+export const MOBILE_SETUP_RESTORE_GOOGLE_DRIVE_PATH = '/mobile/setup/restore/google-drive';
+export const MOBILE_SETUP_RESTORE_S3_PATH = '/mobile/setup/restore/s3';
 export const MOBILE_SETUP_LEGACY_PATH = '/mobile/setup/legacy';
 
 export const MOBILE_INBOX_PATH = '/mobile/inbox';
@@ -14,6 +17,7 @@ export const MOBILE_SETTINGS_PATH = '/mobile/settings';
 export const MOBILE_SETTINGS_ACCOUNT_PATH = '/mobile/settings/account';
 export const MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH = '/mobile/settings/account/login';
 export const MOBILE_SETTINGS_LIBRARY_PATH = '/mobile/settings/library';
+export const MOBILE_SETTINGS_LIBRARY_NAME_PATH = '/mobile/settings/library/name';
 export const MOBILE_SETTINGS_IMPORT_PATH = '/mobile/settings/import';
 export const MOBILE_SETTINGS_ABOUT_PATH = '/mobile/settings/about';
 export const MOBILE_TRANSLATION_PATH = '/mobile/settings/translation';

@@ -3,6 +3,7 @@ import { Disposable, toDisposable } from '@hamsterbase/foundation/lifecycle';
 import {
   browserLocalStorage,
   currentBrowserTheme,
+  getBrowserThemePreference,
   onDidChangeBrowserTheme,
   setBrowserTheme,
 } from '@/base/browser/browserPreferences';
@@ -74,6 +75,9 @@ export class BrowserPreferencesService extends Disposable implements Preferences
 
   get theme() {
     return currentBrowserTheme();
+  }
+  get themePreference() {
+    return getBrowserThemePreference();
   }
   get locale() {
     return getCurrentLocale();

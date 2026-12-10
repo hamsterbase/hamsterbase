@@ -1,5 +1,4 @@
 import { SettingsGroup } from '@hamsterbase/ui/mobile';
-import { Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
@@ -147,7 +146,7 @@ export function MobileTranslationSettings({
               id: 'clear-cache',
               type: 'button',
               title: localize('translation.clearCache'),
-              icon: <Trash2 size={16} strokeWidth={1.75} />,
+              loading: clearing,
               disabled: clearing,
               onClick: () => void handleClearCache(),
             },

@@ -38,7 +38,7 @@
     "@chenglou/pretext": "0.0.8",
     "@dnd-kit/dom": "0.5.3",
     "@hamsterbase/foundation": "0.1.0",
-    "@hamsterbase/ui": "0.16.1",
+    "@hamsterbase/ui": "0.17.0",
     "@mozilla/readability": "^0.6.0",
     "@noble/hashes": "^2.2.0",
     "@scure/bip39": "^2.2.0",

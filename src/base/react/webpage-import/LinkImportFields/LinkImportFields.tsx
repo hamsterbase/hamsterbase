@@ -7,6 +7,7 @@ interface LinkFields {
   title: string;
   url: string;
   confirmation: boolean;
+  canPaste?: boolean;
   busy: boolean;
   status: 'idle' | 'loading' | 'recognized';
   error: string;
@@ -38,14 +39,16 @@ export function LinkImportFields({ draft }: { draft: LinkFields }) {
               placeholder="https://"
               onChange={(e) => draft.setInput(e.currentTarget.value)}
             />
-            <button
-              type="button"
-              className="hb-link-paste"
-              disabled={draft.busy}
-              onClick={() => void draft.paste()}
-            >
-              {localize('import.paste')}
-            </button>
+            {draft.canPaste !== false && (
+              <button
+                type="button"
+                className="hb-link-paste"
+                disabled={draft.busy}
+                onClick={() => void draft.paste()}
+              >
+                {localize('import.paste')}
+              </button>
+            )}
           </div>
         </div>
       )}

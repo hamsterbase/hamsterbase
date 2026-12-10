@@ -7,14 +7,23 @@ export interface StringStorage {
   removeItem(key: string): void;
 }
 
-export type BrowserTheme = 'light' | 'dark';
+export type BrowserTheme = 'light' | 'dark' | 'eink';
+export type BrowserThemePreference = 'system' | BrowserTheme;
+export type NativeThemePreference = 'light' | 'dark' | undefined;
+
+export function isBrowserThemePreference(value: string): value is BrowserThemePreference {
+  return value === 'system' || value === 'light' || value === 'dark' || value === 'eink';
+}
 
 export const THEME_STORAGE_KEY = 'theme';
 const systemThemeQuery = '(prefers-color-scheme: dark)';
 const themeChanged = new Emitter<void>();
 export const onDidChangeBrowserTheme = themeChanged.event;
+let appliedPreference: BrowserThemePreference | undefined;
 export function currentBrowserTheme(): BrowserTheme {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const value = document.documentElement.dataset.theme;
+  if (value === 'dark' || value === 'eink') return value;
+  return 'light';
 }
 function applyTheme(theme: BrowserTheme): boolean {
   if (document.documentElement.dataset.theme === theme) return false;
@@ -36,24 +45,47 @@ export function initializeBrowserPreferences(): void {
 }
 
 export function refreshBrowserTheme(): void {
-  if (applyTheme(getBrowserTheme())) themeChanged.fire();
+  const preference = getBrowserThemePreference();
+  const changed = applyTheme(resolveBrowserTheme(preference)) || preference !== appliedPreference;
+  appliedPreference = preference;
+  if (changed) themeChanged.fire();
 }
 
-export function getBrowserThemePreference(): BrowserTheme | undefined {
+export function getBrowserThemePreference(): BrowserThemePreference {
   const stored = readPreference(THEME_STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') return stored;
+  if (stored === 'light' || stored === 'dark' || stored === 'eink' || stored === 'system') {
+    return stored;
+  }
+  return 'system';
+}
+
+/** 原生启动页与系统栏仅区分浅色/深色/跟随系统；墨水屏按浅色处理，避免黑底闪烁。 */
+export function getNativeThemePreference(): NativeThemePreference {
+  const preference = getBrowserThemePreference();
+  if (preference === 'system') return undefined;
+  return preference === 'dark' ? 'dark' : 'light';
+}
+
+export function resolveBrowserTheme(preference: BrowserThemePreference): BrowserTheme {
+  if (preference === 'system') {
+    return window.matchMedia(systemThemeQuery).matches ? 'dark' : 'light';
+  }
+  return preference;
 }
 
 export function getBrowserTheme(): BrowserTheme {
-  return (
-    getBrowserThemePreference() ?? (window.matchMedia(systemThemeQuery).matches ? 'dark' : 'light')
-  );
+  return resolveBrowserTheme(getBrowserThemePreference());
 }
 
-export function setBrowserTheme(theme: BrowserTheme): void {
-  const previousPreference = getBrowserThemePreference();
-  writePreference(THEME_STORAGE_KEY, theme);
-  if (applyTheme(theme) || getBrowserThemePreference() !== previousPreference) themeChanged.fire();
+export function setBrowserTheme(preference: BrowserThemePreference): void {
+  const previousPreference = appliedPreference ?? getBrowserThemePreference();
+  writePreference(THEME_STORAGE_KEY, preference);
+  const resolved = resolveBrowserTheme(preference);
+  const changed = applyTheme(resolved) || preference !== previousPreference;
+  appliedPreference = preference;
+  if (changed) {
+    themeChanged.fire();
+  }
 }
 
 function readPreference(key: string): string | null {

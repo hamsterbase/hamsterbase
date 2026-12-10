@@ -98,17 +98,6 @@ export async function inspectFolderLibrary(folder: string, fs: FsLike) {
   return { folder, config, scope: await deriveLibraryScope(config.recoveryPhrase), remote, fs };
 }
 
-export async function renameFolderLibrary(folder: string, nextName: string, fs: FsLike) {
-  const trimmed = libraryName(nextName);
-  const inspected = await inspectFolderLibrary(folder, fs);
-  const updated: FolderConfig = {
-    ...inspected.config,
-    name: trimmed,
-  };
-  await writeFolderJson(fs, folder + '/config.json', updated);
-  return updated;
-}
-
 export function libraryName(input: string) {
   const name = input.trim();
   if (!name) throw new Error(localize('folder.error.invalidName'));

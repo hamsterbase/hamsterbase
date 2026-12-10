@@ -36,6 +36,8 @@ import { openDesktopFolderLibrary } from './folderLibrary';
 import type { ChooseDirectory } from '@/platform/file-dialog/common/fileDialog';
 import { LibraryRegistry } from './libraryRegistry';
 import { FolderInbox } from './FolderInbox';
+import { importDirectSnapshot } from './importInboxWebpage';
+import { InboxLibraryClosedError, InboxServer, type InboxTargetResolution } from './inboxServer';
 
 type Picker = Extract<FolderWindowTarget, { kind: 'picker' }>;
 const documentMethods = {
@@ -63,11 +65,15 @@ interface Session {
   target: FolderWindowTarget;
   library?: FolderLibrary;
   inbox?: FolderInbox;
+  importQueue?: Promise<unknown>;
+  closed?: boolean;
+  syncPaused?: boolean;
 }
 
 export class LibraryWindows {
   private readonly sessions = new Map<number, Session>();
   private readonly failures = new Map<string, string>();
+  private activeLibraryFolder?: string;
   private opening: Promise<unknown> = Promise.resolve();
   private quitting = false;
   private quitReady = false;
@@ -78,6 +84,11 @@ export class LibraryWindows {
         refreshUpdateMenu(update);
     },
     (install) => this.quitAfterSaving(install),
+  );
+  private readonly inboxServer = new InboxServer(
+    app.getPath('userData'),
+    (scope) => this.resolveInboxTarget(scope),
+    (inboxServer) => this.notify({ inboxServer }),
   );
   constructor(
     private readonly registry: LibraryRegistry,
@@ -97,6 +108,77 @@ export class LibraryWindows {
   }
   private byFolder(folder: string) {
     return [...this.sessions.values()].find((session) => session.library?.folder === folder);
+  }
+  private createInboxTarget(session: Session) {
+    return {
+      importSnapshot: (fileName: string, bytes: Uint8Array<ArrayBuffer>, fallbackUrl?: string) => {
+        const previous = session.importQueue ?? Promise.resolve();
+        const task = previous
+          .catch(() => undefined)
+          .then(async () => {
+            if (session.closed || !session.library || session.window.isDestroyed()) {
+              throw new InboxLibraryClosedError();
+            }
+            try {
+              const result = await importDirectSnapshot(
+                session.library.documents,
+                fileName,
+                bytes,
+                fallbackUrl,
+              );
+              if (!session.closed && result.status !== 'duplicate') {
+                this.notify({ documents: { kind: 'item', id: result.id } }, session);
+                this.notify(
+                  { webpageSaved: { source: 'inbox_http', format: result.format, count: 1 } },
+                  session,
+                );
+              }
+              return result;
+            } catch (error) {
+              if (session.closed || session.window.isDestroyed()) {
+                throw new InboxLibraryClosedError();
+              }
+              throw error;
+            }
+          });
+        session.importQueue = task.catch(() => undefined);
+        return task;
+      },
+    };
+  }
+  private resolveInboxTarget(scope?: string): InboxTargetResolution {
+    if (scope) {
+      const matches = [...this.sessions.values()].filter(
+        (session) => !session.closed && session.library?.scope === scope,
+      );
+      if (matches.length === 0) return { kind: 'missing' };
+      if (matches.length > 1) return { kind: 'ambiguous' };
+      return { kind: 'ok', target: this.createInboxTarget(matches[0]!) };
+    }
+    if (this.activeLibraryFolder) {
+      const active = this.byFolder(this.activeLibraryFolder);
+      if (active && !active.closed && active.library) {
+        return { kind: 'ok', target: this.createInboxTarget(active) };
+      }
+    }
+    for (const entry of this.registry.recent) {
+      const session = this.byFolder(entry.folder);
+      if (session && !session.closed && session.library) {
+        return { kind: 'ok', target: this.createInboxTarget(session) };
+      }
+    }
+    const fallback = [...this.sessions.values()].find(
+      (session) => !session.closed && session.library,
+    );
+    return fallback
+      ? { kind: 'ok', target: this.createInboxTarget(fallback) }
+      : { kind: 'no-open-library' };
+  }
+  private fallbackActiveLibraryFolder() {
+    for (const entry of this.registry.recent) {
+      if (this.byFolder(entry.folder)?.library) return entry.folder;
+    }
+    return [...this.sessions.values()].find((session) => session.library)?.library?.folder;
   }
   private pickerSession() {
     return [...this.sessions.values()].find((session) => session.target.kind === 'picker');
@@ -127,6 +209,8 @@ export class LibraryWindows {
   private async quitAfterSaving(install?: () => void) {
     if (this.quitting) return;
     this.quitting = true;
+    let inboxSuspended = false;
+    let closingLibraries = false;
     try {
       if (install) await this.opening.catch(() => undefined);
       await this.registry.save().catch((error) => {
@@ -134,12 +218,20 @@ export class LibraryWindows {
         console.error(error);
       });
       if (install) {
+        inboxSuspended = await this.inboxServer.suspend().catch((error) => {
+          console.error(error);
+          return false;
+        });
+        closingLibraries = true;
         await Promise.all(
           [...this.sessions.values()].map((session) => {
+            session.closed = true;
             session.inbox?.close();
             return session.library?.close();
           }),
         );
+      } else {
+        await this.inboxServer.close().catch(console.error);
       }
       this.quitReady = true;
       if (install) install();
@@ -147,6 +239,7 @@ export class LibraryWindows {
     } catch (error) {
       this.quitting = false;
       this.quitReady = false;
+      if (inboxSuspended && !closingLibraries) void this.inboxServer.resume().catch(console.error);
       throw error;
     }
   }
@@ -183,10 +276,28 @@ export class LibraryWindows {
       return { action: 'deny' };
     });
     if (library) {
-      session.inbox = new FolderInbox(library, (id) =>
-        this.notify({ documents: { kind: 'item', id } }, session),
+      this.activeLibraryFolder = library.folder;
+      const releaseRendererSyncPause = () => {
+        if (!session.syncPaused) return;
+        session.syncPaused = false;
+        library.setSyncPaused(false);
+        library.schedule();
+      };
+      // 渲染页重载或崩溃时自动解除主进程同步暂停，避免资料库长期卡在暂停态。
+      contents.on('did-navigate', () => {
+        releaseRendererSyncPause();
+      });
+      contents.on('render-process-gone', () => {
+        releaseRendererSyncPause();
+      });
+      session.inbox = new FolderInbox(
+        library,
+        (id) => this.notify({ documents: { kind: 'item', id } }, session),
+        (format, count) =>
+          this.notify({ webpageSaved: { source: 'inbox_folder', format, count } }, session),
       );
       window.on('focus', () => {
+        this.activeLibraryFolder = library.folder;
         void inspectFolder(library.folder)
           .then((source) => {
             if (source.scope !== library.scope)
@@ -207,8 +318,12 @@ export class LibraryWindows {
       });
     }
     window.on('closed', () => {
+      session.closed = true;
       session.inbox?.close();
       this.sessions.delete(id);
+      if (library && this.activeLibraryFolder === library.folder) {
+        this.activeLibraryFolder = this.fallbackActiveLibraryFolder();
+      }
       void library?.close();
       if (!this.quitting) this.update();
     });
@@ -412,6 +527,12 @@ export class LibraryWindows {
       },
       syncState: async () => library().syncState,
       sync: () => library().sync(),
+      syncCloud: () => library().syncCloud(),
+      setSyncPaused: async (paused) => {
+        const lib = library();
+        s.syncPaused = paused;
+        lib.setSyncPaused(paused);
+      },
       cacheBytes: () => library().cacheBytes(),
       connectionQr: async () => library().connectionQr(),
     };
@@ -419,6 +540,7 @@ export class LibraryWindows {
 
   async start() {
     const updaterReady = this.updater.start();
+    const inboxServerReady = this.inboxServer.start();
     const updates = {
       getState: async () => {
         await updaterReady;
@@ -428,12 +550,29 @@ export class LibraryWindows {
       download: () => this.updater.download(),
       install: () => this.updater.install(),
     } satisfies Omit<ElectronBridge['updates'], 'onChange'>;
+    const inboxServer = {
+      getState: async () => {
+        await inboxServerReady;
+        return this.inboxServer.state;
+      },
+      setEnabled: (enabled) => this.inboxServer.setEnabled(enabled),
+      regenerateToken: () => this.inboxServer.regenerateToken(),
+    } satisfies Omit<ElectronBridge['inboxServer'], 'onChange'>;
     ipcMain.handle('hb:updates', (event, method: keyof typeof updates, ...args: unknown[]) => {
       this.sender(event);
       if (!Object.hasOwn(updates, method))
         throw new Error(localize('folder.error.unknownOperation'));
       return Reflect.apply(updates[method], updates, args);
     });
+    ipcMain.handle(
+      'hb:inbox-server',
+      (event, method: keyof typeof inboxServer, ...args: unknown[]) => {
+        this.sender(event);
+        if (!Object.hasOwn(inboxServer, method))
+          throw new Error(localize('folder.error.unknownOperation'));
+        return Reflect.apply(inboxServer[method], inboxServer, args);
+      },
+    );
     ipcMain.handle('hb:clipboard-write', (event, text: string) => {
       this.sender(event);
       clipboard.writeText(text);
@@ -464,7 +603,7 @@ export class LibraryWindows {
     });
     const interrupted = this.registry.state.starting;
     this.registry.state.starting = true;
-    await Promise.all([this.registry.save(), updaterReady]);
+    await Promise.all([this.registry.save(), updaterReady, inboxServerReady]);
     this.menus();
     if (interrupted || this.registry.loadError || process.argv.includes('--library-picker')) {
       await this.picker({

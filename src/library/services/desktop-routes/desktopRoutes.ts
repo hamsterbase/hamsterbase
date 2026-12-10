@@ -1,6 +1,5 @@
 import type { BuiltinWebpageFilter, WebpageListScope } from '@/core/webpageSort';
 
-export const DESKTOP_PATH = '/desktop';
 export const DESKTOP_SETTINGS_PATH = '/desktop/settings';
 export const DESKTOP_SETTINGS_ACCOUNT_PATH = '/desktop/settings/account';
 export const DESKTOP_SETTINGS_LANGUAGE_PATH = '/desktop/settings/language';

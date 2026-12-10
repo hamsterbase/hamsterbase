@@ -1,11 +1,14 @@
-import { Select } from '@hamsterbase/ui/mobile';
+import { ActionSheet, Select } from '@hamsterbase/ui/mobile';
 import {
   Archive,
+  BookOpen,
+  Check,
   ChevronRight,
   Cloud,
   CloudDownload,
   Compass,
   HardDrive,
+  Monitor,
   Moon,
   Plus,
   Sun,
@@ -38,6 +41,7 @@ export function SetupIndexPage() {
 
   const [busyId, setBusyId] = useState<string>();
   const [localError, setLocalError] = useState<string>();
+  const [themeSheetOpen, setThemeSheetOpen] = useState(false);
   const { libraries, loading, error: serviceError, hasLegacyData } = setupService.state;
   const error = localError ?? serviceError;
   const busy = Boolean(busyId);
@@ -140,10 +144,12 @@ export function SetupIndexPage() {
             aria-label={localize('mobile.switchTheme')}
             disabled={busy}
             data-testid="mobile-setup-theme"
-            onClick={() => preferences.setTheme(preferences.theme === 'dark' ? 'light' : 'dark')}
+            onClick={() => setThemeSheetOpen(true)}
           >
             {preferences.theme === 'dark' ? (
               <Sun aria-hidden size={16} strokeWidth={1.65} />
+            ) : preferences.theme === 'eink' ? (
+              <BookOpen aria-hidden size={16} strokeWidth={1.65} />
             ) : (
               <Moon aria-hidden size={16} strokeWidth={1.65} />
             )}
@@ -272,6 +278,70 @@ export function SetupIndexPage() {
           </div>
         </div>
       ) : null}
+
+      <ActionSheet
+        open={themeSheetOpen}
+        aria-label={localize('common.theme')}
+        onClose={() => setThemeSheetOpen(false)}
+        items={[
+          {
+            id: 'system',
+            label: localize('common.themeSystem'),
+            icon:
+              preferences.themePreference === 'system' ? (
+                <Check size={17} strokeWidth={1.8} />
+              ) : (
+                <Monitor size={17} strokeWidth={1.65} />
+              ),
+            onSelect: () => {
+              preferences.setTheme('system');
+              setThemeSheetOpen(false);
+            },
+          },
+          {
+            id: 'light',
+            label: localize('common.light'),
+            icon:
+              preferences.themePreference === 'light' ? (
+                <Check size={17} strokeWidth={1.8} />
+              ) : (
+                <Sun size={17} strokeWidth={1.65} />
+              ),
+            onSelect: () => {
+              preferences.setTheme('light');
+              setThemeSheetOpen(false);
+            },
+          },
+          {
+            id: 'dark',
+            label: localize('common.dark'),
+            icon:
+              preferences.themePreference === 'dark' ? (
+                <Check size={17} strokeWidth={1.8} />
+              ) : (
+                <Moon size={17} strokeWidth={1.65} />
+              ),
+            onSelect: () => {
+              preferences.setTheme('dark');
+              setThemeSheetOpen(false);
+            },
+          },
+          {
+            id: 'eink',
+            label: localize('common.themeEink'),
+            icon:
+              preferences.themePreference === 'eink' ? (
+                <Check size={17} strokeWidth={1.8} />
+              ) : (
+                <BookOpen size={17} strokeWidth={1.65} />
+              ),
+            onSelect: () => {
+              preferences.setTheme('eink');
+              setThemeSheetOpen(false);
+            },
+          },
+        ]}
+      />
     </main>
   );
 }

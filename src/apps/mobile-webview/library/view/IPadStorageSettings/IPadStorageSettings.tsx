@@ -105,7 +105,11 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
       void commands.executeCommand(OPEN_CONFIRM_DIALOG_COMMAND_ID, {
         title: localize('mobile.deleteLibrary'),
         description: localize(
-          storage.synced ? 'mobile.deleteSyncedHint' : 'mobile.deleteLocalHint',
+          storage.syncProvider === 'google-drive'
+            ? 'mobile.deleteGoogleDriveHint'
+            : storage.synced
+              ? 'mobile.deleteSyncedHint'
+              : 'mobile.deleteLocalHint',
         ),
         confirmLabel: localize('mobile.deleteFromDevice'),
         danger: true,
@@ -114,7 +118,7 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
   });
   return (
     <>
-      {imports.native && (
+      {imports.native?.readClipboard && (
         <SettingsGroup
           title={localize('import.section')}
           items={[

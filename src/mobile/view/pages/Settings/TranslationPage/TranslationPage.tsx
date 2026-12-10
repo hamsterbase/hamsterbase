@@ -14,11 +14,7 @@ export function TranslationPage() {
 
   return (
     <main className="m-page" data-testid="mobile-translation-page">
-      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('translation.title')}</h1>
-      </div>
+      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} title={localize('translation.title')} />
 
       {service.error ? (
         <div className="m-section">

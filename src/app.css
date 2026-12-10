@@ -105,6 +105,42 @@
   --hub-shadow-lg: var(--hb-compact-dialog-shadow);
 }
 
+/* 墨水屏下控件统一实线黑框、高对比前景，并关闭过渡动效以减少刷新残影。 */
+:root[data-theme='eink'] {
+  --hub-bg-hover: var(--hb-control-hover);
+  --hub-bg-hover-soft: var(--hb-sidebar-hover);
+  --hub-bg-hover-subtle: var(--hb-soft);
+  --hub-bg-overlay-hover: var(--hb-soft);
+  --hub-bg-selected: var(--hb-selected);
+  --hub-bg-inactive: #454545;
+  --hub-bg-inactive-hover: #000000;
+  --hub-fg-control: #000000;
+  --hub-fg-title: #000000;
+  --hub-fg-secondary: #262626;
+  --hub-fg-placeholder: #454545;
+  --hub-border-panel: #000000;
+  --hub-border-control: #000000;
+  --hub-border-control-hover: #000000;
+  --hub-border-subtle: #000000;
+  --hub-border-emphasized: #000000;
+  --hub-primary-solid-hover: var(--hb-accent-hover);
+  --hub-success-solid: #000000;
+  --hub-shadow-xs: none;
+  --hub-shadow-sm: 0 0 0 1px #000000;
+  --hub-shadow-sm-hover: 0 0 0 1.5px #000000;
+  --hub-shadow-md: 0 0 0 1px #000000;
+  --hub-shadow-lg: 0 0 0 1.5px #000000;
+}
+
+:root[data-theme='eink'] *,
+:root[data-theme='eink'] *::before,
+:root[data-theme='eink'] *::after {
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+
 .hb-settings-navigation {
   --hub-bg-emphasized: var(--hb-sidebar-selected);
 }

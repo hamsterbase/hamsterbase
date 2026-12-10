@@ -1,6 +1,112 @@
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
-import { enableLivePhotos } from './chunks/BhrVnSHc.mjs';
+import { enableLivePhotos } from './chunks/9b3afe33d4bff19b.mjs';
+
+var deDE = {
+  admonition: {
+    info: 'Hinweis',
+    tip: 'Tipp',
+    warning: 'Warnung',
+    danger: 'Achtung',
+  },
+  galleryStackToggle: 'Alle anzeigen',
+  galleryLabel: 'Bildergalerie',
+  galleryPrev: 'Vorheriges Bild',
+  galleryNext: 'Nächstes Bild',
+  playLivePhoto: 'Live-Foto abspielen',
+  watchVideo: 'Video ansehen',
+  mathFallbackTitle:
+    'Formel konnte nicht gerendert werden; rohes LaTeX wird angezeigt',
+  primaryPost: 'Originalbeitrag',
+  viewOriginal: 'Original ansehen',
+  viewOriginalVideo: 'Originalvideo ansehen',
+  replies: 'Antworten',
+};
+
+var enUS = {
+  admonition: {
+    info: 'Note',
+    tip: 'Tip',
+    warning: 'Warning',
+    danger: 'Danger',
+  },
+  galleryStackToggle: 'Show all',
+  galleryLabel: 'Image gallery',
+  galleryPrev: 'Previous image',
+  galleryNext: 'Next image',
+  playLivePhoto: 'Play live photo',
+  watchVideo: 'Watch video',
+  mathFallbackTitle: 'Could not render formula; showing raw LaTeX',
+  primaryPost: 'Original post',
+  viewOriginal: 'View original',
+  viewOriginalVideo: 'View original video',
+  replies: 'Replies',
+};
+
+var jaJP = {
+  admonition: { info: '補足', tip: 'ヒント', warning: '警告', danger: '注意' },
+  galleryStackToggle: 'すべて表示',
+  galleryLabel: '画像ギャラリー',
+  galleryPrev: '前の画像',
+  galleryNext: '次の画像',
+  playLivePhoto: 'ライブフォトを再生',
+  watchVideo: '動画を見る',
+  mathFallbackTitle: '数式を描画できないため、元の LaTeX を表示しています',
+  primaryPost: '元の投稿',
+  viewOriginal: '元の記事を見る',
+  viewOriginalVideo: '元の動画を見る',
+  replies: '返信',
+};
+
+var zhCN = {
+  admonition: { info: '说明', tip: '提示', warning: '警告', danger: '危险' },
+  galleryStackToggle: '逐张查看',
+  galleryLabel: '图片集',
+  galleryPrev: '上一张',
+  galleryNext: '下一张',
+  playLivePhoto: '播放实况照片',
+  watchVideo: '查看视频',
+  mathFallbackTitle: '公式无法渲染，显示原始 LaTeX',
+  primaryPost: '主帖',
+  viewOriginal: '查看原文',
+  viewOriginalVideo: '查看原视频',
+  replies: '回复',
+};
+
+const DEFAULT_LOCALE = 'zh-CN';
+const FALLBACK_LOCALE = 'en-US';
+const messagesByLocale = {
+  'zh-CN': zhCN,
+  'en-US': enUS,
+  'de-DE': deDE,
+  'ja-JP': jaJP,
+};
+function findMessages(canonical) {
+  const lower = canonical.toLowerCase();
+  for (const [key, messages] of Object.entries(messagesByLocale)) {
+    if (key.toLowerCase() === lower) return messages;
+  }
+  const primary = lower.split('-')[0];
+  for (const [key, messages] of Object.entries(messagesByLocale)) {
+    if (key.toLowerCase().split('-')[0] === primary) return messages;
+  }
+  return messagesByLocale[FALLBACK_LOCALE];
+}
+function resolveRenderLocale(locale) {
+  const normalized = locale?.trim().replace(/_/g, '-');
+  let canonical = DEFAULT_LOCALE;
+  if (normalized) {
+    try {
+      canonical = Intl.getCanonicalLocales(normalized)[0] ?? DEFAULT_LOCALE;
+    } catch {
+      canonical = DEFAULT_LOCALE;
+    }
+  }
+  return {
+    locale: canonical,
+    messages: findMessages(canonical),
+  };
+}
 
 function withoutControl(value) {
   return value.replace(/[\u0000-\u0020\u007f]/g, '');
@@ -25,30 +131,26 @@ function playableUrl(value) {
   return value;
 }
 
-const admonitionLabels = {
-  info: '\u8BF4\u660E',
-  tip: '\u63D0\u793A',
-  warning: '\u8B66\u544A',
-  danger: '\u5371\u9669',
-};
 function renderRichText(context, r) {
+  const resolved = resolveRenderLocale(context.locale);
   return context.h(
     'div',
     { className: 'rich-text' },
-    ...transformRastElements(context, r.body)
+    ...transformRastElements(context, resolved, r.body)
   );
 }
-function transformRastElements(context, elements) {
-  return elements.map((elements2) => transformNode(context, elements2));
+function transformRastElements(context, resolved, elements) {
+  return elements.map((element) => transformNode(context, resolved, element));
 }
-function transformNode(context, element) {
+function transformNode(context, resolved, element) {
   const { h, renderCode, renderMath } = context;
+  const { messages } = resolved;
   switch (element.type) {
     case 'BlockquoteElement': {
       return h(
         'blockquote',
         {},
-        ...transformRastElements(context, element.content)
+        ...transformRastElements(context, resolved, element.content)
       );
     }
     case 'ReferenceCardElement': {
@@ -57,7 +159,7 @@ function transformNode(context, element) {
           ? h(
               'p',
               { className: 'rich-text-reference-title' },
-              ...transformRastElements(context, element.title)
+              ...transformRastElements(context, resolved, element.title)
             )
           : void 0;
       const description =
@@ -65,7 +167,7 @@ function transformNode(context, element) {
           ? h(
               'p',
               { className: 'rich-text-reference-description' },
-              ...transformRastElements(context, element.description)
+              ...transformRastElements(context, resolved, element.description)
             )
           : void 0;
       const provider = element.provider
@@ -98,7 +200,7 @@ function transformNode(context, element) {
           : [
               {
                 type: 'TextElement',
-                value: admonitionLabels[element.kind],
+                value: messages.admonition[element.kind],
                 marks: [],
               },
             ];
@@ -108,9 +210,9 @@ function transformNode(context, element) {
         h(
           'p',
           { className: 'rich-text-admonition-title' },
-          ...transformRastElements(context, title)
+          ...transformRastElements(context, resolved, title)
         ),
-        ...transformRastElements(context, element.content)
+        ...transformRastElements(context, resolved, element.content)
       );
     }
     case 'ParagraphElement': {
@@ -127,7 +229,7 @@ function transformNode(context, element) {
       return h(
         'p',
         imagesOnly ? { className: 'rich-text-images' } : {},
-        ...transformRastElements(context, element.content)
+        ...transformRastElements(context, resolved, element.content)
       );
     }
     case 'ImageGalleryElement': {
@@ -139,21 +241,23 @@ function transformNode(context, element) {
           'label',
           { className: 'gallery-layout' },
           h('input', { type: 'checkbox' }),
-          '\u9010\u5F20\u67E5\u770B'
+          messages.galleryStackToggle
         ),
         h(
           'div',
           {
             className: 'gallery-track',
             role: 'group',
-            'aria-label': '\u56FE\u7247\u96C6',
+            'aria-label': messages.galleryLabel,
+            'data-prev-label': messages.galleryPrev,
+            'data-next-label': messages.galleryNext,
             tabIndex: 0,
           },
           ...element.content.map((image, index) =>
             h(
               'figure',
               {},
-              transformNode(context, image),
+              transformNode(context, resolved, image),
               h('figcaption', {}, `${index + 1} / ${count}`)
             )
           )
@@ -166,42 +270,42 @@ function transformNode(context, element) {
           return h(
             'h1',
             {},
-            ...transformRastElements(context, element.content)
+            ...transformRastElements(context, resolved, element.content)
           );
         }
         case 2: {
           return h(
             'h2',
             {},
-            ...transformRastElements(context, element.content)
+            ...transformRastElements(context, resolved, element.content)
           );
         }
         case 3: {
           return h(
             'h3',
             {},
-            ...transformRastElements(context, element.content)
+            ...transformRastElements(context, resolved, element.content)
           );
         }
         case 4: {
           return h(
             'h4',
             {},
-            ...transformRastElements(context, element.content)
+            ...transformRastElements(context, resolved, element.content)
           );
         }
         case 5: {
           return h(
             'h5',
             {},
-            ...transformRastElements(context, element.content)
+            ...transformRastElements(context, resolved, element.content)
           );
         }
         case 6: {
           return h(
             'h6',
             {},
-            ...transformRastElements(context, element.content)
+            ...transformRastElements(context, resolved, element.content)
           );
         }
         default: {
@@ -210,9 +314,9 @@ function transformNode(context, element) {
       }
     }
     case 'MathInlineElement':
-      return renderMath(h, element, false);
+      return renderMath(h, element, false, messages.mathFallbackTitle);
     case 'MathBlockElement':
-      return renderMath(h, element, true);
+      return renderMath(h, element, true, messages.mathFallbackTitle);
     case 'CodeBlockElement': {
       return h('pre', {}, renderCode(h, element.code, element.language));
     }
@@ -261,15 +365,14 @@ function transformNode(context, element) {
         return h(
           'p',
           { className: 'rich-text-images' },
-          transformNode(context, element.image)
+          transformNode(context, resolved, element.image)
         );
       return h(
         'div',
         { className: 'live-photo-frame' },
         h('video', {
           className: 'rich-text-live-photo',
-          'aria-label':
-            element.image.alt || '\u64AD\u653E\u5B9E\u51B5\u7167\u7247',
+          'aria-label': element.image.alt || messages.playLivePhoto,
           title: element.image.title,
           src,
           poster: safeUrl(element.image.url, true),
@@ -293,7 +396,7 @@ function transformNode(context, element) {
         });
       }
       if (!poster && !watch) return '';
-      const label = element.title?.trim() || '\u67E5\u770B\u89C6\u9891';
+      const label = element.title?.trim() || messages.watchVideo;
       return h(
         'div',
         { className: 'rich-text-video' },
@@ -326,24 +429,40 @@ function transformNode(context, element) {
       return h(
         element.ordered ? 'ol' : 'ul',
         {},
-        ...transformRastElements(context, element.content)
+        ...transformRastElements(context, resolved, element.content)
       );
     }
     case 'ListItemElement': {
-      return h('li', {}, ...transformRastElements(context, element.content));
+      return h(
+        'li',
+        {},
+        ...transformRastElements(context, resolved, element.content)
+      );
     }
     case 'TableElement': {
       return h(
         'table',
         {},
-        h('tbody', {}, ...transformRastElements(context, element.content))
+        h(
+          'tbody',
+          {},
+          ...transformRastElements(context, resolved, element.content)
+        )
       );
     }
     case 'TableRowElement': {
-      return h('tr', {}, ...transformRastElements(context, element.content));
+      return h(
+        'tr',
+        {},
+        ...transformRastElements(context, resolved, element.content)
+      );
     }
     case 'TableCellElement': {
-      return h('td', {}, ...transformRastElements(context, element.content));
+      return h(
+        'td',
+        {},
+        ...transformRastElements(context, resolved, element.content)
+      );
     }
   }
   return '';
@@ -360,12 +479,12 @@ function formatDuration(seconds) {
     ? `${hours}:${pad(minutes)}:${pad(total % 60)}`
     : `${minutes}:${pad(total % 60)}`;
 }
-function timeLabel(date) {
+function timeLabel(date, locale) {
   if (date?.timestamp === void 0) return { label: date?.timeString };
   const value = new Date(date.timestamp);
   if (!Number.isFinite(value.getTime())) return { label: date.timeString };
   return {
-    label: new Intl.DateTimeFormat('zh-CN', {
+    label: new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(value),
@@ -394,9 +513,9 @@ function avatarNode(h, author) {
         Array.from(author?.name ?? '\xB7')[0]
       );
 }
-function articleByline(h, article) {
+function articleByline(h, article, locale) {
   const authors = authorList(article.author);
-  const date = timeLabel(article.date);
+  const date = timeLabel(article.date, locale);
   if (!authors.length && !date.label) return null;
   return h(
     'header',
@@ -430,10 +549,11 @@ function articleByline(h, article) {
 }
 function renderWebpage(context, document) {
   const { h } = context;
+  const { locale, messages } = resolveRenderLocale(context.locale);
   const post = (value, primary2 = false) => {
     const author = value.author;
     const source = safeUrl(value.pageUrl);
-    const date = timeLabel(value.date);
+    const date = timeLabel(value.date, locale);
     const dateLabel = date.label;
     return h(
       'section',
@@ -441,7 +561,7 @@ function renderWebpage(context, document) {
         className: primary2
           ? 'discussion-post discussion-primary'
           : 'discussion-post',
-        ...(primary2 ? { 'aria-label': '\u4E3B\u5E16' } : {}),
+        ...(primary2 ? { 'aria-label': messages.primaryPost } : {}),
       },
       author || dateLabel || source || primary2
         ? h(
@@ -465,7 +585,7 @@ function renderWebpage(context, document) {
                   ? h(
                       'span',
                       { className: 'post-primary-label' },
-                      '\u4E3B\u5E16'
+                      messages.primaryPost
                     )
                   : null
               ),
@@ -489,7 +609,7 @@ function renderWebpage(context, document) {
                     target: '_blank',
                     rel: 'noopener noreferrer',
                   },
-                  '\u67E5\u770B\u539F\u6587',
+                  messages.viewOriginal,
                   h('span', { 'aria-hidden': true }, ' \u2197')
                 )
               : null
@@ -517,7 +637,7 @@ function renderWebpage(context, document) {
       ? [video.author]
       : []
     : [];
-  const videoDate = timeLabel(video?.date);
+  const videoDate = timeLabel(video?.date, locale);
   const duration = formatDuration(video?.durationSeconds);
   const poster = safeUrl(video?.posterUrl, true);
   const videoSource = safeUrl(video?.pageUrl);
@@ -535,10 +655,10 @@ function renderWebpage(context, document) {
           'article',
           { className: 'reader-article' },
           h('h1', {}, document.article.title),
-          articleByline(h, document.article),
+          articleByline(h, document.article, locale),
           renderRichText(context, document.article.content),
           ...(document.article.supplements ?? []).map((supplement) => {
-            const date = timeLabel(supplement.date);
+            const date = timeLabel(supplement.date, locale);
             return h(
               'section',
               { className: 'article-supplement' },
@@ -589,7 +709,7 @@ function renderWebpage(context, document) {
                     target: '_blank',
                     rel: 'noopener noreferrer',
                   },
-                  '\u67E5\u770B\u539F\u89C6\u9891',
+                  messages.viewOriginalVideo,
                   h('span', { 'aria-hidden': true }, ' \u2197')
                 )
               : null
@@ -618,7 +738,7 @@ function renderWebpage(context, document) {
                 'section',
                 {
                   className: 'discussion-replies',
-                  'aria-label': '\u56DE\u590D',
+                  'aria-label': messages.replies,
                 },
                 ...replies.map((value) => post(value))
               )
@@ -639,17 +759,20 @@ const context = {
     return createElement(tag, props, ...children);
   },
   renderCode: async (...args) =>
-    (await import('./chunks/75UKrIB5.mjs')).renderCode(...args),
+    (await import('./chunks/570b0b7d9155823b.mjs')).renderCode(...args),
   renderMath: async (...args) =>
-    (await import('./chunks/C4-bEh_M.mjs')).renderMath(...args),
+    (await import('./chunks/4bed434ad7220378.mjs')).renderMath(...args),
 };
-async function render(document) {
+async function render(document, options) {
   if (typeof globalThis.document !== 'undefined')
     enableLivePhotos(globalThis.document);
+  const renderContext = options?.locale
+    ? { ...context, locale: options.locale }
+    : context;
   const tree =
     'type' in document
-      ? renderRichText(context, document)
-      : renderWebpage(context, document);
+      ? renderRichText(renderContext, document)
+      : renderWebpage(renderContext, document);
   return renderToString(await tree);
 }
 

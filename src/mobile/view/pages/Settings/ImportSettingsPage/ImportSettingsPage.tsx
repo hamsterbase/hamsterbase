@@ -13,15 +13,11 @@ import './importSettingsPage.css';
 export function ImportSettingsPage() {
   const imports = useService(IWebImportHost);
   useWatchEvent(imports.onDidChange);
-  if (!imports.native) return <Navigate replace to={MOBILE_SETTINGS_PATH} />;
+  if (!imports.native?.readClipboard) return <Navigate replace to={MOBILE_SETTINGS_PATH} />;
 
   return (
     <main className="m-page" data-testid="mobile-import-settings-page">
-      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('import.section')}</h1>
-      </div>
+      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} title={localize('import.section')} />
 
       <section className="m-section" data-testid="clipboard-settings">
         <SettingsGroup

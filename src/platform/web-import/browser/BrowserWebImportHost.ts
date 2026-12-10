@@ -1,4 +1,5 @@
 import { Emitter } from '@hamsterbase/foundation/event';
+import { localize } from '@/base/locales/nls';
 import { extractWebpageLink } from '@/core/webpageUrl';
 import type { ClipboardLink, WebImportHost, WebImportNative } from '../common/webImportHost';
 
@@ -16,10 +17,11 @@ export class BrowserWebImportHost implements WebImportHost {
   constructor(readonly native?: WebImportNative) {}
 
   get enabled() {
-    return !!this.native && localStorage.getItem(enabledKey) === 'true';
+    return !!this.native?.readClipboard && localStorage.getItem(enabledKey) === 'true';
   }
 
   setEnabled(enabled: boolean) {
+    if (!this.native?.readClipboard) return;
     this.revision++;
     localStorage.setItem(enabledKey, String(enabled));
     this.candidate = undefined;
@@ -29,7 +31,7 @@ export class BrowserWebImportHost implements WebImportHost {
   }
 
   async checkClipboard() {
-    if (!this.native || !this.enabled) return;
+    if (!this.native?.readClipboard || !this.enabled) return;
     const revision = ++this.revision;
     try {
       const clip = await this.native.readClipboard(
@@ -59,14 +61,14 @@ export class BrowserWebImportHost implements WebImportHost {
     const { token } = await this.native.copy(text);
     this.revision++;
     this.observed = token;
-    localStorage.setItem(handledKey, token);
+    if (token) localStorage.setItem(handledKey, token);
     this.candidate = undefined;
     this.changed.fire();
   }
 
   async paste() {
-    return this.native
-      ? ((await this.native.readClipboard(undefined, true)).text ?? '')
-      : navigator.clipboard.readText();
+    if (!this.native) return navigator.clipboard.readText();
+    if (!this.native.readClipboard) throw new Error(localize('import.pasteHint'));
+    return (await this.native.readClipboard(undefined, true)).text ?? '';
   }
 }

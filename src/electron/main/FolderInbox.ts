@@ -1,7 +1,9 @@
 import { constants, type Stats } from 'node:fs';
 import { lstat, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { WebpageSnapshotFormat } from '@/core/documentModels';
 import type { WebpageId } from '@/core/domainTypes';
+import { snapshotFormat } from '@/core/snapshotFileName';
 import type { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
 import { collectAssetOwners } from '@/services/webpage/common/collectAssetOwners';
 import { importInboxWebpage } from './importInboxWebpage';
@@ -35,6 +37,7 @@ export class FolderInbox {
   constructor(
     private readonly library: Pick<FolderLibrary, 'folder' | 'documents'>,
     private readonly changed: (id: WebpageId) => void,
+    private readonly batchSaved?: (format: WebpageSnapshotFormat, count: number) => void,
   ) {
     this.directory = join(library.folder, 'inbox');
     this.fs = folderFiles(library.folder);
@@ -111,6 +114,8 @@ export class FolderInbox {
     if (this.closed) return;
     const documents = this.library.documents;
     const owners = collectAssetOwners(await documents.entries());
+    let savedCount = 0;
+    let firstFormat: WebpageSnapshotFormat | undefined;
     for (const file of files) {
       if (this.closed) return;
       let result: 'imported' | 'failed' = 'imported';
@@ -124,7 +129,11 @@ export class FolderInbox {
           file.stat.mtimeMs,
           bytes,
         );
-        if (saved && !this.closed) this.changed(saved.id);
+        if (saved && !this.closed) {
+          savedCount += 1;
+          firstFormat ??= snapshotFormat(file.name);
+          this.changed(saved.id);
+        }
       } catch (error) {
         if (missing(error) || this.closed) continue;
         console.error(error);
@@ -132,6 +141,9 @@ export class FolderInbox {
       }
       // 已入库后的归档错误保留原件，下次扫描按内容查重后可再次归档。
       if (!this.closed) await this.move(file, result).catch(console.error);
+    }
+    if (savedCount > 0 && firstFormat && !this.closed) {
+      this.batchSaved?.(firstFormat, savedCount);
     }
   }
 

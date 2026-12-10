@@ -1,6 +1,13 @@
 import { ElectronClipboardService } from '../services/clipboard/ElectronClipboardService';
 import { ElectronAppUpdateService } from '../services/app-update/ElectronAppUpdateService';
+import { ElectronInboxServerService } from '../services/inbox-server/ElectronInboxServerService';
+import { IInboxServerService } from '../services/inbox-server/inboxServerService';
 import { IAppUpdateService } from '@/platform/app-update/common/appUpdateService';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import {
+  ANALYTICS_EVENTS,
+  webpageSaveCountBucket,
+} from '@/platform/analytics/common/analyticsEvents';
 import { ElectronRecentFolderActions } from '../services/folder-selection/ElectronRecentFolderActions';
 import { ServiceCollection } from '@hamsterbase/foundation/instantiation';
 import type { FolderWindowTarget } from '@/core/folderLibrary';
@@ -32,6 +39,7 @@ export async function registerElectronLibraryServices(
   services.set(IRecentFolderActions, new ElectronRecentFolderActions(bridge, windows));
   services.set(IFolderStorageService, storage);
   services.set(IFolderWindowService, windows);
+  services.set(IInboxServerService, await ElectronInboxServerService.create(bridge));
   if (bridge.runtime.os === 'macos')
     services.set(IAppUpdateService, await ElectronAppUpdateService.create(bridge));
   await Promise.all([selection.refresh(), storage.refresh()]);
@@ -45,8 +53,20 @@ export async function registerElectronLibraryServices(
       storage: { kind: 'folder', displayName: info.folder },
     },
   } as const;
+  const instantiation = registerLibraryServices(launch, synapse, windows, clipboard, services);
+  const analytics = instantiation.invokeFunction((accessor) => accessor.get(IAnalyticsService));
+  const disposeSavedListener = bridge.onWebpageSaved?.(({ source, format, count }) => {
+    analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+      source,
+      format,
+      count_bucket: webpageSaveCountBucket(count),
+    });
+  });
+  if (disposeSavedListener) {
+    window.addEventListener('pagehide', disposeSavedListener, { once: true });
+  }
   return {
-    services: registerLibraryServices(launch, synapse, windows, clipboard, services),
+    services: instantiation,
     storage,
   };
 }

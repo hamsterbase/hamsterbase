@@ -1,10 +1,10 @@
 import { SettingsGroup, Sheet } from '@hamsterbase/ui/mobile';
-import { RotateCw, Settings } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { languageName, translationLanguages } from '@/base/webpage-translation/translationConfig';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
+import { MOBILE_TRANSLATION_PATH } from '@/mobile/services/routes/mobileRoutes';
 
 /** 移动端阅读器翻译选项二级抽屉：调整显示模式、目标语言、重新翻译与进入翻译设置。 */
 export function MobileTranslationSheet({
@@ -66,7 +66,6 @@ export function MobileTranslationSheet({
             id: 'restart',
             type: 'button',
             title: localize('translation.restart'),
-            icon: <RotateCw size={18} strokeWidth={1.8} />,
             disabled,
             onClick: () => {
               onClose();
@@ -74,11 +73,13 @@ export function MobileTranslationSheet({
             },
           },
           {
+            // 进入下一页按系统惯例用链接行与右箭头，点击仍交给阅读器服务导航。
             id: 'settings',
-            type: 'button',
+            type: 'link',
             title: localize('translation.settings'),
-            icon: <Settings size={18} strokeWidth={1.8} />,
-            onClick: () => {
+            href: MOBILE_TRANSLATION_PATH,
+            onClick: (event) => {
+              event.preventDefault();
               onClose();
               reader.openTranslationSettings();
             },

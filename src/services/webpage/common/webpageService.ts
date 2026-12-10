@@ -1,4 +1,5 @@
 import type { Event } from '@hamsterbase/foundation/event';
+import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
 import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 import type {
@@ -8,6 +9,7 @@ import type {
   WebpageAnnotation,
   WebpageAnnotationChanges,
   WebpageAnnotationInput,
+  WebpageSnapshotFormat,
 } from '@/core/documentModels';
 import type { WebpageId } from '@/core/domainTypes';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
@@ -44,6 +46,32 @@ export interface WebpageImportItem {
   readonly reason?: 'duplicate-asset';
   readonly error?: string;
 }
+
+export interface WebpageSnapshotBytesInput {
+  readonly bytes: Uint8Array;
+  readonly format: WebpageSnapshotFormat;
+  readonly fileName: string;
+  readonly mediaType: string;
+  readonly title: string;
+  readonly url: string;
+  readonly createdAt: number;
+  readonly isFavorite?: boolean;
+  readonly isRead?: boolean;
+  readonly tags?: readonly string[];
+  readonly annotations?: readonly WebpageAnnotation[];
+  /** 旧版接口提供的期望 SHA-256 哈希；提供时会校验下载字节完整性。 */
+  readonly expectedContentId?: string;
+  /** 识别为旧版占位书签 HTML 时，以 URL 书签类型入库并用内容哈希标识来源去重。 */
+  readonly legacyBookmarkUrl?: string;
+  /** 批量导入时可延迟刷新目录，结束后统一调用 refreshCatalog。 */
+  readonly deferRefresh?: boolean;
+  /** 在进入持久化前检查取消信号，确保点击停止后不再写入新网页。 */
+  readonly signal?: AbortSignal;
+}
+
+export type WebpageSnapshotBytesResult =
+  | { readonly status: 'done'; readonly webpageId: WebpageId }
+  | { readonly status: 'ignored'; readonly reason: 'duplicate-asset' };
 
 export type WebpageResourcePhase = 'idle' | 'loading' | 'ready' | 'error';
 export type WebpageOpenSource = 'auto' | 'user';
@@ -155,10 +183,24 @@ export interface WebpageService {
     inputs: readonly WebpageImportInput[],
     enforceCapacity?: boolean,
   ): Promise<readonly WebpageImportItem[]>;
+  /** 等待初始目录就绪并读取当前在库网页的全部内容哈希集合（不含软删除项），用于导入预检去重。 */
+  getExistingSnapshotAssetIds(): Promise<Set<string>>;
+  /** 按原始快照字节导入单篇网页（按打开弹窗时初始化的哈希集合去重，绝不按 URL 去重）。 */
+  importSnapshotBytes(
+    input: WebpageSnapshotBytesInput,
+    existingAssetIds: Set<string>,
+  ): Promise<WebpageSnapshotBytesResult>;
+  /** 批量写入结束后统一刷新本地目录与搜索索引。 */
+  refreshCatalog(): Promise<void>;
   checkImportFile(file: File): Promise<WebpageImportCheck>;
   openDraft(input: WebpageDraftInput): Promise<WebpageId>;
   saveDraft(): Promise<WebpageId>;
   discardDraft(): void;
+  readonly isSyncPaused: boolean;
+  /** 临时暂停同步；关闭后释放句柄并可按需触发一次全量同步。 */
+  suspendSync(options?: { readonly syncOnResume?: boolean }): IDisposable;
+  /** 等待底层暂停状态已生效（例如 Electron 主进程已完成 setSyncPaused(true)）。 */
+  whenSyncPaused(): Promise<void>;
   requestSync(reason: 'foreground' | 'network-online'): void;
   refreshDocuments(scope: DocumentChangeScope): Promise<void>;
   sync(): Promise<void>;

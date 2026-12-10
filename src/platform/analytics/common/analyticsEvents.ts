@@ -25,7 +25,10 @@ export type WebpageSaveSource =
   | 'share'
   | 'clipboard'
   | 'extension'
-  | 'bookmark_upgrade';
+  | 'bookmark_upgrade'
+  | 'hamsterbase_import'
+  | 'inbox_http'
+  | 'inbox_folder';
 /** 网页保存格式。 */
 export type WebpageSaveFormat = WebpageSnapshotFormat | 'bookmark';
 /** 单次保存篇数分桶。 */
@@ -66,6 +69,8 @@ export const ANALYTICS_EVENTS = {
   SYNC_QR_SHOWN: 'sync_qr_shown',
   /** 漏斗 4（跨端恢复）：在移动端恢复页成功扫描连接二维码并导入表单。 */
   SYNC_QR_SCANNED: 'sync_qr_scanned',
+  /** 功能开关：在桌面端设置中开启或关闭本地收件箱 HTTP 服务。 */
+  INBOX_SERVER_TOGGLED: 'inbox_server_toggled',
   /** 漏斗 5（商业化转化）：HamsterBase Cloud 账户登录或注册成功。 */
   ACCOUNT_AUTH_SUCCESS: 'account_auth_success',
   /** 漏斗 5（商业化转化）：在账户页点击「立即购买」或「兑换订单」外链。 */
@@ -103,6 +108,9 @@ export interface AnalyticsEventMap {
   };
   readonly [ANALYTICS_EVENTS.SYNC_QR_SHOWN]: undefined;
   readonly [ANALYTICS_EVENTS.SYNC_QR_SCANNED]: undefined;
+  readonly [ANALYTICS_EVENTS.INBOX_SERVER_TOGGLED]: {
+    readonly enabled: boolean;
+  };
   readonly [ANALYTICS_EVENTS.ACCOUNT_AUTH_SUCCESS]: {
     readonly action: AccountAuthAction;
     readonly unlocked: boolean;
@@ -116,7 +124,6 @@ export interface AnalyticsEventMap {
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
-export type AnalyticsEventData<K extends AnalyticsEventName> = AnalyticsEventMap[K];
 export type AnalyticsEventValue = string | number | boolean;
 export type AnalyticsEventPayload = Readonly<Record<string, AnalyticsEventValue | undefined>>;
 

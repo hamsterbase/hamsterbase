@@ -27,6 +27,10 @@ export interface SynapseService {
   open(request: OpenSynapseRequest): Promise<SynapseSession>;
 
   estimateLocalCacheBytes(signal: AbortSignal): Promise<number | undefined>;
+  /** 暂停或恢复底层远端云同步（文件夹+云端双层同步模式使用）。 */
+  setSyncPaused?(paused: boolean): Promise<void>;
+  /** 触发一次底层远端全量同步（仅在存在独立云端副本时执行）。 */
+  syncExternal?(): Promise<void>;
   close(): Promise<void>;
 }
 

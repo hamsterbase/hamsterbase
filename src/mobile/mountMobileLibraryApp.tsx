@@ -44,7 +44,7 @@ export async function mountMobileLibraryApp(
 
   createRoot(element).render(
     <ServiceProvider instantiationService={services}>
-      <RouterProvider router={router} />
+      <RouterProvider router={router} useTransitions={false} />
     </ServiceProvider>,
   );
 

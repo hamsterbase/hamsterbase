@@ -1,5 +1,5 @@
 import type { CaptureOptions, CaptureResult } from '../common/captureMobileWebpage';
-import type { BrowserTheme } from '@/base/browser/browserPreferences';
+import type { NativeThemePreference } from '@/base/browser/browserPreferences';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { MobileNativeBridge } from '../common/mobileNativeBridge';
 import type { MobileLegacyExportProgress, MobileLegacyExportResult } from '../common/mobileHost';
@@ -35,7 +35,7 @@ export interface NativePlugin extends MobileNativeBridge {
   fetchUpdateManifest(): Promise<{ version: string; url: string }>;
   setSystemBarsAppearance(options: {
     lightBackground: boolean;
-    themePreference?: BrowserTheme;
+    themePreference?: NativeThemePreference;
   }): Promise<void>;
   exportFile(options: { id: string; fileName: string }): Promise<{ saved: boolean }>;
   detectLegacyData(): Promise<{ exists: boolean }>;

@@ -63,6 +63,7 @@ export class FolderLibrary {
   private running?: Promise<void>;
   private stopRetry?: () => void;
   private closed = false;
+  private syncPaused = false;
   private backgroundDownload = false;
   private preferenceWrite = Promise.resolve();
   private tokenWrite = Promise.resolve();
@@ -393,9 +394,10 @@ export class FolderLibrary {
 
   /** 删除同步库前确认包括 Global 在内的本地修改都已传至云端。 */
   async confirmUploaded() {
-    if (!this.hasCloud) throw new Error(localize('mobile.pendingEdits'));
+    if (!this.hasCloud || this.syncPaused) throw new Error(localize('mobile.pendingEdits'));
     await this.sync();
     if (
+      this.syncPaused ||
       this.state.status !== 'ready' ||
       this.pendingIds.size ||
       this.failures.size ||
@@ -483,11 +485,32 @@ export class FolderLibrary {
       if (request.kind === 'item') this.pendingIds.add(request.id);
   }
 
+  setSyncPaused(paused: boolean) {
+    if (this.closed) return;
+    this.syncPaused = paused;
+  }
+
+  /** 仅在存在独立云端副本时执行全量同步；纯本地文件夹不重复扫描磁盘。 */
+  syncCloud(): Promise<void> {
+    if (!this.hasCloud) return Promise.resolve();
+    return this.sync({ kind: 'full' });
+  }
+
   schedule(scope: DocumentChangeScope = { kind: 'full' }) {
-    if (this.hasCloud) void this.sync(scope).catch(() => undefined);
+    if (!this.hasCloud || this.closed) return;
+    if (this.syncPaused) {
+      const key = scope.kind === 'item' ? scope.id : scope.kind;
+      this.queued.set(key, scope);
+      if (scope.kind === 'item') this.pendingIds.add(scope.id);
+      this.state = { status: 'pending', remaining: this.pendingIds.size };
+      this.changed();
+      return;
+    }
+    void this.sync(scope).catch(() => undefined);
   }
 
   private retrySync() {
+    if (this.syncPaused) return;
     if (!this.failures.size || this.failures.has('full')) return this.schedule();
     for (const key of this.failures.keys())
       this.schedule(key === 'global' ? { kind: 'global' } : { kind: 'item', id: webpageId(key) });
@@ -495,29 +518,36 @@ export class FolderLibrary {
 
   sync(scope: DocumentChangeScope = { kind: 'full' }): Promise<void> {
     if (this.closed) return Promise.resolve();
-    if (!this.hasCloud)
+    if (!this.hasCloud) {
+      if (this.syncPaused) return Promise.resolve();
       return this.trackDocument(
         this.disk.sync(scope).then(() => {
           if (!this.closed) this.changed(scope);
         }),
       );
+    }
     const key = scope.kind === 'item' ? scope.id : scope.kind;
     this.queued.set(key, scope);
     if (scope.kind === 'item') this.pendingIds.add(scope.id);
+    if (this.syncPaused) {
+      this.state = { status: 'pending', remaining: this.pendingIds.size };
+      this.changed();
+      return Promise.resolve();
+    }
     // 开始执行前从队列中取走范围；传输过程中到达的同 ID 修改一定会再执行。
     this.running ??= Promise.resolve().then(() => this.drain());
     return this.running;
   }
 
   private async drain() {
-    while (!this.closed && this.queued.size) {
+    while (!this.closed && !this.syncPaused && this.queued.size) {
       const [key, scope] = this.queued.entries().next().value!;
       this.queued.delete(key);
       this.state = { status: 'syncing', remaining: this.pendingIds.size };
       this.changed();
       try {
         const replica = await this.verifiedReplica();
-        if (this.closed) break;
+        if (this.closed || this.syncPaused) break;
         if (scope.kind === 'full') {
           await this.discover(replica);
           this.failures.clear();
@@ -535,6 +565,13 @@ export class FolderLibrary {
     }
     this.running = undefined;
     if (this.closed) return;
+    if (this.syncPaused) {
+      this.state = this.pendingIds.size
+        ? { status: 'pending', remaining: this.pendingIds.size }
+        : { status: 'ready' };
+      this.changed();
+      return;
+    }
     const failure = this.failures.values().next().value;
     this.state = failure
       ? { status: 'error', error: failure.message, remaining: this.pendingIds.size }
@@ -545,15 +582,15 @@ export class FolderLibrary {
 
   private async discover(replica: SynapseSync) {
     await replica.global();
-    if (this.closed) return;
+    if (this.closed || this.syncPaused) return;
     this.changed({ kind: 'global' });
     const overview = await replica.discover(this.backgroundDownload);
-    if (this.closed) return;
+    if (this.closed || this.syncPaused) return;
     this.setOverview(overview);
     this.state = { status: 'syncing', remaining: this.pendingIds.size };
     this.changed({ kind: 'full' });
     for (const { id, remoteOnly } of overview.pending) {
-      if (this.closed) return;
+      if (this.closed || this.syncPaused) return;
       if (remoteOnly && !this.backgroundDownload) continue;
       await this.transfer(replica, id);
     }

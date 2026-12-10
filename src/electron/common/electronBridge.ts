@@ -9,6 +9,8 @@ import type {
   FolderSyncState,
   RecentFolder,
 } from '@/core/folderLibrary';
+import type { InboxServerState } from '@/core/inboxServer';
+import type { WebpageSnapshotFormat } from '@/core/documentModels';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
 import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
 import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
@@ -17,8 +19,18 @@ import type {
   LibraryDocuments,
 } from '@/services/synapse/common/libraryDocuments';
 
+export interface ElectronWebpageSavedEvent {
+  readonly source: 'inbox_http' | 'inbox_folder';
+  readonly format: WebpageSnapshotFormat;
+  readonly count: number;
+}
+
 export type FolderChange = 'libraries' | 'sync' | { documents: DocumentChangeScope } | 'target';
-export type DesktopChange = FolderChange | { update: AppUpdateState };
+export type DesktopChange =
+  | FolderChange
+  | { update: AppUpdateState }
+  | { inboxServer: InboxServerState }
+  | { webpageSaved: ElectronWebpageSavedEvent };
 
 /** 主进程创建窗口时传给 preload 的命令行参数，表示当前运行的是正式安装包。 */
 export const ELECTRON_PACKAGED_ARGUMENT = '--hamsterbase-packaged';
@@ -38,7 +50,17 @@ export interface ElectronBridge {
     getState(): Promise<AppUpdateState>;
     onChange(listener: (state: AppUpdateState) => void): () => void;
   };
+  readonly inboxServer: ElectronInboxServerCommands & {
+    onChange(listener: (state: InboxServerState) => void): () => void;
+  };
+  onWebpageSaved(listener: (event: ElectronWebpageSavedEvent) => void): () => void;
   onChange(listener: (change: FolderChange) => void): () => void;
+}
+
+export interface ElectronInboxServerCommands {
+  getState(): Promise<InboxServerState>;
+  setEnabled(enabled: boolean): Promise<InboxServerState>;
+  regenerateToken(): Promise<InboxServerState>;
 }
 
 /** preload 和主进程之间的具名 IPC，只在 Electron 适配实现内使用。 */
@@ -64,6 +86,8 @@ export interface ElectronFolderCommands {
   reauthorizeGoogleDrive(tokens: GoogleDriveTokens): Promise<void>;
   syncState(): Promise<FolderSyncState>;
   sync(): Promise<void>;
+  syncCloud(): Promise<void>;
+  setSyncPaused(paused: boolean): Promise<void>;
   cacheBytes(): Promise<number>;
   connectionQr(): Promise<LibraryConnectionQr>;
 }

@@ -2,9 +2,6 @@
 
 .m-account-hint {
   margin: 12px 0;
-  color: var(--hb-muted);
-  font-size: 13px;
-  line-height: 1.45;
 }
 
 .m-account-submit {

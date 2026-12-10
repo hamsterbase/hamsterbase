@@ -122,12 +122,12 @@ export function LegacyDataPage() {
         backTo={MOBILE_SETUP_PATH}
         backDisabled={deleting || leaving}
         onBack={handleBack}
+        title={localize('mobile.legacyDataTitle')}
       />
 
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('mobile.legacyDataTitle')}</h1>
-        <p className="m-legacy-page-desc">{localize('mobile.legacyDataPageDescription')}</p>
-      </div>
+      <section className="m-section">
+        <p className="m-page-desc">{localize('mobile.legacyDataPageDescription')}</p>
+      </section>
 
       {progress && (
         <section className="m-section">

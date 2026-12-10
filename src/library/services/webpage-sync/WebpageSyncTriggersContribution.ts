@@ -26,16 +26,17 @@ export class WebpageSyncTriggersContribution extends Disposable {
         }),
       );
     const cloud = () => {
+      if (this.webpageService.isSyncPaused) return;
       void external?.sync().catch(() => undefined);
     };
     const requestForegroundSync = () => {
-      if (this.libraryReady()) {
+      if (this.libraryReady() && !this.webpageService.isSyncPaused) {
         this.webpageService.requestSync('foreground');
         cloud();
       }
     };
     const requestNetworkSync = () => {
-      if (this.libraryReady()) {
+      if (this.libraryReady() && !this.webpageService.isSyncPaused) {
         this.webpageService.requestSync('network-online');
         cloud();
       }

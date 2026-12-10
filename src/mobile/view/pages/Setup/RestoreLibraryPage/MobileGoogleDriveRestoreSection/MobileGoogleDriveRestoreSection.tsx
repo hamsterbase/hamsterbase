@@ -13,22 +13,28 @@ import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/
 export function MobileGoogleDriveRestoreSection({
   formId,
   busy,
+  phase,
   tokens,
   libraries,
   selectedRootId,
   localName,
+  alreadyAddedLabel,
   onSignIn,
+  onCreateNew,
   onSelectLibrary,
   onLocalNameChange,
   onSubmit,
 }: {
   readonly formId: string;
   readonly busy: boolean;
+  readonly phase: 'idle' | 'authorizing' | 'loading' | 'restoring';
   readonly tokens?: GoogleDriveTokens;
   readonly libraries?: readonly GoogleDriveRemoteLibrarySummary[];
   readonly selectedRootId: string;
   readonly localName: string;
+  readonly alreadyAddedLabel: string;
   readonly onSignIn: () => void;
+  readonly onCreateNew: () => void;
   readonly onSelectLibrary: (item: GoogleDriveRemoteLibrarySummary) => void;
   readonly onLocalNameChange: (name: string) => void;
   readonly onSubmit: (submission: { readonly rootId: string; readonly name: string }) => void;
@@ -36,22 +42,32 @@ export function MobileGoogleDriveRestoreSection({
   const [errors, setErrors] = useState<Partial<Record<'name' | 'rootId', string[]>>>({});
 
   if (!tokens || !libraries) {
+    const signInLabel =
+      phase === 'loading'
+        ? 'googleDrive.loadingLibraries'
+        : phase === 'authorizing' || busy
+          ? 'googleDrive.authorizing'
+          : 'googleDrive.signInButton';
     return (
       <section className="m-section m-form-section">
-        <p className="m-field-hint">{localize('googleDrive.restoreDescription')}</p>
-        <button
-          type="button"
-          className="m-float-action is-solid is-full"
-          disabled={busy}
-          data-testid="mobile-google-drive-restore-login"
-          onClick={onSignIn}
-        >
-          <LogIn aria-hidden size={17} strokeWidth={1.9} />
-          <span>{localize(busy ? 'googleDrive.authorizing' : 'googleDrive.signInButton')}</span>
-        </button>
+        <div className="m-form">
+          <p className="m-page-desc">{localize('googleDrive.restoreDescription')}</p>
+          <button
+            type="button"
+            className="m-float-action is-solid is-full"
+            disabled={busy}
+            data-testid="mobile-google-drive-restore-login"
+            onClick={onSignIn}
+          >
+            <LogIn aria-hidden size={17} strokeWidth={1.9} />
+            <span>{localize(signInLabel)}</span>
+          </button>
+        </div>
       </section>
     );
   }
+
+  const hasAvailable = libraries.some((item) => !item.alreadyRegistered);
 
   return (
     <form
@@ -73,27 +89,44 @@ export function MobileGoogleDriveRestoreSection({
         onSubmit(parsed.data);
       }}
     >
-      <div className="m-form-group">
-        <div className="m-field">
-          <div className="flex items-center justify-between gap-2">
-            <span className="m-field-hint">
-              {tokens.email
-                ? localize('googleDrive.authorizedAccount', { email: tokens.email })
-                : localize('googleDrive.settingsAccountUnknown')}
-            </span>
-            <button type="button" className="m-button" disabled={busy} onClick={onSignIn}>
-              {localize('googleDrive.switchAccount')}
-            </button>
-          </div>
+      <div className="m-form">
+        <div className="m-gdrive-account-row">
+          <span className="m-field-hint m-gdrive-account-email">
+            {tokens.email
+              ? localize('googleDrive.authorizedAccount', { email: tokens.email })
+              : localize('googleDrive.settingsAccountUnknown')}
+          </span>
+          <button
+            type="button"
+            className="m-link-button m-gdrive-account-switch"
+            disabled={busy}
+            onClick={onSignIn}
+          >
+            {localize('googleDrive.switchAccount')}
+          </button>
         </div>
 
         {libraries.length === 0 ? (
-          <p className="m-field-hint">{localize('googleDrive.emptyLibraries')}</p>
+          <div className="m-notice-box m-gdrive-empty">
+            <p>{localize('googleDrive.emptyLibraries')}</p>
+            <button
+              type="button"
+              className="m-button is-primary"
+              disabled={busy}
+              data-testid="mobile-google-drive-go-create"
+              onClick={onCreateNew}
+            >
+              {localize('googleDrive.goToCreate')}
+            </button>
+          </div>
         ) : (
           <>
             <div className="m-field">
               <span className="m-field-label">{localize('googleDrive.selectLibraryLabel')}</span>
-              <ul className="m-nav-list" data-testid="mobile-google-drive-restore-list">
+              <ul
+                className="m-nav-list m-gdrive-restore-list"
+                data-testid="mobile-google-drive-restore-list"
+              >
                 {libraries.map((item) => {
                   const selected = item.rootId === selectedRootId;
                   return (
@@ -101,6 +134,7 @@ export function MobileGoogleDriveRestoreSection({
                       <button
                         type="button"
                         className="m-nav-row"
+                        aria-pressed={selected}
                         disabled={busy || item.alreadyRegistered}
                         data-testid="mobile-google-drive-restore-item"
                         onClick={() => {
@@ -113,11 +147,11 @@ export function MobileGoogleDriveRestoreSection({
                         </span>
                         <div className="m-nav-row-body">
                           <div className="m-nav-row-title">{item.name}</div>
-                          <div className="m-nav-row-subtitle">
+                          <div className="m-nav-row-subtitle is-wrap">
                             {formatGoogleDriveRestoreSubtitle(
                               item,
                               getCurrentLocale(),
-                              localize('googleDrive.alreadyAddedBadge'),
+                              alreadyAddedLabel,
                             )}
                           </div>
                         </div>
@@ -138,28 +172,31 @@ export function MobileGoogleDriveRestoreSection({
               ) : null}
             </div>
 
-            <label className="m-field">
-              <span className="m-field-label">{localize('googleDrive.localNameLabel')}</span>
-              <div className={errors.name?.[0] ? 'm-input-box is-invalid' : 'm-input-box'}>
-                <input
-                  type="text"
-                  className="m-input"
-                  disabled={busy}
-                  placeholder={localize('onboarding.namePlaceholder')}
-                  value={localName}
-                  data-testid="mobile-google-drive-restore-name"
-                  onChange={(event) => {
-                    onLocalNameChange(event.target.value);
-                    if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-                  }}
-                />
-              </div>
-              {errors.name?.[0] ? (
-                <p className="m-field-error" role="alert">
-                  {errors.name[0]}
-                </p>
-              ) : null}
-            </label>
+            {hasAvailable ? (
+              <label className="m-field">
+                <span className="m-field-label">{localize('googleDrive.localNameLabel')}</span>
+                <div className={errors.name?.[0] ? 'm-input-box is-invalid' : 'm-input-box'}>
+                  <input
+                    type="text"
+                    className="m-input"
+                    enterKeyHint="done"
+                    disabled={busy}
+                    placeholder={localize('onboarding.namePlaceholder')}
+                    value={localName}
+                    data-testid="mobile-google-drive-restore-name"
+                    onChange={(event) => {
+                      onLocalNameChange(event.target.value);
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                    }}
+                  />
+                </div>
+                {errors.name?.[0] ? (
+                  <p className="m-field-error" role="alert">
+                    {errors.name[0]}
+                  </p>
+                ) : null}
+              </label>
+            ) : null}
           </>
         )}
       </div>

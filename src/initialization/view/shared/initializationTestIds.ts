@@ -35,6 +35,3 @@ export const desktopInitializationTestIds = {
   s3SecretKey: 'desktop-s3-secret-key',
   themeToggle: 'desktop-theme-toggle',
 } as const;
-
-export type DesktopInitializationTestId =
-  (typeof desktopInitializationTestIds)[keyof typeof desktopInitializationTestIds];

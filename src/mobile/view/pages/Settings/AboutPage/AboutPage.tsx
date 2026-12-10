@@ -50,6 +50,7 @@ export function AboutPage() {
         id: 'check-updates',
         type: 'button',
         title: localize(updates.checking ? 'updates.checking' : 'updates.checkNow'),
+        loading: updates.checking,
         disabled: updates.checking,
         'data-testid': 'mobile-about-check-updates',
         onClick: () => void checkUpdates(),
@@ -68,11 +69,7 @@ export function AboutPage() {
 
   return (
     <main className="m-page" data-testid="mobile-about-page">
-      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('settings.about')}</h1>
-      </div>
+      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} title={localize('settings.about')} />
 
       {versionItems.length > 0 && (
         <section className="m-section">

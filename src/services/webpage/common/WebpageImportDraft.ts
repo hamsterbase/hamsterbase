@@ -43,6 +43,10 @@ export class WebpageImportDraft {
       : undefined;
   }
 
+  get canPaste() {
+    return !this.host.native || !!this.host.native.readClipboard;
+  }
+
   setInput(value: string, candidate?: string) {
     const link = extractWebpageLink(value);
     const changed = this.url !== (link?.url ?? '');

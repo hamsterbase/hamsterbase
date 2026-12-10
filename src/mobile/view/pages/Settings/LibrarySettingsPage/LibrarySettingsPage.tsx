@@ -1,34 +1,39 @@
 import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
-import { useCallback, useState } from 'react';
-import { Navigate } from 'react-router';
+import { useCallback, useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { formatBytes } from '@/base/utils/formatBytes';
 import { errorMessage } from '@/base/utils/error';
+import { formatBytes } from '@/base/utils/formatBytes';
 import { GoogleOAuthCancelledError } from '@/core/googleDrive';
 import { shortGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
+import {
+  MOBILE_SETTINGS_LIBRARY_NAME_PATH,
+  MOBILE_SETTINGS_PATH,
+} from '@/mobile/services/routes/mobileRoutes';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
-import { MOBILE_SETTINGS_PATH } from '@/mobile/services/routes/mobileRoutes';
 import { MobileConfirmSheet } from '@/mobile/view/shared/components/MobileConfirmSheet/MobileConfirmSheet';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { ILibraryService } from '@/services/library/common/libraryService';
+import './librarySettingsPage.css';
 
-/** 移动端资料库二级页：本机存储占用、同步状态、本地名称修改、Google Drive 重授权与从此设备删除资料库。 */
+/** 移动端资料库二级页：本机存储占用、同步状态、Google Drive 账号与改名入口、以及从此设备删除资料库。 */
 export function LibrarySettingsPage() {
   const { storage } = useService(IMobileHostService);
   const toast = useService(IMobileToastService);
-  const libraryService = useService(ILibraryService);
   useWatchEvent(storage?.onDidChange);
   const [bytes, setBytes] = useState<number>();
-  const [error, setError] = useState<string>();
+  const [pageError, setPageError] = useState<string>();
   const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [editedName, setEditedName] = useState<string>();
+  const [reauthorizing, setReauthorizing] = useState(false);
+  const [syncingRequest, setSyncingRequest] = useState(false);
+  const [togglingDownload, setTogglingDownload] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const reauthAbortRef = useRef<AbortController>(undefined);
 
-  const measure = useCallback(
+  const attachLifecycle = useCallback(
     (node: HTMLElement | null) => {
       if (!node || !storage) return;
       let mounted = true;
@@ -37,179 +42,273 @@ export function LibrarySettingsPage() {
           if (mounted) setBytes(value);
         },
         (cause) => {
-          if (mounted) setError(errorMessage(cause));
+          if (mounted) setPageError(errorMessage(cause));
         },
       );
       return () => {
         mounted = false;
+        reauthAbortRef.current?.abort();
       };
     },
     [storage],
   );
+
   if (!storage) return <Navigate replace to={MOBILE_SETTINGS_PATH} />;
-  const run = async (action: () => Promise<void>) => {
-    if (busy) return;
-    setBusy(true);
-    setError(undefined);
+
+  const handleReauthorize = async () => {
+    if (!storage.reauthorizeGoogleDrive || deleting) return;
+    if (reauthorizing) {
+      reauthAbortRef.current?.abort();
+      return;
+    }
+    const controller = new AbortController();
+    reauthAbortRef.current = controller;
+    setReauthorizing(true);
     try {
-      await action();
+      await storage.reauthorizeGoogleDrive(controller.signal);
+      toast.show({
+        variant: 'success',
+        message: localize('googleDrive.settingsReauthorized'),
+      });
     } catch (cause) {
       if (!(cause instanceof GoogleOAuthCancelledError)) {
-        setError(errorMessage(cause));
+        toast.show({
+          variant: 'error',
+          message: errorMessage(cause),
+        });
       }
     } finally {
-      setBusy(false);
+      if (reauthAbortRef.current === controller) {
+        reauthAbortRef.current = undefined;
+        setReauthorizing(false);
+      }
+    }
+  };
+
+  const handleToggleBackgroundDownload = async (enabled: boolean) => {
+    if (deleting || togglingDownload) return;
+    setTogglingDownload(true);
+    try {
+      await storage.setBackgroundDownload(enabled);
+    } catch (cause) {
+      toast.show({ variant: 'error', message: errorMessage(cause) });
+    } finally {
+      setTogglingDownload(false);
+    }
+  };
+
+  const handleSyncNow = async () => {
+    if (deleting || syncingRequest || storage.syncState.status === 'syncing') return;
+    setSyncingRequest(true);
+    try {
+      await storage.sync();
+    } catch (cause) {
+      toast.show({ variant: 'error', message: errorMessage(cause) });
+    } finally {
+      setSyncingRequest(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (deleting || reauthorizing) return;
+    setDeleting(true);
+    setPageError(undefined);
+    try {
+      await storage.deleteLibrary();
+    } catch (cause) {
+      setPageError(errorMessage(cause));
+    } finally {
+      setDeleting(false);
       setConfirm(false);
     }
   };
+
+  const baseName = storage.libraryName ?? '';
+  const storageSizeItem: SettingsItem = {
+    id: 'storage',
+    type: 'label',
+    title: localize('mobile.storageBytes'),
+    value: (
+      <span data-testid="mobile-storage-bytes">
+        {bytes === undefined ? '…' : formatBytes(bytes, getCurrentLocale())}
+      </span>
+    ),
+  };
+
   const { status, remaining } = storage.syncState;
-  const statusText =
+  const syncActive = syncingRequest || status === 'syncing';
+  const syncStatusLabel = localize(
     status === 'error'
-      ? (storage.syncState.error ?? localize('error.syncFailed'))
-      : localize(
-          status === 'syncing'
-            ? 'library.syncing'
-            : status === 'pending'
-              ? 'folder.pending'
-              : storage.backgroundDownload
-                ? 'folder.ready'
-                : 'folder.onDemandReady',
-        );
-  const syncItems: SettingsItem[] = storage.synced
+      ? 'library.syncError'
+      : status === 'syncing'
+        ? 'library.syncing'
+        : status === 'pending'
+          ? 'folder.pending'
+          : status === 'local'
+            ? 'folder.local'
+            : storage.backgroundDownload
+              ? 'folder.ready'
+              : 'folder.onDemandReady',
+  );
+
+  const googleDriveItems: SettingsItem[] = storage.googleDriveTarget
     ? [
-        ...(storage.googleDriveTarget
+        ...(storage.renameLibrary
           ? [
               {
-                id: 'gdrive-root',
-                type: 'label' as const,
-                title: localize('googleDrive.settingsRootId'),
-                value: shortGoogleDriveRootId(storage.googleDriveTarget.rootId),
+                id: 'library-name',
+                type: 'link' as const,
+                title: localize('googleDrive.settingsLocalName'),
+                value: baseName,
+                href: MOBILE_SETTINGS_LIBRARY_NAME_PATH,
+                inert: deleting,
+                'aria-disabled': deleting || undefined,
+                'data-testid': 'mobile-library-rename',
               },
-              {
-                id: 'gdrive-account',
-                type: 'label' as const,
-                title: localize('googleDrive.settingsAccount'),
-                value:
-                  storage.googleDriveTarget.email ?? localize('googleDrive.settingsAccountUnknown'),
-              },
-              ...(storage.reauthorizeGoogleDrive
-                ? [
-                    {
-                      id: 'gdrive-reauthorize',
-                      type: 'button' as const,
-                      title: localize('googleDrive.settingsReauthorize'),
-                      disabled: busy,
-                      onClick: () =>
-                        void run(async () => {
-                          await storage.reauthorizeGoogleDrive!();
-                          toast.show({
-                            variant: 'success',
-                            message: localize('googleDrive.settingsReauthorized'),
-                          });
-                        }),
-                    },
-                  ]
-                : []),
             ]
           : []),
         {
-          id: 'auto-download',
-          type: 'switch',
-          title: localize('mobile.autoDownload'),
-          description: localize('mobile.autoDownloadHint'),
-          checked: storage.backgroundDownload,
-          disabled: busy,
-          onChange: (enabled) => void run(() => storage.setBackgroundDownload(enabled)),
-        },
-        {
-          id: 'sync-status',
+          id: 'gdrive-root',
           type: 'label',
-          title: localize('mobile.syncStatus'),
+          title: localize('googleDrive.settingsRootId'),
           value: (
-            <span role="status">
-              {statusText}
-              {remaining ? ' · ' + localize('mobile.syncRemaining', { count: remaining }) : ''}
+            <span className="m-mono">
+              {shortGoogleDriveRootId(storage.googleDriveTarget.rootId)}
             </span>
           ),
         },
         {
-          id: 'sync-now',
-          type: 'button',
-          title: localize('folder.syncNow'),
-          disabled: busy || status === 'syncing',
-          onClick: () => void run(() => storage.sync()),
+          id: 'gdrive-account',
+          type: 'label',
+          title: localize('googleDrive.settingsAccount'),
+          description:
+            storage.googleDriveTarget.email ?? localize('googleDrive.settingsAccountUnknown'),
         },
+        ...(storage.reauthorizeGoogleDrive
+          ? [
+              {
+                id: 'gdrive-reauthorize',
+                type: 'button' as const,
+                title: localize(
+                  reauthorizing
+                    ? 'googleDrive.settingsReauthorizing'
+                    : 'googleDrive.settingsReauthorize',
+                ),
+                value: reauthorizing ? localize('common.cancel') : undefined,
+                loading: reauthorizing,
+                disabled: deleting,
+                'data-testid': 'mobile-google-drive-reauthorize',
+                onClick: () => void handleReauthorize(),
+              },
+            ]
+          : []),
       ]
     : [];
 
-  const baseName = storage.libraryName ?? '';
-  const nameDraft = editedName ?? baseName;
-  const trimmedName = nameDraft.trim();
-  const canSaveName = Boolean(
-    storage.renameLibrary && trimmedName && trimmedName !== baseName.trim() && !busy,
-  );
+  const syncItems: SettingsItem[] = [
+    {
+      id: 'sync-status',
+      type: 'label',
+      title: localize('mobile.syncStatus'),
+      description:
+        status === 'error' && storage.syncState.error ? (
+          <span className="m-library-sync-error">{storage.syncState.error}</span>
+        ) : undefined,
+      value: (
+        <span
+          role="status"
+          className={
+            status === 'error'
+              ? 'm-library-sync-status m-library-sync-error'
+              : 'm-library-sync-status'
+          }
+        >
+          {syncStatusLabel}
+          {remaining ? ' · ' + localize('mobile.syncRemaining', { count: remaining }) : ''}
+        </span>
+      ),
+    },
+    {
+      id: 'auto-download',
+      type: 'switch',
+      title: localize('mobile.autoDownload'),
+      description: localize('mobile.autoDownloadHint'),
+      checked: storage.backgroundDownload,
+      disabled: deleting || togglingDownload,
+      onChange: (enabled) => void handleToggleBackgroundDownload(enabled),
+    },
+    {
+      id: 'sync-now',
+      type: 'button',
+      title: localize(status === 'error' ? 'common.retry' : 'folder.syncNow'),
+      loading: syncActive,
+      disabled: deleting || syncActive,
+      onClick: () => void handleSyncNow(),
+    },
+  ];
+
+  const deleteHintKey =
+    storage.syncProvider === 'google-drive'
+      ? 'mobile.deleteGoogleDriveHint'
+      : storage.synced
+        ? 'mobile.deleteSyncedHint'
+        : 'mobile.deleteLocalHint';
 
   return (
-    <main ref={measure} className="m-page" data-testid="mobile-library-settings-page">
-      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} />
+    <main
+      ref={attachLifecycle}
+      className="m-page m-library-settings-page"
+      data-testid="mobile-library-settings-page"
+    >
+      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} title={localize('library.title')} />
 
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('library.title')}</h1>
-      </div>
+      {storage.synced ? (
+        <>
+          <section className="m-section">
+            <SettingsGroup
+              title={localize('folder.storageGroup')}
+              items={[
+                {
+                  id: 'storage-type',
+                  type: 'label',
+                  title: localize('settings.libraryStorageType'),
+                  value: localize(
+                    storage.syncProvider === 'google-drive'
+                      ? 'mobile.localAndGoogleDrive'
+                      : 'mobile.localAndS3',
+                  ),
+                },
+                storageSizeItem,
+              ]}
+            />
+          </section>
 
-      <section className="m-section">
-        <SettingsGroup
-          items={[
-            {
-              id: 'storage',
-              type: 'label',
-              title: localize('mobile.storageBytes'),
-              value: (
-                <span data-testid="mobile-storage-bytes">
-                  {bytes === undefined ? '…' : formatBytes(bytes, getCurrentLocale())}
-                </span>
-              ),
-            },
-            ...syncItems,
-          ]}
-        />
-      </section>
+          {googleDriveItems.length > 0 ? (
+            <section className="m-section">
+              <SettingsGroup
+                title={localize('googleDrive.title')}
+                renderLink={({ href, ...props }) => <Link {...props} to={href} />}
+                items={googleDriveItems}
+              />
+            </section>
+          ) : null}
 
-      {storage.googleDriveTarget && storage.renameLibrary ? (
-        <section className="m-section m-form-section">
-          <div className="m-form-group">
-            <label className="m-field">
-              <span className="m-field-label">{localize('googleDrive.settingsLocalName')}</span>
-              <div className="m-input-box">
-                <input
-                  type="text"
-                  className="m-input"
-                  disabled={busy}
-                  value={nameDraft}
-                  onChange={(event) => setEditedName(event.target.value)}
-                />
-              </div>
-            </label>
-            <button
-              type="button"
-              className="m-button"
-              disabled={!canSaveName}
-              onClick={() =>
-                void run(async () => {
-                  await storage.renameLibrary!(trimmedName);
-                  setEditedName(undefined);
-                  libraryService.updateLibraryName?.(trimmedName);
-                  toast.show({
-                    variant: 'success',
-                    message: localize('googleDrive.settingsNameSaved'),
-                  });
-                })
-              }
-            >
-              {localize('googleDrive.settingsSaveName')}
-            </button>
-          </div>
+          <section className="m-section">
+            <SettingsGroup title={localize('library.syncShort')} items={syncItems} />
+          </section>
+        </>
+      ) : (
+        <section className="m-section">
+          <SettingsGroup items={[storageSizeItem]} />
         </section>
+      )}
+
+      {pageError ? (
+        <div className="m-section">
+          <div className="m-error-box" role="alert">
+            {pageError}
+          </div>
+        </div>
       ) : null}
 
       <section className="m-section">
@@ -220,31 +319,21 @@ export function LibrarySettingsPage() {
               type: 'button',
               title: localize('mobile.deleteLibrary'),
               danger: true,
-              disabled: busy,
+              disabled: deleting || reauthorizing,
               onClick: () => setConfirm(true),
             },
           ]}
         />
       </section>
 
-      {error ? (
-        <div className="m-section">
-          <div className="m-error-box" role="alert">
-            {error}
-          </div>
-        </div>
-      ) : null}
-
       <MobileConfirmSheet
         open={confirm}
         title={localize('mobile.deleteLibrary')}
         danger
-        busy={busy}
-        description={localize(
-          storage.synced ? 'mobile.deleteSyncedHint' : 'mobile.deleteLocalHint',
-        )}
+        busy={deleting}
+        description={localize(deleteHintKey)}
         confirmLabel={localize('mobile.deleteFromDevice')}
-        onConfirm={() => void run(() => storage.deleteLibrary())}
+        onConfirm={() => void handleDelete()}
         onClose={() => setConfirm(false)}
       />
     </main>

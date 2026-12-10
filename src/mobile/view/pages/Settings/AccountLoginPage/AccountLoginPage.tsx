@@ -44,11 +44,11 @@ export function AccountLoginPage() {
 
   return (
     <main className="m-page m-account-login-page" data-testid="mobile-account-login-page">
-      <MobileTopBar backTo={MOBILE_SETTINGS_ACCOUNT_PATH} backDisabled={busy} />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('account.title')}</h1>
-      </div>
+      <MobileTopBar
+        backTo={MOBILE_SETTINGS_ACCOUNT_PATH}
+        backDisabled={busy}
+        title={localize('account.title')}
+      />
 
       <section className="m-section">
         <MobileAccountCredentialsForm

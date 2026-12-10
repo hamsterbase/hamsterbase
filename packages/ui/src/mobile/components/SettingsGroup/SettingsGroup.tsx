@@ -1,6 +1,6 @@
 import { useId, useState, type ComponentPropsWithoutRef, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react';
 import { clsx } from 'clsx/lite';
-import { ChevronRight, ChevronsUpDown } from 'lucide-react';
+import { ChevronRight, ChevronsUpDown, LoaderCircle } from 'lucide-react';
 import { SelectDialog, type SelectOption } from '../Select/SelectDialog';
 import { Switch } from '../Switch/Switch';
 import type { DataAttributes } from '../../utils/dataAttributes';
@@ -30,7 +30,7 @@ export type SettingsItem = SettingsItemBase & (
   | { readonly type: 'label'; readonly value?: ReactNode }
   | { readonly type: 'switch'; readonly checked: boolean; readonly onChange: (checked: boolean) => void } & ItemAttributes<'button'>
   | SettingsSelect & ItemAttributes<'button'>
-  | { readonly type: 'button'; readonly value?: ReactNode; readonly icon?: ReactNode; readonly danger?: boolean } & ItemAttributes<'button'>
+  | { readonly type: 'button'; readonly value?: ReactNode; readonly icon?: ReactNode; readonly danger?: boolean; readonly loading?: boolean } & ItemAttributes<'button'>
   | { readonly type: 'link'; readonly href: string; readonly value?: ReactNode; readonly icon?: ReactNode } & ItemAttributes<'a'>
 );
 
@@ -85,14 +85,18 @@ function SettingsRow({ item, renderLink }: RowProps) {
       );
     }
     case 'button': {
-      const { type: _type, value, icon, danger, className, ...button } = control;
+      // 按系统设置页惯例：就地操作用主色文字、危险操作用红字，右侧不放箭头；进行中才显示转圈。
+      const { type: _type, value, icon, danger, loading = false, className, ...button } = control;
       return (
-        <button {...button} type="button" className={clsx(styles.Row, styles.Interactive, danger ? styles.Danger : styles.Default, className)}>
+        <button {...button} type="button" aria-busy={loading || undefined}
+          className={clsx(styles.Row, styles.Interactive, danger ? styles.Danger : styles.Action, className)}>
           {text}
-          {(value != null || icon != null) && (
+          {(value != null || icon != null || loading) && (
             <span className={styles.Trailing}>
               {value != null && <span className={styles.ShortValue}>{value}</span>}
-              {icon != null && <span className={danger ? styles.DangerIcon : styles.Icon} aria-hidden="true">{icon}</span>}
+              {loading
+                ? <LoaderCircle size={16} strokeWidth={1.8} className={styles.Spinner} aria-hidden="true" />
+                : icon != null && <span className={danger ? styles.DangerIcon : styles.Icon} aria-hidden="true">{icon}</span>}
             </span>
           )}
         </button>

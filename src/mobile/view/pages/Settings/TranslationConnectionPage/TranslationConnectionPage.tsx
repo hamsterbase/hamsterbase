@@ -32,11 +32,7 @@ export function TranslationConnectionPage() {
       }
       data-testid="mobile-translation-connection-page"
     >
-      <MobileTopBar backTo={MOBILE_TRANSLATION_PATH} />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('translation.service')}</h1>
-      </div>
+      <MobileTopBar backTo={MOBILE_TRANSLATION_PATH} title={localize('translation.service')} />
 
       {service.error ? (
         <div className="m-section">

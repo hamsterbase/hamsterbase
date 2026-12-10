@@ -1,12 +1,5 @@
-.m-legacy-page-desc {
-  margin: 8px 0 0;
-  color: var(--hb-muted);
-  font-size: 13.5px;
-  line-height: 1.55;
-}
-
 .m-legacy-progress-card {
-  padding: 14px 16px;
+  padding: 14px var(--m-inset);
   border-radius: 14px;
   background: var(--hb-soft);
 }

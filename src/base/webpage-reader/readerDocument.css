@@ -226,3 +226,32 @@ html[data-hb-translate-mode='translated-only'] h1 + hb-translation {
 html[data-hb-translate-mode='translated-only'] h2 + hb-translation {
   font-size: 1.5em;
 }
+
+/* 墨水屏阅读正文：纯黑白高对比、清晰下划线与边框，关闭过渡动效。 */
+:root[data-theme='eink'] a {
+  text-decoration-color: #000000;
+}
+:root[data-theme='eink'] pre {
+  border: 1px solid #000000;
+  background: #ffffff;
+}
+:root[data-theme='eink'] :not(pre) > code {
+  border: 1px solid #000000;
+  background: #ffffff;
+}
+:root[data-theme='eink'] .rich-text pre .hljs-keyword,
+:root[data-theme='eink'] .rich-text pre .hljs-title,
+:root[data-theme='eink'] .rich-text pre .hljs-section {
+  font-weight: 600;
+}
+:root[data-theme='eink'] .rich-text pre .hljs-comment,
+:root[data-theme='eink'] .rich-text pre .hljs-quote {
+  font-style: italic;
+}
+:root[data-theme='eink'] *,
+:root[data-theme='eink'] *::before,
+:root[data-theme='eink'] *::after {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}

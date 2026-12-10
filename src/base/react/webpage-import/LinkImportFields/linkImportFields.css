@@ -64,6 +64,9 @@
   height: 34px;
   padding: 0 4px 0 10px;
 }
+.hb-link-input:not(:has(.hb-link-paste)) {
+  padding-right: 10px;
+}
 .hb-link-input input {
   flex: 1;
   min-width: 0;
@@ -163,6 +166,9 @@
 .m-web-import .hb-link-input {
   height: 44px;
   padding: 0 6px 0 12px;
+}
+.m-web-import .hb-link-input:not(:has(.hb-link-paste)) {
+  padding-right: 12px;
 }
 .m-web-import .hb-link-input input {
   font-size: 15px;

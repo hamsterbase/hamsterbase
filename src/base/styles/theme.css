@@ -10,7 +10,8 @@
   color-scheme: var(--hb-color-scheme);
   /* 应用与阅读文档共用的字体：界面用系统字体，代码与元数据用等宽字体。 */
   --hb-font-ui:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans',
+    'Microsoft YaHei', 'Yu Gothic UI', 'Meiryo', sans-serif;
   --hb-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --hb-color-scheme: light;
   --hb-canvas: #ffffff;
@@ -174,6 +175,81 @@
   --hb-code-value: #8cbbef;
   --hb-code-type: #c1a6ef;
   --hb-code-meta: #e6ba80;
+}
+
+/* 墨水屏主题：纯黑白高对比、清晰实线边框、去阴影与低对比淡灰，减少残影并提升清晰度。 */
+:root[data-theme='eink'] {
+  --hb-color-scheme: light;
+  --hb-canvas: #ffffff;
+  --hb-frame: #ffffff;
+  --hb-surface: #ffffff;
+  --hb-surface-alt: #ffffff;
+  --hb-soft: #efefef;
+  --hb-selected: #dedede;
+  --hb-sidebar-hover: #efefef;
+  --hb-sidebar-selected: #dedede;
+  --hb-sidebar-muted: #262626;
+  --hb-sidebar-ink: #000000;
+  --hb-sidebar-heading: #000000;
+  --hb-selection-active: #d4d4d4;
+  --hb-control: #ffffff;
+  --hb-control-hover: #efefef;
+  --hb-input: #ffffff;
+  --hb-input-line: #000000;
+  --hb-checkbox-border: #000000;
+  --hb-separator: #000000;
+  --hb-annotation-tint: 35%;
+  --hb-accent: #000000;
+  --hb-accent-hover: #262626;
+  --hb-accent-contrast: #ffffff;
+  --hb-ink: #000000;
+  --hb-body: #000000;
+  --hb-muted: #262626;
+  --hb-empty-foreground: #262626;
+  --hb-faint: #454545;
+  --hb-line: #000000;
+  --hb-divider: #000000;
+  --hb-danger: #000000;
+  --hb-danger-contrast: #ffffff;
+  --hb-accent-soft: #e6e6e6;
+  --hb-success: #000000;
+  --hb-overlay: rgb(255 255 255 / 72%);
+  --hb-panel-shadow: none;
+  --hb-control-shadow: 0 0 0 1px #000000;
+  --hb-dialog-shadow: 0 0 0 1.5px #000000;
+  --hb-menu-border: #000000;
+  --hb-menu-ink: #000000;
+  --hb-menu-highlight: #e6e6e6;
+  --hb-menu-active-ink: #000000;
+  --hb-menu-muted: #262626;
+  --hb-menu-faint: #454545;
+  --hb-menu-shadow: 0 0 0 1px #000000;
+  --hb-compact-dialog-title: #000000;
+  --hb-compact-dialog-text: #262626;
+  --hb-compact-dialog-shadow: 0 0 0 1.5px #000000;
+  --hb-compact-dialog-overlay: rgb(255 255 255 / 72%);
+  --hb-compact-dialog-danger: #000000;
+  --hb-tag-pill-border: #000000;
+  --hb-tag-pill-ink: #000000;
+  --hb-tag-muted: #262626;
+  --hb-tag-hover: #e6e6e6;
+  --hb-tag-hover-ink: #000000;
+  --hb-tag-border: #000000;
+  --hb-tag-ink: #000000;
+  --hb-tag-placeholder: #262626;
+  --hb-tag-create-name: #262626;
+  --hb-tag-active: #e6e6e6;
+  --hb-tag-active-ink: #000000;
+  --hb-tag-checkbox-border: #000000;
+  --hb-tag-accent: #000000;
+  --hb-tag-accent-contrast: #ffffff;
+  --hb-code-comment: #454545;
+  --hb-code-keyword: #000000;
+  --hb-code-string: #1a1a1a;
+  --hb-code-value: #000000;
+  --hb-code-type: #000000;
+  --hb-code-meta: #262626;
+  --hb-annotation-swatch-border: #000000;
 }
 
 /* 纸张主题同时铺在阅读文档与移动端悬浮工具栏下方，底色与文字颜色成套匹配。 */

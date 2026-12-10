@@ -98,6 +98,7 @@ export function catalogEntry(
     id: webpageId(entry.id),
     remoteOnly: entry.remoteOnly,
     snapshotAssetId: summary.snapshotAssetId,
+    importContentId: summary.importContentId,
     title: summary.title,
     url: summary.url,
     isRead: summary.isRead === 1,

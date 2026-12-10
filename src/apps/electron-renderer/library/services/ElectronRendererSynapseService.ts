@@ -21,6 +21,12 @@ export class ElectronRendererSynapseService implements SynapseService {
   async estimateLocalCacheBytes() {
     return this.bridge.folders.cacheBytes();
   }
+  setSyncPaused(paused: boolean) {
+    return this.bridge.folders.setSyncPaused(paused);
+  }
+  syncExternal() {
+    return this.bridge.folders.syncCloud();
+  }
   async close() {
     this.session = undefined;
   }

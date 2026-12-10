@@ -29,6 +29,7 @@ export interface CatalogEntry extends WebpageContent {
   readonly id: WebpageId;
   readonly remoteOnly?: boolean;
   readonly snapshotAssetId?: string;
+  readonly importContentId?: string;
 }
 
 /** 用 type 而非 interface：需要能赋给带索引签名的 Synapse ItemSummary。 */
@@ -48,6 +49,8 @@ export type WebpageCatalogSummary = {
   readonly size: number;
   /** 快照 Asset 的内容哈希；导入去重直接读摘要，不加载 Item。 */
   readonly snapshotAssetId?: string;
+  /** 旧版导入的纯书签来源内容哈希（缺省时省略），避免按 URL 去重误合并同链接条目。 */
+  readonly importContentId?: string;
 };
 
 /** Webpage Item 的业务内容；原始快照通过 WebpageDocument.snapshotAsset 关联。 */
@@ -71,7 +74,11 @@ export interface WebpageUrlInput {
   readonly url: string;
   readonly title: string;
   readonly isFavorite?: boolean;
+  readonly isRead?: boolean;
+  readonly tags?: readonly string[];
+  readonly annotations?: readonly WebpageAnnotation[];
   readonly createdAt?: number;
+  readonly importContentId?: string;
 }
 
 export interface WebpageInput {
@@ -81,6 +88,9 @@ export interface WebpageInput {
   readonly fileType: WebpageSnapshotFormat;
   readonly size: number;
   readonly isFavorite?: boolean;
+  readonly isRead?: boolean;
+  readonly tags?: readonly string[];
+  readonly annotations?: readonly WebpageAnnotation[];
 }
 
 /**
@@ -131,7 +141,10 @@ export class WebpageDocument {
   }
 
   private static createItem(
-    input: Omit<WebpageInput, 'fileType'> & { fileType: WebpageFileType },
+    input: Omit<WebpageInput, 'fileType'> & {
+      fileType: WebpageFileType;
+      readonly importContentId?: string;
+    },
     snapshotAsset: AssetRef | undefined,
     importedAt: number,
   ) {
@@ -146,7 +159,22 @@ export class WebpageDocument {
     map.set('fileType', input.fileType);
     map.set('size', input.size);
     if (snapshotAsset) map.set('snapshotAsset', snapshotAsset);
+    if (input.importContentId) map.set('importContentId', input.importContentId);
     if (input.isFavorite) map.set('isFavorite', true);
+    if (input.isRead) map.set('isRead', true);
+    if (input.tags?.length) {
+      const list = document.getList('webpage.tags');
+      for (const tag of new Set(input.tags.map((item) => item.trim()).filter(Boolean))) {
+        list.push(tag);
+      }
+    }
+    if (input.annotations?.length) {
+      const annotationsMap = document.getMap('webpage.annotations');
+      for (const annotation of input.annotations) {
+        const entry = annotationsMap.setContainer(annotation.id, new LoroMap());
+        for (const [key, value] of Object.entries(annotation)) entry.set(key, value);
+      }
+    }
     // 先提交新建内容，首次保存时不会因为“有改动”而推进 updatedAt。
     document.commit();
     return new WebpageDocument(document);
@@ -332,6 +360,7 @@ export class WebpageDocument {
     const map = this.document.getMap('webpage');
     const deleted = map.get('isDeleted');
     const asset = this.getSnapshotAsset();
+    const importContentId = map.get('importContentId');
     return {
       title: map.get('title') as string,
       url: map.get('url') as string,
@@ -346,6 +375,7 @@ export class WebpageDocument {
       fileType: this.getFileType(),
       size: map.get('size') as number,
       ...(asset ? { snapshotAssetId: asset.id } : {}),
+      ...(typeof importContentId === 'string' ? { importContentId } : {}),
     };
   }
 }

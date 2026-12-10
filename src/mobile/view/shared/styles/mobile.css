@@ -6,6 +6,11 @@
   --m-safe-bottom: env(safe-area-inset-bottom, 0px);
   --m-safe-left: env(safe-area-inset-left, 0px);
   --m-gutter: 16px;
+  /*
+   * 两线对齐：返回按钮、卡片、输入框等容器外沿贴页面边距（--m-gutter）；
+   * 分组标题、表单标签、说明与容器内文字统一再内缩 --m-inset，与设置分组行内文字同线。
+   */
+  --m-inset: 16px;
   --m-tabbar: 50px;
   --m-tabbar-radius: calc(var(--m-tabbar) / 2);
   --m-tabbar-bottom: max(10px, var(--m-safe-bottom));
@@ -44,6 +49,45 @@
 :root[data-theme='dark'] {
   --m-control-shadow: 0 2px 8px rgb(0 0 0 / 40%);
   --m-sheet-backdrop: rgb(0 0 0 / 56%);
+}
+
+/* 墨水屏下关闭毛玻璃、阴影与过渡动效，悬浮栏和卡片改用纯白底与实线黑框。 */
+:root[data-theme='eink'] {
+  --m-control-shadow: none;
+  --m-modal-shadow: 0 0 0 1.5px #000000;
+  --m-float-shadow: none;
+  --m-float-shadow-strong: 0 0 0 1.5px #000000;
+  --m-sheet-backdrop: rgb(255 255 255 / 72%);
+  --hbm-shadow-sm: none;
+  --hbm-shadow-float: none;
+  --hbm-shadow-modal: 0 0 0 1.5px #000000;
+}
+
+:root[data-theme='eink'] .m-glass,
+:root[data-theme='eink'] .m-tabbar,
+:root[data-theme='eink'] .m-dock-search,
+:root[data-theme='eink'] .m-dock-button {
+  border: 1px solid #000000;
+  background: #ffffff;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme='eink'] .m-app.has-tabbar .m-page-header {
+  border-bottom: 1px solid #000000;
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme='eink'] *,
+:root[data-theme='eink'] *::before,
+:root[data-theme='eink'] *::after {
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
 }
 
 /* 旋转屏幕时避免页面滚动条挤窄弹层，长内容在面板内滚动。 */
@@ -172,8 +216,39 @@
   );
 }
 
+/* 带标题的二级页顶栏与主 Tab 页顶栏同款半透明磨砂底，标题滚动时始终清晰。 */
+.m-topbar.has-title::before {
+  inset: 0;
+  background: color-mix(in srgb, var(--hb-canvas) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 .m-topbar > * {
   pointer-events: auto;
+}
+
+.m-topbar-title {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  overflow: hidden;
+  color: var(--hb-ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.m-topbar-step {
+  color: var(--hb-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .m-topbar-center {
@@ -594,8 +669,7 @@
 }
 
 /* 页面标题与顶栏 */
-.m-page-title,
-.m-hero-title {
+.m-page-title {
   margin: 0;
   color: var(--hb-ink);
   font-size: 20px;
@@ -720,20 +794,22 @@
   box-decoration-break: clone;
 }
 
-.m-hero {
-  margin: 8px var(--m-gutter) 0;
-}
-
-.m-step-label {
-  margin: 0 0 4px;
-  color: var(--hb-muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
 .m-section {
   margin: 14px var(--m-gutter) 0;
+}
+
+/* 页面说明：位于容器之外，与分组标题、表单标签同在内缩线上。 */
+.m-page-desc {
+  margin: 0;
+  padding-inline: var(--m-inset);
+  color: var(--hb-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* 表单前的页面说明与第一个字段拉开距离，避免与字段标签混为一组。 */
+.m-form > .m-page-desc {
+  margin-bottom: 8px;
 }
 
 /* 主 Tab 页顶栏紧跟文章列表时无缝衔接，不留多余空白。 */
@@ -747,20 +823,23 @@
   justify-content: space-between;
   gap: 8px;
   margin: 0 0 6px;
+  padding-inline: var(--m-inset);
   color: var(--hb-muted);
-  font-size: 12px;
+  font-size: var(--hbm-font-size-xs);
   font-weight: 500;
 }
 
-.m-section:has(> .m-list:not(.m-card-group)) {
+.m-section:has(> .m-list) {
   margin-inline: 0;
 }
 
-.m-section:has(> .m-list:not(.m-card-group)) > .m-section-title {
+/* 无框列表的内容起点就是页面边距，标题随之贴边。 */
+.m-section:has(> .m-list) > .m-section-title {
   margin-inline: var(--m-gutter);
+  padding-inline: 0;
 }
 
-.m-section:has(> .m-list:not(.m-card-group)) + .m-section:has(> .m-list:not(.m-card-group)) {
+.m-section:has(> .m-list) + .m-section:has(> .m-list) {
   margin-top: 4px;
   padding-top: 14px;
   border-top: 0.5px solid var(--hb-divider);
@@ -771,81 +850,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.m-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 10px 14px;
-}
-
-.m-list:not(.m-card-group) > li > .m-row {
-  padding-inline: var(--m-gutter);
-}
-
-a.m-row:active,
-button.m-row:active {
-  background: var(--hb-soft);
-}
-
-button.m-row {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.m-row-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.m-row-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--hb-ink);
-  font-size: 14px;
-  font-weight: 480;
-  line-height: 1.4;
-}
-
-.m-row-title-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.m-row-title.is-muted {
-  color: var(--hb-muted);
-  font-weight: 400;
-}
-
-.m-row-subtitle {
-  margin-top: 2px;
-  overflow: hidden;
-  color: var(--hb-muted);
-  font-size: 12px;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.m-row-subtitle.is-wrap {
-  margin-top: 2px;
-  white-space: normal;
-}
-
-.m-row-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  color: var(--hb-muted);
 }
 
 /* 无框开放式目录与入口列表：首页与资料库页复用，与待读页轻盈质感一致 */
@@ -867,6 +871,7 @@ button.m-row {
 
 .m-nav-section > .m-section-title {
   margin: 0 var(--m-gutter) 6px;
+  padding-inline: 0;
 }
 
 .m-nav-list {
@@ -1103,16 +1108,6 @@ button.m-row {
   overflow-wrap: anywhere;
 }
 
-.m-row-trailing {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  color: var(--hb-faint);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
-
 .m-unopened-dot {
   flex: none;
   width: 6px;
@@ -1124,49 +1119,6 @@ button.m-row {
 
 .m-star-icon {
   flex: none;
-  color: var(--hb-muted);
-}
-
-/* 键值对信息列表 */
-.m-info {
-  margin: 0;
-}
-
-.m-info .m-row {
-  align-items: flex-start;
-  min-height: 44px;
-  padding-block: 0;
-}
-
-.m-info dt {
-  flex: none;
-  padding-block: 12px;
-  color: var(--hb-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.m-info dd {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  color: var(--hb-ink);
-  font-size: 13px;
-  text-align: right;
-}
-
-.m-info-value {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-.m-info-muted {
   color: var(--hb-muted);
 }
 
@@ -1588,20 +1540,6 @@ button.m-row {
   color: var(--hb-accent-contrast);
 }
 
-/* 分组卡片：设置页使用 */
-.m-card-group {
-  overflow: hidden;
-  border: 0.5px solid var(--hb-line);
-  border-radius: 10px;
-  background: var(--hb-surface);
-  box-shadow: var(--hb-panel-shadow);
-}
-
-.m-card-group > .m-row + .m-row,
-.m-card-group > li + li {
-  border-top: 0.5px solid var(--hb-divider);
-}
-
 .m-form-section {
   margin-top: 14px;
 }
@@ -1622,9 +1560,11 @@ button.m-row {
   gap: 5px;
 }
 
+/* 表单标签与设置分组标题同字号，并内缩到输入框内文字同线。 */
 .m-field-label {
+  padding-inline: var(--m-inset);
   color: var(--hb-muted);
-  font-size: 13px;
+  font-size: var(--hbm-font-size-xs);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -1634,7 +1574,8 @@ button.m-row {
   align-items: center;
   gap: 8px;
   min-height: 42px;
-  padding: 0 12px;
+  /* 扣除 1px 边框后，输入文字落在 --m-inset 内缩线上。 */
+  padding: 0 calc(var(--m-inset) - 1px);
   border: 1px solid transparent;
   border-radius: 12px;
   background: var(--hb-soft);
@@ -1654,7 +1595,7 @@ button.m-row {
 
 .m-input-box.is-textarea {
   align-items: stretch;
-  padding: 10px 12px;
+  padding: 10px calc(var(--m-inset) - 1px);
 }
 
 .m-field-toggle {
@@ -1662,14 +1603,14 @@ button.m-row {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 6px 0 4px;
+  padding: 6px var(--m-inset) 4px;
 }
 
 .m-ack-row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 10px 4px;
+  padding: 10px var(--m-inset);
   border-radius: 12px;
   transition: background-color 0.12s;
 }
@@ -1715,15 +1656,24 @@ button.m-row {
   font-family: var(--m-font-mono);
 }
 
+.m-field-hint {
+  margin: 0;
+  padding-inline: var(--m-inset);
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .m-field-error {
   margin: 0;
+  padding-inline: var(--m-inset);
   color: var(--hb-danger);
   font-size: 12.5px;
   line-height: 1.4;
 }
 
 .m-error-box {
-  padding: 12px 14px;
+  padding: 12px var(--m-inset);
   border: 0;
   border-radius: 12px;
   background: color-mix(in srgb, var(--hb-danger) 9%, var(--hb-canvas));
@@ -1734,7 +1684,7 @@ button.m-row {
 }
 
 .m-notice-box {
-  padding: 12px 14px;
+  padding: 12px var(--m-inset);
   border: 0;
   border-radius: 12px;
   background: var(--hb-soft);
@@ -2028,4 +1978,82 @@ button.m-row {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+
+/* 路由切换动画：触发 View Transition 时按方向在 html 上标注 data-page-transition；
+   push 新页面自右滑入，pop 旧页面滑回右侧（仿 iOS 导航）。 */
+html[data-page-transition]::view-transition {
+  background: var(--hb-canvas);
+  pointer-events: none;
+}
+
+html[data-page-transition] .m-toast {
+  view-transition-name: m-toast;
+}
+
+html[data-page-transition]::view-transition-group(m-toast) {
+  z-index: 2;
+}
+
+html[data-page-transition]::view-transition-old(root),
+html[data-page-transition]::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 0.9, 0.36, 1);
+  mix-blend-mode: normal;
+}
+
+html[data-page-transition='push']::view-transition-new(root) {
+  animation-name: m-page-slide-in-from-right;
+  box-shadow:
+    -0.5px 0 0 var(--hb-line),
+    -10px 0 24px rgb(0 0 0 / 8%);
+}
+
+html[data-page-transition='push']::view-transition-old(root) {
+  animation-name: m-page-slide-out-to-left;
+}
+
+html[data-page-transition='pop']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: m-page-slide-out-to-right;
+  box-shadow:
+    -0.5px 0 0 var(--hb-line),
+    -10px 0 24px rgb(0 0 0 / 8%);
+}
+
+html[data-page-transition='pop']::view-transition-new(root) {
+  animation-name: m-page-slide-in-from-left;
+}
+
+:root[data-theme='dark'][data-page-transition='push']::view-transition-new(root),
+:root[data-theme='dark'][data-page-transition='pop']::view-transition-old(root) {
+  box-shadow:
+    -0.5px 0 0 var(--hb-line),
+    -10px 0 28px rgb(0 0 0 / 36%);
+}
+
+@keyframes m-page-slide-in-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes m-page-slide-out-to-left {
+  to {
+    opacity: 0.72;
+    transform: translateX(-28%);
+  }
+}
+
+@keyframes m-page-slide-out-to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes m-page-slide-in-from-left {
+  from {
+    opacity: 0.72;
+    transform: translateX(-28%);
+  }
 }

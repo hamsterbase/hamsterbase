@@ -1,3 +1,4 @@
+import { isBrowserThemePreference } from '@/base/browser/browserPreferences';
 import { localize } from '@/base/locales/nls';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
@@ -20,13 +21,15 @@ export function ThemePage() {
             type: 'select',
             title: localize('common.theme'),
             description: localize('settings.themeDescription'),
-            value: preferences.theme,
+            value: preferences.themePreference,
             options: [
+              { value: 'system', label: localize('common.themeSystem') },
               { value: 'light', label: localize('common.light') },
               { value: 'dark', label: localize('common.dark') },
+              { value: 'eink', label: localize('common.themeEink') },
             ],
             onChange: (value) => {
-              if (value === 'light' || value === 'dark') preferences.setTheme(value);
+              if (isBrowserThemePreference(value)) preferences.setTheme(value);
             },
           },
         ]}

@@ -128,7 +128,7 @@ export async function createReaderDocument(
 async function renderWithHast(snapshotHtml: string, url: string): Promise<string | undefined> {
   const result = await parseWebpage(snapshotHtml, { url });
   if (result.status !== 'ready' || !result.document) return undefined;
-  return render(result.document);
+  return render(result.document, { locale: getCurrentLocale() });
 }
 
 /** 通用正文提取：沿用 Hast 输出的结构与类名，阅读样式无需区分来源。 */

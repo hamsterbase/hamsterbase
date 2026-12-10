@@ -1,7 +1,7 @@
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
-import { LogOut } from 'lucide-react';
 import { Link } from 'react-router';
+import { isBrowserThemePreference } from '@/base/browser/browserPreferences';
 import { languageOptions } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
@@ -48,7 +48,7 @@ export function SettingsPage() {
       href: MOBILE_SETTINGS_LIBRARY_PATH,
       'data-testid': 'mobile-settings-library',
     });
-  if (imports.native)
+  if (imports.native?.readClipboard)
     featureItems.push({
       id: 'import',
       type: 'link',
@@ -96,13 +96,17 @@ export function SettingsPage() {
               id: 'theme',
               type: 'select',
               title: localize('common.theme'),
-              value: preferences.theme,
+              value: preferences.themePreference,
               options: [
+                { value: 'system', label: localize('common.themeSystem') },
                 { value: 'light', label: localize('common.light') },
                 { value: 'dark', label: localize('common.dark') },
+                { value: 'eink', label: localize('common.themeEink') },
               ],
               'data-testid': 'mobile-settings-theme',
-              onChange: (value) => preferences.setTheme(value === 'dark' ? 'dark' : 'light'),
+              onChange: (value) => {
+                if (isBrowserThemePreference(value)) preferences.setTheme(value);
+              },
             },
             {
               id: 'language',
@@ -151,7 +155,6 @@ export function SettingsPage() {
               id: 'switch-library',
               type: 'button',
               title: localize(launch.mode === 'experience' ? 'experience.exit' : 'library.switch'),
-              icon: <LogOut size={17} strokeWidth={1.75} />,
               danger: true,
               'data-testid': 'mobile-switch-library',
               onClick: () => void navigation.openPicker(),

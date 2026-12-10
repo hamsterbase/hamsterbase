@@ -33,13 +33,15 @@ export function MobileGoogleDriveCreateForm({
         void onSubmit(parsed.data);
       }}
     >
-      <div className="m-form-group">
+      <div className="m-form">
+        <p className="m-page-desc">{localize('googleDrive.newDescription')}</p>
         <label className="m-field">
           <span className="m-field-label">{localize('onboarding.libraryName')}</span>
           <div className={nameError ? 'm-input-box is-invalid' : 'm-input-box'}>
             <input
               type="text"
               className="m-input"
+              enterKeyHint="done"
               disabled={busy}
               placeholder={localize('onboarding.namePlaceholder')}
               value={name}

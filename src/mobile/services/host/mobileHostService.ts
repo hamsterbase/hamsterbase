@@ -15,7 +15,7 @@ export interface MobileLibraryStorage {
   readonly backgroundDownload: boolean;
   setBackgroundDownload(enabled: boolean): Promise<void>;
   renameLibrary?(name: string): Promise<void>;
-  reauthorizeGoogleDrive?(): Promise<void>;
+  reauthorizeGoogleDrive?(signal?: AbortSignal): Promise<void>;
   sync(): Promise<void>;
   size(): Promise<number>;
   deleteLibrary(): Promise<void>;

@@ -1,6 +1,7 @@
 import { parseHttpUrl } from '@/core/webpageUrl';
 import { FREE_WEBPAGE_LIMIT, type WebpageSnapshotExport } from '../common/webpageService';
 import { Emitter } from '@hamsterbase/foundation/event';
+import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
 import { localize } from '@/base/locales/nls';
 import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import { contentHash } from '@hamsterbase-vendor/synapse/internal/crypto/hash';
@@ -41,6 +42,8 @@ import type {
   WebpageService,
   WebpageServiceState,
   WebpageSnapshot,
+  WebpageSnapshotBytesInput,
+  WebpageSnapshotBytesResult,
 } from '../common/webpageService';
 import {
   SnapshotDocument,
@@ -66,9 +69,14 @@ export class BrowserWebpageService implements WebpageService {
   // 初始化成功后，资料库与当前页面或窗口同生命周期。
   private namespace: LibraryDocuments | undefined;
   private initializing: Promise<void> | undefined;
+  private initialSync: Promise<void> | undefined;
   private operationTail: Promise<void> = Promise.resolve();
   private readonly importContentIds = new WeakMap<File, string>();
   private readonly syncCoordinator: WebpageSyncCoordinator;
+  private syncSuspendCount = 0;
+  private syncPendingOnResume = false;
+  private syncPauseGeneration = 0;
+  private syncPauseChain: Promise<void> = Promise.resolve();
   private readonly syncEmitter = new Emitter<void>();
   readonly onDidSync = this.syncEmitter.event;
   private readonly selectionEmitter = new Emitter<void>();
@@ -497,8 +505,98 @@ export class BrowserWebpageService implements WebpageService {
         item.status === 'done' && item.webpageId ? [item.webpageId] : [],
       );
       if (savedIds.length) await this.refreshItems(namespace, savedIds);
-      for (const id of savedIds) this.syncCoordinator.publishItem(namespace, id);
+      if (!this.isSyncPaused) {
+        for (const id of savedIds) this.syncCoordinator.publishItem(namespace, id);
+      }
       return results;
+    });
+  }
+
+  async getExistingSnapshotAssetIds(): Promise<Set<string>> {
+    const namespace = await this.requireNamespace();
+    if (!this.state.catalogReady && this.initialSync) {
+      await this.initialSync.catch(() => undefined);
+    }
+    const entries = await namespace.entries();
+    const ids = new Set<string>();
+    for (const { summary } of entries) {
+      if (summary.isDeleted === 1) continue;
+      if (typeof summary.snapshotAssetId === 'string') ids.add(summary.snapshotAssetId);
+      if (typeof summary.importContentId === 'string') ids.add(summary.importContentId);
+    }
+    return ids;
+  }
+
+  async importSnapshotBytes(
+    input: WebpageSnapshotBytesInput,
+    existingAssetIds: Set<string>,
+  ): Promise<WebpageSnapshotBytesResult> {
+    throwIfAborted(input.signal);
+    const contentId = await contentHash(input.bytes);
+    throwIfAborted(input.signal);
+    if (
+      input.expectedContentId &&
+      contentId.toLowerCase() !== input.expectedContentId.toLowerCase()
+    ) {
+      throw new Error(localize('hamsterbaseImport.contentMismatch'));
+    }
+    if (existingAssetIds.has(contentId)) {
+      return { status: 'ignored', reason: 'duplicate-asset' };
+    }
+    return this.enqueue(async () => {
+      throwIfAborted(input.signal);
+      if (existingAssetIds.has(contentId)) {
+        return { status: 'ignored', reason: 'duplicate-asset' };
+      }
+      const namespace = await this.requireNamespace();
+      throwIfAborted(input.signal);
+
+      let saved: SavedWebpage;
+      if (input.legacyBookmarkUrl) {
+        const parsedBookmarkUrl = parseHttpUrl(input.legacyBookmarkUrl);
+        if (!parsedBookmarkUrl) {
+          throw new Error(localize('import.invalidUrl'));
+        }
+        saved = await namespace.importUrl({
+          url: parsedBookmarkUrl,
+          title: input.title.trim() || new URL(parsedBookmarkUrl).hostname,
+          createdAt: input.createdAt,
+          isFavorite: input.isFavorite,
+          isRead: input.isRead,
+          tags: input.tags,
+          annotations: input.annotations,
+          importContentId: contentId,
+        });
+      } else {
+        saved = await namespace.importWebpage(
+          {
+            title: input.title,
+            url: input.url,
+            createdAt: input.createdAt,
+            fileType: input.format,
+            size: input.bytes.byteLength,
+            isFavorite: input.isFavorite,
+            isRead: input.isRead,
+            tags: input.tags,
+            annotations: input.annotations,
+          },
+          input.bytes,
+          input.fileName,
+          input.mediaType,
+        );
+      }
+
+      existingAssetIds.add(contentId);
+      if (!input.deferRefresh) await this.refreshItems(namespace, saved.id);
+      if (!this.isSyncPaused) this.syncCoordinator.publishItem(namespace, saved.id);
+      return { status: 'done', webpageId: saved.id };
+    });
+  }
+
+  async refreshCatalog(): Promise<void> {
+    await this.enqueue(async () => {
+      const namespace = await this.requireNamespace();
+      await this.refreshItems(namespace);
     });
   }
 
@@ -606,15 +704,92 @@ export class BrowserWebpageService implements WebpageService {
     this.updateState({ draft: undefined });
   }
 
+  get isSyncPaused(): boolean {
+    return this.syncSuspendCount > 0;
+  }
+
+  suspendSync(options?: { readonly syncOnResume?: boolean }): IDisposable {
+    let disposed = false;
+    const wasPaused = this.syncSuspendCount > 0;
+    this.syncSuspendCount += 1;
+    if (options?.syncOnResume) {
+      this.syncPendingOnResume = true;
+    }
+    if (!wasPaused) {
+      this.syncPauseGeneration += 1;
+      this.syncCoordinator.setPaused(true);
+      this.queueExternalSyncPause(true, this.syncPauseGeneration);
+    }
+    return {
+      dispose: () => {
+        if (disposed) return;
+        disposed = true;
+        this.syncSuspendCount = Math.max(0, this.syncSuspendCount - 1);
+        if (this.syncSuspendCount === 0) {
+          const shouldSync = this.syncPendingOnResume;
+          this.syncPendingOnResume = false;
+          const generation = ++this.syncPauseGeneration;
+          this.syncCoordinator.setPaused(false);
+          this.queueExternalSyncPause(false, generation, shouldSync);
+        }
+      },
+    };
+  }
+
+  async whenSyncPaused(): Promise<void> {
+    await this.syncPauseChain;
+  }
+
   async sync(): Promise<void> {
+    if (this.isSyncPaused) return;
     const namespace = await this.requireNamespace();
+    if (this.isSyncPaused) return;
     await this.syncCoordinator.syncAfterCurrent(namespace);
   }
 
   requestSync(_reason: 'foreground' | 'network-online'): void {
+    if (this.isSyncPaused) return;
     void this.requireNamespace()
-      .then((namespace) => this.syncCoordinator.sync(namespace))
+      .then((namespace) => {
+        if (!this.isSyncPaused) return this.syncCoordinator.sync(namespace);
+      })
       .catch(() => undefined);
+  }
+
+  private queueExternalSyncPause(
+    paused: boolean,
+    generation: number,
+    triggerFullSync = false,
+  ): void {
+    // 暂停/恢复状态切换保持轻量，不与耗时全量同步共享同一串行链，避免快速重开弹窗被旧同步阻塞。
+    this.syncPauseChain = this.syncPauseChain
+      .catch(() => undefined)
+      .then(async () => {
+        if (generation !== this.syncPauseGeneration) return;
+        if (paused) {
+          await this.synapseService.setSyncPaused?.(true);
+          return;
+        }
+        await this.whenLocalWritesFinish().catch(() => undefined);
+        if (generation !== this.syncPauseGeneration || this.syncSuspendCount > 0) return;
+        await this.synapseService.setSyncPaused?.(false);
+        if (
+          !triggerFullSync ||
+          generation !== this.syncPauseGeneration ||
+          this.syncSuspendCount > 0
+        ) {
+          return;
+        }
+        void this.runResumeFullSync(generation);
+      })
+      .catch(() => undefined);
+  }
+
+  private async runResumeFullSync(generation: number): Promise<void> {
+    if (generation !== this.syncPauseGeneration || this.syncSuspendCount > 0) return;
+    await this.sync().catch(() => undefined);
+    if (generation !== this.syncPauseGeneration || this.syncSuspendCount > 0) return;
+    await this.synapseService.syncExternal?.().catch(() => undefined);
   }
 
   private startInitialization(): void {
@@ -632,12 +807,16 @@ export class BrowserWebpageService implements WebpageService {
       this.namespace = namespace;
       await this.refreshItems(namespace);
       this.setSyncState('idle');
-      void this.syncCoordinator
-        .sync(namespace)
-        .catch(() => undefined)
-        .finally(() => {
-          if (!this.state.catalogReady) this.updateState({ catalogReady: true });
-        });
+      if (!this.isSyncPaused) {
+        const initial = this.syncCoordinator
+          .sync(namespace)
+          .catch(() => undefined)
+          .finally(() => {
+            if (this.initialSync === initial) this.initialSync = undefined;
+            if (!this.state.catalogReady) this.updateState({ catalogReady: true });
+          });
+        this.initialSync = initial;
+      }
     } catch (error) {
       this.namespace = undefined;
       this.updateState({
@@ -679,7 +858,7 @@ export class BrowserWebpageService implements WebpageService {
   }
 
   private async publishAndRefresh(namespace: LibraryDocuments, id: WebpageId): Promise<void> {
-    this.syncCoordinator.publishItem(namespace, id);
+    if (!this.isSyncPaused) this.syncCoordinator.publishItem(namespace, id);
     await Promise.all([
       this.refreshItems(namespace, id),
       !this.locallyDeletedIds.has(id) &&
@@ -745,6 +924,7 @@ export class BrowserWebpageService implements WebpageService {
       completeFullSync: async (namespace) => {
         const failedIds = await namespace.fixSummary();
         await this.refreshItems(namespace);
+        if (!this.state.catalogReady) this.updateState({ catalogReady: true });
         const id = this.state.selectedId;
         if (id && id !== this.draftSession?.id && !failedIds.includes(id))
           await this.refreshSelected(namespace, id);
@@ -933,6 +1113,11 @@ function errorResource<T>(error: string): {
   readonly error: string;
 } {
   return { phase: 'error', error };
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  throw new DOMException('Aborted', 'AbortError');
 }
 
 function toError(value: unknown): Error {

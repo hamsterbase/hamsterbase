@@ -1,8 +1,8 @@
 import { common } from '@kit.AbilityKit';
+import { pasteboard } from '@kit.BasicServicesKit';
 import { NativeHttp, HttpOptions, validateHttpUrl } from './NativeHttp';
 import { PrivateFiles, FilePart } from './PrivateFiles';
 import { LocalSearch } from './LocalSearch';
-import { Clipboard } from './Clipboard';
 import { fetchTitle } from './WebpageMetadata';
 import type { CaptureOptions } from './CaptureSession';
 
@@ -11,8 +11,6 @@ interface HostOptions extends FilePart {
   libraryId: string;
   op: string;
   input: string;
-  manual: boolean;
-  previous: string;
   text: string;
   source: string;
   destination: string;
@@ -29,7 +27,6 @@ export class HarmonyHost {
   private readonly context: common.UIAbilityContext;
 
   private readonly search: LocalSearch;
-  private readonly clipboard: Clipboard;
   private readonly capture: (options: CaptureOptions) => Promise<string>;
   private readonly setStartupTheme: (theme?: string, lightBackground?: boolean) => Promise<void>;
 
@@ -41,7 +38,6 @@ export class HarmonyHost {
     this.capture = capture;
     this.setStartupTheme = setStartupTheme;
     this.search = new LocalSearch(context);
-    this.clipboard = new Clipboard(context);
     this.context = context;
     this.files = new PrivateFiles(context.filesDir + '/hamsterbase');
     this.http = new NativeHttp(this.files.root);
@@ -54,10 +50,11 @@ export class HarmonyHost {
       switch (method) {
         case 'searchIndex':
           return await this.search.run(args.libraryId, args.op, args.input);
-        case 'readClipboard':
-          return await this.clipboard.read(args.previous, args.manual);
         case 'copyText':
-          return await this.clipboard.copy(args.text);
+          await pasteboard.getSystemPasteboard().setData(
+            pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, args.text),
+          );
+          break;
         case 'fetchUrlMetadata':
           return JSON.stringify({ title: await fetchTitle(args.url) });
         case 'captureWebpage':

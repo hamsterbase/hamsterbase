@@ -15,3 +15,6 @@
 @keyframes hbm-rise {
   from { transform: translateY(100%); }
 }
+@keyframes hbm-spin {
+  to { transform: rotate(360deg); }
+}

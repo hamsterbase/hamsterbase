@@ -20,12 +20,18 @@ export interface WebpageSyncHost {
  */
 export class WebpageSyncCoordinator {
   private fullSync: Promise<void> | undefined;
+  private paused = false;
   private readonly itemPublishes = new Map<WebpageId, { again: boolean }>();
 
   constructor(private readonly host: WebpageSyncHost) {}
 
-  /** 完整同步；已有一轮在进行时复用它。 */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+  }
+
+  /** 完整同步；已有一轮在进行时复用它。暂停期间不启动新同步。 */
   sync(namespace: LibraryDocuments): Promise<void> {
+    if (this.paused) return Promise.resolve();
     if (this.fullSync) return this.fullSync;
     const operation = this.performSync(namespace).finally(() => {
       if (this.fullSync === operation) this.fullSync = undefined;
@@ -36,7 +42,9 @@ export class WebpageSyncCoordinator {
 
   /** 等当前轮结束后再发起全量同步，覆盖请求前已保存的改动。 */
   async syncAfterCurrent(namespace: LibraryDocuments): Promise<void> {
+    if (this.paused) return;
     await this.fullSync?.catch(() => undefined);
+    if (this.paused) return;
     await this.sync(namespace);
   }
 
@@ -45,6 +53,7 @@ export class WebpageSyncCoordinator {
    * 连续编辑合并为串行的后续一轮；失败标记同步错误，未发布的版本由下次同步继续上传。
    */
   publishItem(namespace: LibraryDocuments, id: WebpageId): void {
+    if (this.paused) return;
     const running = this.itemPublishes.get(id);
     if (running) {
       running.again = true;
@@ -58,8 +67,9 @@ export class WebpageSyncCoordinator {
       try {
         do {
           state.again = false;
+          if (this.paused) break;
           await namespace.sync({ kind: 'item', id });
-        } while (state.again);
+        } while (state.again && !this.paused);
       } catch (error) {
         failure = this.host.errorMessage(error);
       }

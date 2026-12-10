@@ -2,7 +2,7 @@ import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
 import './styles/accountPage.css';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowUpRight, Check, Copy, LogOut, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize, type MessageKey } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
@@ -116,11 +116,7 @@ export function AccountPage() {
 
   return (
     <main className="m-page m-account-page" data-testid="mobile-account-page">
-      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} />
-
-      <div className="m-hero">
-        <h1 className="m-hero-title">{localize('account.title')}</h1>
-      </div>
+      <MobileTopBar backTo={MOBILE_SETTINGS_PATH} title={localize('account.title')} />
 
       <section className="m-section">
         <SettingsGroup
@@ -167,13 +163,7 @@ export function AccountPage() {
                   id: 'refresh',
                   type: 'button',
                   title: localize('account.refresh'),
-                  icon: (
-                    <RefreshCw
-                      size={16}
-                      strokeWidth={1.75}
-                      className={busy ? 'm-spin' : undefined}
-                    />
-                  ),
+                  loading: busy,
                   disabled: busy,
                   onClick: () => void run(() => accounts.refresh(), 'account.refreshed'),
                 },
@@ -196,7 +186,6 @@ export function AccountPage() {
                   id: 'logout',
                   type: 'button',
                   title: localize('account.logout'),
-                  icon: <LogOut size={17} strokeWidth={1.75} />,
                   danger: true,
                   disabled: busy,
                   onClick: () => void run(() => accounts.logout()),

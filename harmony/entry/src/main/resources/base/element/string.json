@@ -1,1 +1,1 @@
-{ "string": [{ "name": "camera_reason", "value": "Scan a library connection QR code." }, { "name": "clipboard_reason", "value": "Read a copied link to save it to your library." }] }
+{ "string": [{ "name": "camera_reason", "value": "Scan a library connection QR code." }] }

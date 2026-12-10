@@ -42,7 +42,7 @@ export function MobileAccountCredentialsForm({
         }}
       />
 
-      <p className="m-account-hint">{localize('account.credentialsHint')}</p>
+      <p className="m-page-desc m-account-hint">{localize('account.credentialsHint')}</p>
 
       <form className="m-form" onSubmit={handleSubmit}>
         <label className="m-field">
