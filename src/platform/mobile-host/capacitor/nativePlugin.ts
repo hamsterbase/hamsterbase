@@ -2,7 +2,11 @@ import type { CaptureOptions, CaptureResult } from '../common/captureMobileWebpa
 import type { NativeThemePreference } from '@/base/browser/browserPreferences';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { MobileNativeBridge } from '../common/mobileNativeBridge';
-import type { MobileLegacyExportProgress, MobileLegacyExportResult } from '../common/mobileHost';
+import type {
+  MobileLegacyExportProgress,
+  MobileLegacyExportResult,
+  MobileVolumeKeyDirection,
+} from '../common/mobileHost';
 
 export interface SystemBarInsets {
   readonly top: number;
@@ -37,6 +41,7 @@ export interface NativePlugin extends MobileNativeBridge {
     lightBackground: boolean;
     themePreference?: NativeThemePreference;
   }): Promise<void>;
+  setVolumeKeyPaging(options: { enabled: boolean }): Promise<void>;
   exportFile(options: { id: string; fileName: string }): Promise<{ saved: boolean }>;
   detectLegacyData(): Promise<{ exists: boolean }>;
   exportLegacyData(options: { suggestedName: string }): Promise<MobileLegacyExportResult>;
@@ -57,5 +62,9 @@ export interface NativePlugin extends MobileNativeBridge {
   addListener(
     event: 'systemBarInsetsChange',
     callback: (insets: SystemBarInsets) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    event: 'volumeKey',
+    callback: (event: { direction: MobileVolumeKeyDirection }) => void,
   ): Promise<PluginListenerHandle>;
 }

@@ -8,7 +8,7 @@ import { randomUuid } from '@/base/utils/randomUuid';
 import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
 import { Emitter } from '@hamsterbase/foundation/event';
-import type { MobileHost } from '../common/mobileHost';
+import type { MobileHost, MobileVolumeKeyDirection } from '../common/mobileHost';
 import { MobileBridgeFiles } from '../common/MobileBridgeFiles';
 import { mobileBridgeRequest } from '../common/mobileBridgeRequest';
 import type { NativePlugin, SystemBarInsets } from './nativePlugin';
@@ -26,6 +26,15 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
   const active = new Emitter<boolean>();
   const clipboardFocus = new Emitter<void>();
   const back = new Emitter<void>();
+  const volumeKey = new Emitter<MobileVolumeKeyDirection>();
+  let volumeKeyEnabled = false;
+  const setVolumeKeyEnabled = (enabled: boolean) => {
+    if (enabled === volumeKeyEnabled) return;
+    volumeKeyEnabled = enabled;
+    void plugin.setVolumeKeyPaging({ enabled }).catch((error: unknown) => {
+      console.warn('同步音量键翻页状态失败', error);
+    });
+  };
   let surfaceTheme: BrowserTheme | undefined;
   let lastKey = '';
   const syncAppearance = () => {
@@ -48,6 +57,9 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     await plugin.addListener('systemBarInsetsChange', (insets) => {
       receivedInsetsChange = true;
       applySystemBarInsets(insets);
+    });
+    await plugin.addListener('volumeKey', ({ direction }) => {
+      if (direction === 'up' || direction === 'down') volumeKey.fire(direction);
     });
   }
   const [{ debug, version, canCheckUpdates, isIPad, hideTranslationEntries, systemBarInsets }] =
@@ -137,6 +149,13 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
       surfaceTheme = theme;
       void syncAppearance();
     },
+    volumeKey:
+      platform === 'android'
+        ? {
+            setEnabled: setVolumeKeyEnabled,
+            onKey: volumeKey.event,
+          }
+        : undefined,
     minimize: platform === 'android' ? () => plugin.minimize() : undefined,
     request: mobileBridgeRequest(files, plugin),
   };

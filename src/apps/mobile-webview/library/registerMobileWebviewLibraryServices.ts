@@ -107,6 +107,7 @@ export async function registerMobileWebviewLibraryServices(
           onActiveChange: host.onActiveChange,
           openExternal: (url) => void host.openExternal(url).catch(reportError),
           setSurfaceTheme: host.setSurfaceTheme,
+          volumeKey: host.volumeKey,
         });
       });
   function reportError(error: unknown) {

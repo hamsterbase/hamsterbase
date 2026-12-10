@@ -26,6 +26,7 @@ import {
   MOBILE_SETTINGS_LIBRARY_NAME_PATH,
   MOBILE_SETTINGS_LIBRARY_PATH,
   MOBILE_SETTINGS_PATH,
+  MOBILE_SETTINGS_READING_PATH,
   MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
   MOBILE_VIEW_EDIT_ROUTE,
@@ -46,6 +47,7 @@ import { AccountPage } from '@/mobile/view/pages/Settings/AccountPage/AccountPag
 import { ImportSettingsPage } from '@/mobile/view/pages/Settings/ImportSettingsPage/ImportSettingsPage';
 import { LibraryNamePage } from '@/mobile/view/pages/Settings/LibraryNamePage/LibraryNamePage';
 import { LibrarySettingsPage } from '@/mobile/view/pages/Settings/LibrarySettingsPage/LibrarySettingsPage';
+import { ReadingSettingsPage } from '@/mobile/view/pages/Settings/ReadingSettingsPage/ReadingSettingsPage';
 import { SettingsPage } from '@/mobile/view/pages/Settings/SettingsPage/SettingsPage';
 import { TranslationConnectionPage } from '@/mobile/view/pages/Settings/TranslationConnectionPage/TranslationConnectionPage';
 import { TranslationPage } from '@/mobile/view/pages/Settings/TranslationPage/TranslationPage';
@@ -88,6 +90,7 @@ export function MobileLibraryApp() {
           <Route path={MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH} element={<AccountLoginPage />} />
           <Route path={MOBILE_SETTINGS_LIBRARY_PATH} element={<LibrarySettingsPage />} />
           <Route path={MOBILE_SETTINGS_LIBRARY_NAME_PATH} element={<LibraryNamePage />} />
+          <Route path={MOBILE_SETTINGS_READING_PATH} element={<ReadingSettingsPage />} />
           <Route path={MOBILE_SETTINGS_IMPORT_PATH} element={<ImportSettingsPage />} />
           <Route path={MOBILE_SETTINGS_ABOUT_PATH} element={<AboutPage />} />
           <Route path={MOBILE_TRANSLATION_PATH} element={<TranslationPage />} />

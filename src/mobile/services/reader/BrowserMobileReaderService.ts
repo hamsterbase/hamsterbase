@@ -1,6 +1,7 @@
 import { Emitter, Event } from '@hamsterbase/foundation/event';
 import { Disposable, MutableDisposable, toDisposable } from '@hamsterbase/foundation/lifecycle';
 import { IMobileHostService, type MobileHostService } from '../host/mobileHostService';
+import type { MobileVolumeKeyDirection } from '@/platform/mobile-host/common/mobileHost';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import { resolveReaderPaperTheme } from '@/base/webpage-reader/readerAppearance';
@@ -221,10 +222,23 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       )(syncSurfaceTheme),
     );
     this._register(
+      this.preferencesService.onDidChangeVolumeKeyPaging(() => this.syncVolumeKeyPaging()),
+    );
+    if (this.host.volumeKey) {
+      this._register(this.host.volumeKey.onKey((direction) => this.pageByVolumeKey(direction)));
+      const modalObserver = new MutationObserver(() => this.syncVolumeKeyPaging());
+      modalObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+      this._register(toDisposable(() => modalObserver.disconnect()));
+    }
+    this._register(
       toDisposable(() => {
         this.clearSnapshot();
         this.clearLoadingTimer();
         this.host.setSurfaceTheme?.(undefined);
+        this.host.volumeKey?.setEnabled(false);
       }),
     );
     // 旋转屏幕会改变顶部安全区和横幅高度，需要重新计算正文顶部留白。
@@ -236,6 +250,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this._register(toDisposable(() => window.removeEventListener('resize', handleResize)));
     this.syncRoute();
     syncSurfaceTheme();
+    this.syncVolumeKeyPaging();
   }
 
   get state(): Readonly<MobileReaderState> {
@@ -348,7 +363,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const contentWindow = frame.contentWindow;
     if (!contentWindow || !contentWindow.document.body) return;
 
-    this.frameWindow = contentWindow;
+    this.setFrameWindow(contentWindow);
     this.applyMobileReaderStyle();
     this.annotations.attach(contentWindow, noteIcon);
     if (this.resolveDisplayMode() === 'reader') {
@@ -459,7 +474,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     return () => {
       if (this.frameListeners.value === listeners) {
         this.detachFrame();
-        this.frameWindow = undefined;
+        this.setFrameWindow(undefined);
       }
     };
   }
@@ -676,7 +691,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.setReaderUrl(undefined);
     this.readerStatusValue = 'idle';
     this.detachFrame();
-    this.frameWindow = undefined;
+    this.setFrameWindow(undefined);
     this.documentUrlValue = undefined;
   }
 
@@ -734,8 +749,51 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const nextUrl = displayMode === 'reader' ? this.readerUrl : this.snapshotUrl;
     if (nextUrl === this.documentUrlValue) return;
     this.detachFrame();
-    this.frameWindow = undefined;
+    this.setFrameWindow(undefined);
     this.documentUrlValue = nextUrl;
+  }
+
+  private setFrameWindow(view: Window | undefined): void {
+    this.frameWindow = view;
+    this.syncVolumeKeyPaging();
+  }
+
+  private syncVolumeKeyPaging(): void {
+    this.host.volumeKey?.setEnabled(
+      Boolean(
+        this.frameWindow &&
+        this.resolveDisplayMode() === 'reader' &&
+        this.preferencesService.volumeKeyPaging &&
+        !document.querySelector('dialog[open]'),
+      ),
+    );
+  }
+
+  private pageByVolumeKey(direction: MobileVolumeKeyDirection): void {
+    if (!this.preferencesService.volumeKeyPaging || this.resolveDisplayMode() !== 'reader') return;
+    const view = this.frameWindow;
+    if (!view || !view.frameElement?.isConnected) return;
+    if (document.querySelector('dialog[open]')) return;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLInputElement ||
+      active instanceof HTMLTextAreaElement ||
+      (active instanceof HTMLElement && active.isContentEditable)
+    ) {
+      return;
+    }
+
+    const metrics = measureReadingScroll(view);
+    if (metrics.maxScroll <= 0) return;
+
+    const step = Math.max(120, Math.round(metrics.viewportHeight * 0.88));
+    const delta = direction === 'down' ? step : -step;
+    const targetTop = Math.min(metrics.maxScroll, Math.max(0, metrics.scrollTop + delta));
+    if (Math.abs(targetTop - metrics.scrollTop) < 1) return;
+
+    this.progress.noteUserScrollInput();
+    // 兼容 Android Chromium 87（尚不支持 ScrollBehavior 'instant'）。
+    view.scrollTo(view.scrollX, targetTop);
   }
 
   private detachFrame() {

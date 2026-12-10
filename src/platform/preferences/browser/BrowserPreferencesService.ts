@@ -17,22 +17,32 @@ import {
 } from '@/base/webpage-reader/readerAppearance';
 import type { PreferencesService } from '../common/preferencesService';
 
+const VOLUME_KEY_PAGING_KEY = 'hamsterbase.volumeKeyPaging';
+
 /** Web 与 Electron 共用本机偏好，手机与桌面各自保存阅读排版。 */
 export class BrowserPreferencesService extends Disposable implements PreferencesService {
   readonly onDidChangeTheme = onDidChangeBrowserTheme;
   private readonly appearanceChanged = this._register(new Emitter<void>());
   readonly onDidChangeReaderAppearance = this.appearanceChanged.event;
+  private readonly volumeKeyPagingChanged = this._register(new Emitter<void>());
+  readonly onDidChangeVolumeKeyPaging = this.volumeKeyPagingChanged.event;
   private readonly appearanceKey: string;
   private appearance = DEFAULT_READER_APPEARANCE;
   private storedAppearance: string | null = null;
+  private volumeKeyPagingValue = false;
 
   constructor(private readonly device: ReaderDevice = 'desktop') {
     super();
     this.appearanceKey = `hamsterbase.readerAppearance.${device}`;
     this.readAppearance();
+    this.readVolumeKeyPaging();
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== this.appearanceKey) return;
-      if (this.readAppearance()) this.appearanceChanged.fire();
+      if (event.key === null || event.key === this.appearanceKey) {
+        if (this.readAppearance()) this.appearanceChanged.fire();
+      }
+      if (event.key === null || event.key === VOLUME_KEY_PAGING_KEY) {
+        if (this.readVolumeKeyPaging()) this.volumeKeyPagingChanged.fire();
+      }
     };
     window.addEventListener('storage', onStorage);
     this._register(toDisposable(() => window.removeEventListener('storage', onStorage)));
@@ -40,6 +50,34 @@ export class BrowserPreferencesService extends Disposable implements Preferences
 
   get readerAppearance(): ReaderAppearance {
     return this.appearance;
+  }
+
+  get volumeKeyPaging(): boolean {
+    return this.volumeKeyPagingValue;
+  }
+
+  private readVolumeKeyPaging(): boolean {
+    let raw: string | null;
+    try {
+      raw = browserLocalStorage().getItem(VOLUME_KEY_PAGING_KEY);
+    } catch {
+      return false;
+    }
+    const next = raw === 'true';
+    if (next === this.volumeKeyPagingValue) return false;
+    this.volumeKeyPagingValue = next;
+    return true;
+  }
+
+  setVolumeKeyPaging(enabled: boolean): void {
+    if (this.volumeKeyPagingValue === enabled) return;
+    this.volumeKeyPagingValue = enabled;
+    try {
+      browserLocalStorage().setItem(VOLUME_KEY_PAGING_KEY, String(enabled));
+    } catch {
+      // 存储不可写时仍保留本次会话的设置。
+    }
+    this.volumeKeyPagingChanged.fire();
   }
 
   private readAppearance(): boolean {

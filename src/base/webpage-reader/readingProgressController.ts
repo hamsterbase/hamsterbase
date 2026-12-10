@@ -291,6 +291,11 @@ export class ReadingProgressController {
     };
   }
 
+  /** 将非 DOM 输入（如原生硬件音量键翻页）记为一次主动阅读滚动，以便消点并记录进度。 */
+  noteUserScrollInput(): void {
+    this.scrollInputAt = performance.now();
+  }
+
   /** 在程序补偿滚动（如字号重排、安全区变化）后短暂抑制误判，大幅用户翻动可立即解除。 */
   suppressScroll(durationMs = 160): void {
     const current = this.attached;

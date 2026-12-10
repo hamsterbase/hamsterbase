@@ -49,6 +49,13 @@ export interface MobileLegacyData {
   deleteData(): Promise<void>;
 }
 
+export type MobileVolumeKeyDirection = 'up' | 'down';
+
+export interface MobileVolumeKeyControl {
+  setEnabled(enabled: boolean): void;
+  readonly onKey: Event<MobileVolumeKeyDirection>;
+}
+
 export interface MobileHost {
   searchIndex?(libraryId: string, request: SearchIndexRequest): Promise<SearchIndexRows>;
   readonly platform: 'android' | 'ios' | 'harmony';
@@ -64,6 +71,8 @@ export interface MobileHost {
   openExternal(url: string): Promise<void>;
   /** 覆盖当前界面的背景深浅（如阅读器纸张主题），为空时恢复跟随应用主题，不改写启动主题偏好。 */
   setSurfaceTheme?(theme: BrowserTheme | undefined): void;
+  /** 仅 Android 原生宿主提供，在阅读器内拦截硬件音量键翻页。 */
+  readonly volumeKey?: MobileVolumeKeyControl;
   readonly onActiveChange: Event<boolean>;
   readonly onClipboardFocus?: Event<void>;
   readonly onBack: Event<void>;

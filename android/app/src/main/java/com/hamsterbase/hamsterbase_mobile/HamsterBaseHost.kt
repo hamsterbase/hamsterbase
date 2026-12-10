@@ -55,6 +55,9 @@ class HamsterBaseHost : Plugin() {
         host.onSystemBarInsetsChange = { insets ->
             notifyListeners("systemBarInsetsChange", systemBarInsetsJson(insets))
         }
+        host.onVolumeKey = { direction ->
+            notifyListeners("volumeKey", JSObject().put("direction", direction))
+        }
         activity.onBackPressedDispatcher.addCallback(activity, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (hasListeners("back")) notifyListeners("back", JSObject())
@@ -88,6 +91,14 @@ class HamsterBaseHost : Plugin() {
         val lightBackground = call.getBoolean("lightBackground") ?: false
         host.runOnUiThread {
             host.syncAppearance(lightBackground, call.getString("themePreference"))
+            call.resolve()
+        }
+    }
+
+    @PluginMethod fun setVolumeKeyPaging(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") == true
+        host.runOnUiThread {
+            host.volumeKeyPagingEnabled = enabled
             call.resolve()
         }
     }
@@ -362,6 +373,8 @@ class HamsterBaseHost : Plugin() {
     override fun handleOnResume() { notifyListeners("activeChange", JSObject().put("active", true)) }
     override fun handleOnPause() { notifyListeners("activeChange", JSObject().put("active", false)) }
     override fun handleOnDestroy() {
+        host.volumeKeyPagingEnabled = false
+        host.onVolumeKey = null
         legacyExportCancelled.set(true)
         legacyWorker.shutdown()
         http.close()

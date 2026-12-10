@@ -41,6 +41,7 @@ const KNOWN_STATIC_ROUTES = new Set([
   '/mobile/settings/account/login',
   '/mobile/settings/library',
   '/mobile/settings/library/name',
+  '/mobile/settings/reading',
   '/mobile/settings/import',
   '/mobile/settings/about',
   '/mobile/settings/translation',

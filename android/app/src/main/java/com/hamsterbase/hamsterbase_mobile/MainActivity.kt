@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.webkit.WebView
 import androidx.core.graphics.Insets
@@ -57,6 +58,28 @@ class MainActivity : BridgeActivity() {
     }
 
     var onClipboardFocus: (() -> Unit)? = null
+    var volumeKeyPagingEnabled: Boolean = false
+    var onVolumeKey: ((String) -> Unit)? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (volumeKeyPagingEnabled) {
+            val direction = when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> "up"
+                KeyEvent.KEYCODE_VOLUME_DOWN -> "down"
+                else -> null
+            }
+            if (direction != null) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    onVolumeKey?.invoke(direction)
+                }
+                if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) {
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) onClipboardFocus?.invoke()

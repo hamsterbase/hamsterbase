@@ -14,6 +14,9 @@ export interface PreferencesService {
   readonly readerAppearance: ReaderAppearance;
   readonly onDidChangeReaderAppearance: Event<void>;
   updateReaderAppearance(change: Partial<ReaderAppearance>): void;
+  readonly volumeKeyPaging: boolean;
+  readonly onDidChangeVolumeKeyPaging: Event<void>;
+  setVolumeKeyPaging(enabled: boolean): void;
   setTheme(theme: ThemePreference): void;
   setLocale(locale: AppLocale): void;
 }

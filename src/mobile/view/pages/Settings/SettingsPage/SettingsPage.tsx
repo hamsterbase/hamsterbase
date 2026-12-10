@@ -15,6 +15,7 @@ import {
   MOBILE_SETTINGS_ACCOUNT_PATH,
   MOBILE_SETTINGS_IMPORT_PATH,
   MOBILE_SETTINGS_LIBRARY_PATH,
+  MOBILE_SETTINGS_READING_PATH,
   MOBILE_TRANSLATION_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
@@ -47,6 +48,14 @@ export function SettingsPage() {
       title: localize('library.title'),
       href: MOBILE_SETTINGS_LIBRARY_PATH,
       'data-testid': 'mobile-settings-library',
+    });
+  if (host.volumeKey)
+    featureItems.push({
+      id: 'reading',
+      type: 'link',
+      title: localize('settings.reading'),
+      href: MOBILE_SETTINGS_READING_PATH,
+      'data-testid': 'mobile-settings-reading',
     });
   if (imports.native?.readClipboard)
     featureItems.push({
