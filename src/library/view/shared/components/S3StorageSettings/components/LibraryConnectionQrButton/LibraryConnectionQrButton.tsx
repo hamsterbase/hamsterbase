@@ -1,11 +1,12 @@
-import { Button, Dialog, Spinner } from '@hamsterbase/ui';
+import { Button, Dialog, Segmented, Spinner } from '@hamsterbase/ui';
 import { CircleAlert, QrCode, ShieldAlert } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
+import { LibraryConnectionPairPanel } from './components/LibraryConnectionPairPanel/LibraryConnectionPairPanel';
 import { libraryConnectionQrStyles as styles } from './styles/libraryConnectionQrStyles';
 
 type QrState =
@@ -14,10 +15,20 @@ type QrState =
   | { readonly status: 'failed' }
   | { readonly status: 'ready'; readonly qr: LibraryConnectionQr };
 
-/** 设置页「连接移动设备」入口：按需生成含凭据的连接二维码，关闭弹窗即丢弃。 */
-export function LibraryConnectionQrButton({ load }: { load: () => Promise<LibraryConnectionQr> }) {
+type ConnectMode = 'qr' | 'pair';
+
+/** 设置页「同步到新设备」入口：弹窗内支持二维码与一次性配对码切换，关闭即销毁凭据状态。 */
+export function LibraryConnectionQrButton({
+  load,
+  loadConnection,
+}: {
+  readonly load: () => Promise<LibraryConnectionQr>;
+  readonly loadConnection?: () => Promise<LibraryConnection>;
+}) {
   const analytics = useService(IAnalyticsService);
   const [state, setState] = useState<QrState>({ status: 'closed' });
+  const [mode, setMode] = useState<ConnectMode>('qr');
+  const [pairBusy, setPairBusy] = useState(false);
   const currentRequest = useRef<Promise<LibraryConnectionQr>>(undefined);
 
   const generate = () => {
@@ -37,8 +48,15 @@ export function LibraryConnectionQrButton({ load }: { load: () => Promise<Librar
       },
     );
   };
+  const open = () => {
+    setMode('qr');
+    generate();
+  };
   const close = () => {
+    if (pairBusy) return;
     currentRequest.current = undefined;
+    setMode('qr');
+    setPairBusy(false);
     setState({ status: 'closed' });
   };
   const qr = state.status === 'ready' ? state.qr : undefined;
@@ -67,12 +85,13 @@ export function LibraryConnectionQrButton({ load }: { load: () => Promise<Librar
 
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={generate} data-testid="show-library-qr">
+      <Button size="sm" variant="secondary" onClick={open} data-testid="show-library-qr">
         <QrCode aria-hidden size={14} strokeWidth={1.75} />
         {localize('libraryConnectionQr.show')}
       </Button>
       <Dialog
         open={state.status !== 'closed'}
+        busy={pairBusy}
         title={localize('libraryConnectionQr.dialogTitle')}
         description={localize('libraryConnectionQr.desktopHint')}
         closeLabel={localize('common.close')}
@@ -81,58 +100,92 @@ export function LibraryConnectionQrButton({ load }: { load: () => Promise<Librar
         data-testid="library-qr-dialog"
       >
         <div className={styles.Body}>
-          {state.status === 'ready' ? (
-            <div className={styles.Frame}>
-              <canvas
-                ref={draw}
-                className={styles.Canvas}
-                role="img"
-                aria-label={localize('libraryConnectionQr.imageLabel')}
-                data-testid="library-qr-image"
-                onContextMenu={(event) => event.preventDefault()}
-              />
-            </div>
-          ) : state.status === 'failed' ? (
-            <div className={styles.FrameMuted}>
-              <CircleAlert aria-hidden size={20} strokeWidth={1.75} className={styles.ErrorIcon} />
-              <p role="alert" className={styles.ErrorText}>
-                {localize('libraryConnectionQr.generateFailed')}
-              </p>
-              <Button size="sm" variant="secondary" onClick={generate}>
-                {localize('common.retry')}
-              </Button>
-            </div>
+          {loadConnection ? (
+            <Segmented<ConnectMode>
+              value={mode}
+              disabled={pairBusy}
+              items={[
+                { value: 'qr', label: localize('libraryConnectionPair.tabQr') },
+                { value: 'pair', label: localize('libraryConnectionPair.tabPair') },
+              ]}
+              onChange={(next) => setMode(next)}
+            />
+          ) : null}
+
+          {mode === 'pair' && loadConnection ? (
+            <LibraryConnectionPairPanel
+              loadConnection={loadConnection}
+              onBusyChange={setPairBusy}
+            />
           ) : (
-            <div className={styles.FrameMuted} aria-busy="true">
-              <Spinner
-                size="lg"
-                strokeWidth={1.75}
-                label={localize('libraryConnectionQr.generating')}
-              />
-              <p className={styles.StatusText} aria-hidden="true">
-                {localize('libraryConnectionQr.generating')}
-              </p>
-            </div>
+            <>
+              {state.status === 'ready' ? (
+                <div className={styles.Frame}>
+                  <canvas
+                    ref={draw}
+                    className={styles.Canvas}
+                    role="img"
+                    aria-label={localize('libraryConnectionQr.imageLabel')}
+                    data-testid="library-qr-image"
+                    onContextMenu={(event) => event.preventDefault()}
+                  />
+                </div>
+              ) : state.status === 'failed' ? (
+                <div className={styles.FrameMuted}>
+                  <CircleAlert
+                    aria-hidden
+                    size={20}
+                    strokeWidth={1.75}
+                    className={styles.ErrorIcon}
+                  />
+                  <p role="alert" className={styles.ErrorText}>
+                    {localize('libraryConnectionQr.generateFailed')}
+                  </p>
+                  <Button size="sm" variant="secondary" onClick={generate}>
+                    {localize('common.retry')}
+                  </Button>
+                </div>
+              ) : (
+                <div className={styles.FrameMuted} aria-busy="true">
+                  <Spinner
+                    size="lg"
+                    strokeWidth={1.75}
+                    label={localize('libraryConnectionQr.generating')}
+                  />
+                  <p className={styles.StatusText} aria-hidden="true">
+                    {localize('libraryConnectionQr.generating')}
+                  </p>
+                </div>
+              )}
+
+              <ol className={styles.Steps} aria-label={localize('libraryConnectionQr.stepsLabel')}>
+                {steps.map((step, index) => (
+                  <li key={step} className={styles.Step}>
+                    <span aria-hidden="true" className={styles.StepIndex}>
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
 
-          <ol className={styles.Steps} aria-label={localize('libraryConnectionQr.stepsLabel')}>
-            {steps.map((step, index) => (
-              <li key={step} className={styles.Step}>
-                <span aria-hidden="true" className={styles.StepIndex}>
-                  {index + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-
           <div className={styles.Warning} role="note">
-            <ShieldAlert aria-hidden size={16} strokeWidth={1.75} className={styles.WarningIcon} />
+            <ShieldAlert aria-hidden size={14} strokeWidth={1.6} className={styles.WarningIcon} />
             <p className={styles.WarningText}>
               <strong className={styles.WarningTitle}>
-                {localize('libraryConnectionQr.privacyTitle')}
+                {localize(
+                  mode === 'pair'
+                    ? 'libraryConnectionPair.privacyTitle'
+                    : 'libraryConnectionQr.privacyTitle',
+                )}
               </strong>
-              {localize('libraryConnectionQr.privacyHint')}
+              {localize(
+                mode === 'pair'
+                  ? 'libraryConnectionPair.privacyHint'
+                  : 'libraryConnectionQr.privacyHint',
+              )}
             </p>
           </div>
         </div>

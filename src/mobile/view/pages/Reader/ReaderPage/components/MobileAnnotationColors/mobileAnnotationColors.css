@@ -27,6 +27,7 @@
 .m-annotation-mark {
   padding: 1px 2px;
   border-radius: 2px;
+  background: var(--m-annotation);
   background: color-mix(in srgb, var(--m-annotation) var(--hb-annotation-tint), var(--hb-surface));
   color: var(--hb-ink);
   -webkit-box-decoration-break: clone;

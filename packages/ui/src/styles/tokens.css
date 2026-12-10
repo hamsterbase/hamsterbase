@@ -42,13 +42,13 @@
   --hub-border-subtle: #0000000f;
   --hub-border-emphasized: #00000019;
 
-  /* 操作颜色：solid 为实心背景，contrast 为该背景上的文字与图标，hover 为悬停时的背景（默认由 solid 派生）。 */
+  /* 操作颜色：solid 为实心背景，contrast 为该背景上的文字与图标，hover 为悬停时的背景（默认由 solid 派生，并提供 Chrome 87 兼容回退）。 */
   --hub-primary-solid: #5a68cf;
   --hub-primary-contrast: #ffffff;
-  --hub-primary-solid-hover: lch(from var(--hub-primary-solid) calc(l - 4) calc(c * 0.98) h);
+  --hub-primary-solid-hover: #505ec2;
   --hub-error-solid: #c93645;
   --hub-error-contrast: #ffffff;
-  --hub-error-solid-hover: color-mix(in oklab, var(--hub-error-solid) 90%, transparent);
+  --hub-error-solid-hover: #c93645e6;
   /* 状态颜色：成功提示的实心背景与其上的图标。 */
   --hub-success-solid: #62b963;
   --hub-success-contrast: #ffffff;
@@ -64,4 +64,16 @@
 
   /* 焦点颜色独立于按钮变体。 */
   --hub-focus-ring: var(--hub-primary-solid);
+}
+
+@supports (color: lch(from red l c h)) {
+  :root {
+    --hub-primary-solid-hover: lch(from var(--hub-primary-solid) calc(l - 4) calc(c * 0.98) h);
+  }
+}
+
+@supports (color: color-mix(in srgb, red 90%, transparent)) {
+  :root {
+    --hub-error-solid-hover: color-mix(in srgb, var(--hub-error-solid) 90%, transparent);
+  }
 }

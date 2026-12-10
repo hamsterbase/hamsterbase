@@ -1,9 +1,10 @@
 import { Button, SettingsGroup } from '@hamsterbase/ui';
-import { CircleAlert, Cloud, HardDrive } from 'lucide-react';
+import { CircleAlert, Cloud, Database, HardDrive } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { cx } from '@/base/styles/cx';
 import type { RecentFolder } from '@/core/folderLibrary';
+import { formatStorageProviderLabel } from '@/core/storageConnection';
 import { IRecentFolderActions } from '@/apps/electron-renderer/services/folder-selection/folderSelectionService';
 import { libraryManagementStyles } from '@/initialization/view/shared/styles/libraryManagementStyles';
 import { pickerStyles } from '../../styles/pickerStyles';
@@ -19,8 +20,10 @@ export function RecentFolderItem({
   readonly run: (operation: () => Promise<unknown>) => Promise<void>;
 }) {
   const actions = useService(IRecentFolderActions);
-  const storage = localize(entry.synced ? 'folder.sync' : 'folder.local');
-  const StorageIcon = entry.synced ? Cloud : HardDrive;
+  const provider = entry.syncProvider ?? (entry.synced ? 's3' : undefined);
+  const storage = provider ? formatStorageProviderLabel(provider) : localize('folder.local');
+  const StorageIcon =
+    provider === 'google-drive' ? Cloud : provider === 's3' ? Database : HardDrive;
   if (entry.error) {
     return (
       <div className={pickerStyles.UnavailableItem} role="listitem">

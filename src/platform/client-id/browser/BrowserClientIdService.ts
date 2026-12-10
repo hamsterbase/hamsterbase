@@ -1,3 +1,4 @@
+import { randomUuid } from '@/base/utils/randomUuid';
 import type { ClientIdService } from '../common/clientIdService';
 
 const CLIENT_ID_STORAGE_KEY = 'hamsterbase.client-id.v1';
@@ -28,8 +29,5 @@ function loadOrCreateClientId(): string {
 }
 
 function generateClientId(): string {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-  return `client-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return randomUuid();
 }

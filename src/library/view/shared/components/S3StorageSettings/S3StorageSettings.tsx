@@ -4,7 +4,7 @@ import { Copy } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { errorMessage } from '@/base/utils/error';
-import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
 import { parseHttpUrl } from '@/core/webpageUrl';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
@@ -21,11 +21,13 @@ export type S3StorageDisplay = Pick<
 export function S3StorageSettings({
   config,
   connectionQr,
+  connection,
   showStorageType = true,
   extraItems = [],
 }: {
   readonly config: S3StorageDisplay;
   readonly connectionQr: () => Promise<LibraryConnectionQr>;
+  readonly connection?: () => Promise<LibraryConnection>;
   readonly showStorageType?: boolean;
   readonly extraItems?: readonly SettingsItem[];
 }) {
@@ -107,7 +109,7 @@ export function S3StorageSettings({
       type: 'custom',
       title: localize('libraryConnectionQr.connectMobile'),
       description: localize('libraryConnectionQr.connectMobileDescription'),
-      control: <LibraryConnectionQrButton load={connectionQr} />,
+      control: <LibraryConnectionQrButton load={connectionQr} loadConnection={connection} />,
     },
     ...extraItems,
   ];

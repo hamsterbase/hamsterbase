@@ -1,4 +1,5 @@
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 import type { WebpageAnnotationColor } from '@/base/webpage-annotations/webpageAnnotations.ts';
 import {
   parseReadingProgress,
@@ -149,7 +150,7 @@ export class WebpageDocument {
     importedAt: number,
   ) {
     const document = new LoroDoc();
-    document.getMap('synapse').set('itemId', crypto.randomUUID());
+    document.getMap('synapse').set('itemId', randomUuid());
     const map = document.getMap('webpage');
     map.set('title', input.title);
     map.set('url', input.url);

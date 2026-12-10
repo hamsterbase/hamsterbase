@@ -9,7 +9,6 @@ export const pickerStyles = {
   EmptyPrimaryGroup: libraryManagementStyles.EmptyPrimaryGroup,
   EmptySecondarySection: libraryManagementStyles.EmptySecondarySection,
   EmptySectionLabel: libraryManagementStyles.EmptySectionLabel,
-  FooterActions: 'flex items-center gap-2',
   Search: 'relative mt-4 flex-none',
   SearchIcon: 'pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint',
   SearchInput: cx(inputBase, input.lg, 'pl-8'),

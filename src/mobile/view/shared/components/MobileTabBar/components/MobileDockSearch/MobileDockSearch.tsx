@@ -15,6 +15,8 @@ export interface MobileDockSearchProps {
   readonly active: boolean;
   /** 当前所在分区；从一级页进入搜索时记入搜索页的路由状态。 */
   readonly homeTab: MobileHomeTabId;
+  /** 搜索输入框聚焦状态变化通知。 */
+  readonly onFocusChange?: (focused: boolean) => void;
 }
 
 // 按下按钮时不让输入框失焦，避免键盘先收起再弹出，以及底栏在两种布局间来回切换。
@@ -25,7 +27,7 @@ const keepInputFocus = (event: MouseEvent) => event.preventDefault();
  * 输入框始终挂载，才能在点击事件中同步聚焦；移动端只在用户手势内聚焦时弹出键盘。
  * 搜索页根据地址中的关键词显示结果。
  */
-export function MobileDockSearch({ active, homeTab }: MobileDockSearchProps) {
+export function MobileDockSearch({ active, homeTab, onFocusChange }: MobileDockSearchProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -100,6 +102,8 @@ export function MobileDockSearch({ active, homeTab }: MobileDockSearchProps) {
           placeholder={localize('mobile.search')}
           value={query}
           data-testid="mobile-search-input"
+          onFocus={() => onFocusChange?.(true)}
+          onBlur={() => onFocusChange?.(false)}
           onChange={(event) => updateQuery(event.target.value)}
           onKeyDown={(event) => {
             // 按下键盘上的搜索键后收起键盘，便于浏览结果。

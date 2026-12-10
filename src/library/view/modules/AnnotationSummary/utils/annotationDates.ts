@@ -67,7 +67,7 @@ export function groupAnnotationsByDay(
   for (const entry of entries) {
     const timestamp = entry.annotation[field];
     const key = dayKey(timestamp);
-    let group = groups.at(-1);
+    let group = groups[groups.length - 1];
     if (!group || group.key !== key) {
       group = { key, timestamp, items: [] };
       groups.push(group);

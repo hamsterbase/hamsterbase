@@ -194,7 +194,7 @@ export class MobileWebviewSetupService implements MobileSetupService {
       this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
         action: 'restore',
         storage: 's3',
-        method: input.viaQr ? 'qr' : 'manual',
+        method: input.viaPair ? 'pair' : input.viaQr ? 'qr' : 'manual',
       });
     });
   }

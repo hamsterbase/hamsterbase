@@ -3,6 +3,7 @@ import {
   type ComponentPropsWithRef, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { clsx } from 'clsx/lite';
+import { hidePopoverSafe, isPopoverOpen, showPopoverSafe, supportsNativePopover } from '../../utils/popover';
 import { Divider } from '../Divider/Divider';
 import { menuStyles as styles } from './styles';
 
@@ -73,7 +74,7 @@ export function Menu({
     if (next !== open) onOpenChange?.(next);
   };
   const close = (restoreFocus = true) => {
-    if (popup.current?.matches(':popover-open')) popup.current.hidePopover();
+    hidePopoverSafe(popup.current);
     if (restoreFocus && trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
     setOpen(false);
   };
@@ -82,7 +83,7 @@ export function Menu({
     const targets = Array.from(panel.querySelectorAll<HTMLElement>(
       '[data-menu-action]:not(:disabled):not([aria-disabled=true])',
     ));
-    (edge === 'last' ? targets.at(-1) ?? panel : targets[0] ?? panel).focus();
+    (edge === 'last' ? targets[targets.length - 1] ?? panel : targets[0] ?? panel).focus();
   };
   const openMenu = (focus?: 'first' | 'last') => {
     if (open && focus) { focusAction(focus); return; }
@@ -114,14 +115,14 @@ export function Menu({
   useLayoutEffect(() => {
     const panel = popup.current!;
     if (!open || inactive) {
-      if (panel.matches(':popover-open')) {
+      if (isPopoverOpen(panel)) {
         const active = panel.ownerDocument.activeElement;
         if (panel.contains(active) || active === panel.ownerDocument.body) trigger.current?.focus({ preventScroll: true });
-        panel.hidePopover();
+        hidePopoverSafe(panel);
       }
       return;
     }
-    panel.showPopover();
+    showPopoverSafe(panel);
     placeRef.current();
     const focus = initialFocus.current ?? (withHeader ? undefined : 'first');
     initialFocus.current = undefined;
@@ -135,11 +136,18 @@ export function Menu({
     if (!open || inactive) return;
     const dismiss = () => closeRef.current(false);
     const scroll = (event: Event) => { if (!popup.current?.contains(event.target as Node)) dismiss(); };
+    const pointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (popup.current?.contains(target) || trigger.current?.contains(target))) return;
+      dismiss();
+    };
     window.addEventListener('resize', dismiss);
     window.addEventListener('scroll', scroll, true);
+    if (!supportsNativePopover()) document.addEventListener('pointerdown', pointerDown, true);
     return () => {
       window.removeEventListener('resize', dismiss);
       window.removeEventListener('scroll', scroll, true);
+      if (!supportsNativePopover()) document.removeEventListener('pointerdown', pointerDown, true);
     };
   }, [open, inactive]);
 
@@ -186,7 +194,7 @@ export function Menu({
         }
       },
     })}
-    <div {...props} id={id} ref={popup} popover="auto" role={withHeader ? 'dialog' : 'menu'} tabIndex={-1}
+    <div {...props} id={id} ref={popup} popover="auto" hidden={!supportsNativePopover() && (!open || inactive)} role={withHeader ? 'dialog' : 'menu'} tabIndex={-1}
       aria-label={props['aria-label'] ?? children.props['aria-label']}
       className={clsx(styles.Popup, styles.Size[size], className)} onKeyDown={keyDown}
       onToggle={event => { onToggle?.(event); if (event.newState === 'closed') setOpen(false); }}

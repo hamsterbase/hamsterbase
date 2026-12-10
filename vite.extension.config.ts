@@ -6,6 +6,8 @@ import web from './vite.config';
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 const extensionRoot = path.join(appRoot, 'packages/extension');
+const defaultEnsureLoroPath = path.join(appRoot, 'src/core/ensureLoroReady');
+const mobileEnsureLoroPath = path.join(appRoot, 'packages/mobile/ensureLoroReady.mjs');
 const iconSizes = [16, 32, 48, 128] as const;
 
 export default mergeConfig(
@@ -21,6 +23,20 @@ export default mergeConfig(
       ],
     },
     plugins: [
+      {
+        name: 'async-loro-init',
+        enforce: 'pre',
+        resolveId(source) {
+          if (
+            source === '@/core/ensureLoroReady' ||
+            source === defaultEnsureLoroPath ||
+            source === `${defaultEnsureLoroPath}.ts`
+          ) {
+            return mobileEnsureLoroPath;
+          }
+          return null;
+        },
+      },
       {
         name: 'hamsterbase-extension-assets',
         generateBundle() {

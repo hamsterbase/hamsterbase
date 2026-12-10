@@ -33,6 +33,7 @@ export interface RestoreLibraryRequest {
   readonly storage: S3StorageConnection;
   readonly name?: string;
   readonly recoveryPhrase: string;
+  readonly viaPair?: boolean;
 }
 
 export interface CreateGoogleDriveLibraryRequest {

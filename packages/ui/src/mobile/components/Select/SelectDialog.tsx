@@ -31,7 +31,7 @@ export function SelectDialog<T extends string>({ options, value, onChange, onClo
             if (optionValue !== value) onChange(optionValue);
           }}
         >
-          <span className={styles.Radio} aria-hidden="true" />
+          <span className={clsx(styles.Radio, optionValue === value && styles.RadioSelected)} aria-hidden="true" />
           <span className={styles.OptionLabel}>{label}</span>
           {meta != null && <span className={styles.Meta}>{meta}</span>}
         </button>

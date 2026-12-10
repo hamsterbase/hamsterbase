@@ -47,7 +47,7 @@ export class ElectronFolderCreationService implements FolderCreationService {
       this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
         action: restore ? 'restore' : 'create',
         storage: 's3',
-        ...(restore ? { method: 'manual' } : {}),
+        ...(restore ? { method: options.viaPair ? 'pair' : 'manual' } : {}),
       });
     } else {
       this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {

@@ -87,11 +87,13 @@ export function SearchPage() {
   };
 
   const readerState: MobileReaderLocationState = { backTo: mobileSearchPath(query) };
+  const hasEmpty =
+    !searching || (webpageState.phase !== 'loading' && results.length === 0 && !pending);
 
   return (
     <main
       ref={bindContainer}
-      className="m-page"
+      className={hasEmpty ? 'm-page has-empty' : 'm-page'}
       data-testid="mobile-search-page"
       onTouchMove={() => {
         // 拖动结果列表时收起键盘，与系统搜索列表一致。
@@ -116,7 +118,7 @@ export function SearchPage() {
       ) : (
         <>
           {results.length > 0 ? (
-            <section className="m-section">
+            <section className="m-section m-section-list m-section-articles">
               <ul
                 className="m-list m-article-list m-search-results"
                 data-testid="mobile-search-results"

@@ -133,6 +133,7 @@ const bridge = {
       syncCloud: true,
       setSyncPaused: true,
       cacheBytes: true,
+      connection: true,
       connectionQr: true,
     }),
   ),

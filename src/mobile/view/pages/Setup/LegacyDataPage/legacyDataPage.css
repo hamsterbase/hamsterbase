@@ -15,7 +15,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--hb-accent) 18%, transparent);
+  background: rgba(var(--hb-accent-rgb), 0.18);
 }
 
 .m-legacy-export-track > span {
@@ -62,6 +62,6 @@
   gap: 10px;
 }
 
-.m-app:has(.m-legacy-bottom-bar) .m-toast {
+.m-app.has-legacy-bottom-bar .m-toast {
   bottom: calc(132px + var(--m-safe-bottom));
 }

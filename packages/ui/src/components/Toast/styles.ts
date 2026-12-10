@@ -16,7 +16,7 @@ export const toastStyles = {
   Card: clsx(
     'relative box-border flex w-96 max-w-[min(100%,calc(100vw_-_var(--hub-float-gutter)_*_2))] items-start gap-2',
     'rounded-hub-lg border-(length:--hub-hairline) border-solid border-transparent bg-hub-bg-panel p-3',
-    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit]',
+    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[""]',
     'after:shadow-hub-md after:ring-(length:--hub-hairline) after:ring-hub-border-subtle',
     'font-sans text-hub-md leading-4 text-hub-fg-muted antialiased',
   ),

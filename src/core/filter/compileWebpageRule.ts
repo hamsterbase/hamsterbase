@@ -1,3 +1,4 @@
+import { hasOwn } from '@/base/utils/hasOwn';
 import { fail, RuleFailure, tokenize, type ParseError, type Token } from './ruleTokens';
 import { ruleConstants, ruleFields, type WebpageRuleItem } from './webpageRules';
 
@@ -96,7 +97,7 @@ class RuleParser {
     if (token.kind === 'string') return constant('string', token.text);
     if (token.text === 'true' || token.text === 'false')
       return constant('boolean', token.text === 'true');
-    if (Object.hasOwn(this.constants, token.text)) {
+    if (hasOwn(this.constants, token.text)) {
       if (token.text === 'NOW' || (token.text === 'TODAY' && !this.clockConstant))
         this.clockConstant = token.text;
       return constant('number', this.constants[token.text as keyof typeof this.constants]);
@@ -104,7 +105,7 @@ class RuleParser {
     if (token.text !== 'item') fail('UNKNOWN_IDENTIFIER', token, 'rule.identifier', token.text);
     this.expect('.');
     const field = this.take();
-    if (field.kind !== 'identifier' || !Object.hasOwn(ruleFields, field.text))
+    if (field.kind !== 'identifier' || !hasOwn(ruleFields, field.text))
       fail('UNKNOWN_FIELD', field, 'rule.field', field.text);
     const key = field.text as keyof WebpageRuleItem;
     return this.member({ kind: ruleFields[key], read: (item) => item[key] }, false);

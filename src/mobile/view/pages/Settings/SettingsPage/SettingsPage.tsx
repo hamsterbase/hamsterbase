@@ -40,7 +40,7 @@ export function SettingsPage() {
     : localize('account.signedOut');
 
   const featureItems: SettingsItem[] = [];
-  if (host.storage)
+  if (host.storage || host.connectionExport)
     featureItems.push({
       id: 'library',
       type: 'link',

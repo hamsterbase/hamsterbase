@@ -25,7 +25,6 @@ export function FolderPickerPage({
   const selection = useService(IFolderSelectionService);
   useWatchEvent(selection.onDidChange);
   const { run, busy } = operation;
-  const openExisting = () => void run(() => selection.pickExisting());
   const configured = selection.recent.length > 0;
   return (
     <SetupPageLayout>
@@ -33,12 +32,7 @@ export function FolderPickerPage({
         header={<LocaleThemeControls />}
         footer={
           configured ? (
-            <PickerFooter
-              busy={busy}
-              onCreate={onCreate}
-              onOpen={openExisting}
-              onRestore={onRestore}
-            />
+            <PickerFooter busy={busy} onCreate={onCreate} onRestore={onRestore} />
           ) : undefined
         }
       >
@@ -52,12 +46,7 @@ export function FolderPickerPage({
               <RecentFolders run={run} busy={busy} />
             </div>
           ) : (
-            <EmptyFolders
-              busy={busy}
-              onCreate={onCreate}
-              onOpen={openExisting}
-              onRestore={onRestore}
-            />
+            <EmptyFolders busy={busy} onCreate={onCreate} onRestore={onRestore} />
           )}
         </section>
       </SetupContainer>

@@ -15,7 +15,7 @@ import { generateGoogleDriveRootId, isValidGoogleDriveRootId } from '@/core/goog
 import { generateRecoveryPhrase, parseRecoveryPhrase } from '@/core/recoveryPhrase';
 import { s3ConnectionConfigSchema } from '@/core/s3ConnectionConfigSchema';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
-import type { FolderCreation } from '@/core/folderLibrary';
+import type { FolderCreation, FolderSyncProvider } from '@/core/folderLibrary';
 import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
 import { createStaticGoogleDriveTokenProvider } from './googleDriveOAuth';
 import {
@@ -95,7 +95,21 @@ export async function inspectFolderLibrary(folder: string, fs: FsLike) {
   } catch (error) {
     throw new Error(localize('folder.error.invalidLibrary'), { cause: error });
   }
-  return { folder, config, scope: await deriveLibraryScope(config.recoveryPhrase), remote, fs };
+  const hasS3 = Boolean(await fs.readFile(folder + '/s3.json'));
+  const hasGoogleDrive = Boolean(!hasS3 && (await fs.readFile(folder + '/google-drive.json')));
+  const syncProvider: FolderSyncProvider | undefined = hasS3
+    ? 's3'
+    : hasGoogleDrive
+      ? 'google-drive'
+      : undefined;
+  return {
+    folder,
+    config,
+    scope: await deriveLibraryScope(config.recoveryPhrase),
+    syncProvider,
+    remote,
+    fs,
+  };
 }
 
 export function libraryName(input: string) {

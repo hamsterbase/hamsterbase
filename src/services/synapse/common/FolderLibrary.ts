@@ -373,15 +373,19 @@ export class FolderLibrary {
     this.schedule();
   }
 
-  connectionQr() {
+  connectionDetails() {
     if (!this.connection || this.closed) {
       throw new Error(localize('libraryConnectionQr.generateFailed'));
     }
-    return encodeLibraryConnectionQr({
+    return {
       name: this.localName,
       config: this.connection,
       recoveryPhrase: this.phrase,
-    });
+    };
+  }
+
+  connectionQr() {
+    return encodeLibraryConnectionQr(this.connectionDetails());
   }
 
   cacheBytes() {

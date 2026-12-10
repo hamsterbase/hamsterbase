@@ -1,11 +1,30 @@
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, mergeConfig } from 'vite';
 import web from './vite.config';
+
+const appRoot = path.dirname(fileURLToPath(import.meta.url));
+const defaultEnsureLoroPath = path.join(appRoot, 'src/core/ensureLoroReady');
+const mobileEnsureLoroPath = path.join(appRoot, 'packages/mobile/ensureLoroReady.mjs');
 
 export default mergeConfig(
   web,
   defineConfig({
     plugins: [
+      {
+        name: 'async-loro-init',
+        enforce: 'pre',
+        resolveId(source) {
+          if (
+            source === '@/core/ensureLoroReady' ||
+            source === defaultEnsureLoroPath ||
+            source === `${defaultEnsureLoroPath}.ts`
+          ) {
+            return mobileEnsureLoroPath;
+          }
+          return null;
+        },
+      },
       {
         name: 'mobile-startup-background',
         transformIndexHtml: () => [
@@ -33,6 +52,6 @@ export default mergeConfig(
         },
       ],
     },
-    build: { outDir: 'dist-mobile', sourcemap: false },
+    build: { target: 'chrome87', outDir: 'dist-mobile', sourcemap: false },
   }),
 );

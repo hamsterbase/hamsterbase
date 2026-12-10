@@ -3,6 +3,7 @@ import {
   isFetchNetworkTypeError,
   setCaughtRuntimeErrorObserver,
 } from '@/base/utils/error';
+import { randomUuid } from '@/base/utils/randomUuid';
 import type { AnalyticsPlatform } from '../common/analytics';
 import { setFrontendErrorHandler, type FrontendErrorSource } from '../common/errorReporter';
 import { isAnalyticsEnabled, setAnalyticsDefault } from './analyticsPreference';
@@ -295,12 +296,7 @@ function shouldIgnoreError(type: string, rawMessage: string, frameCount: number)
 }
 
 function generateEventId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID().replaceAll('-', '');
-  }
-  let out = '';
-  for (let i = 0; i < 32; i += 1) out += Math.floor(Math.random() * 16).toString(16);
-  return out;
+  return randomUuid().replaceAll('-', '');
 }
 
 function reportError(cause: unknown, source: FrontendErrorSource, componentStack?: string): void {

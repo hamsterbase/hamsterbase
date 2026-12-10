@@ -1,4 +1,6 @@
 import { localize } from '@/base/locales/nls';
+import { throwIfAborted } from '@/base/utils/abortSignal';
+import { randomUuid } from '@/base/utils/randomUuid';
 import type { MobileHost } from './mobileHost';
 import type { MobileBridgeFiles } from './MobileBridgeFiles';
 import type { MobileNativeBridge } from './mobileNativeBridge';
@@ -8,16 +10,16 @@ export function mobileBridgeRequest(
   plugin: MobileNativeBridge,
 ): MobileHost['request'] {
   return async ({ url, method, headers, body, reload, connectTimeout, signal }) => {
-    const id = crypto.randomUUID();
+    const id = randomUuid();
     const input = '.tmp-' + id + '-in';
     const output = '.tmp-' + id + '-out';
     const abort = () => {
       void plugin.abort({ id }).catch(() => undefined);
     };
     try {
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       if (body) await files.writeFile(input, body);
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       signal?.addEventListener('abort', abort, { once: true });
       const result = await plugin.request({
         id,
@@ -28,9 +30,9 @@ export function mobileBridgeRequest(
         reload: !!reload,
         connectTimeout,
       });
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       const bytes = await files.readFile(output);
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       if (!bytes) throw new Error(localize('mobile.incompleteRead'));
       return { ...result, bytes };
     } catch (error) {

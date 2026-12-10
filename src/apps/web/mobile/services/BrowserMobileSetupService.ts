@@ -78,7 +78,7 @@ export class BrowserMobileSetupService implements MobileSetupService {
     this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
       action: 'restore',
       storage: 's3',
-      method: request.viaQr ? 'qr' : 'manual',
+      method: request.viaPair ? 'pair' : request.viaQr ? 'qr' : 'manual',
     });
     this.finish();
   };

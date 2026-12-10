@@ -8,7 +8,7 @@ export const selectStyles = {
     'rounded-(--hub-radius-md) border-(length:--hub-hairline) border-solid border-transparent shadow-hub-sm',
     'bg-hub-bg-panel text-hub-fg-control font-sans font-normal',
     'px-2.5 outline-none focus-visible:outline-offset-0 enabled:hover:bg-hub-bg-hover enabled:hover:shadow-none aria-expanded:bg-hub-bg-muted',
-    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] enabled:hover:after:shadow-hub-sm-hover',
+    'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[""] enabled:hover:after:shadow-hub-sm-hover',
     'disabled:opacity-50 disabled:pointer-events-none', focusRing,
   ),
   Size: { small: 'h-(--hub-control-height-sm) text-hub-sm', default: 'h-(--hub-control-height-md) text-hub-md' },
@@ -22,7 +22,7 @@ export const selectStyles = {
   ),
   Check: 'size-4 shrink-0 text-hub-fg-muted',
   Popup: clsx(
-    'fixed inset-auto m-0 p-0 box-border w-max max-w-[calc(100vw-var(--hub-menu-gutter)*2)]',
+    'fixed inset-auto z-(--hub-z-overlay) m-0 p-0 box-border w-max max-w-[calc(100vw-var(--hub-menu-gutter)*2)]',
     'overflow-hidden rounded-hub-lg border-0 bg-hub-bg-panel text-hub-fg-control outline-none',
     'ring-(length:--hub-hairline) ring-hub-border-control shadow-hub-md',
     'font-sans font-normal',
@@ -40,6 +40,6 @@ export const selectStyles = {
     'absolute inset-x-0 z-(--hub-z-raised) flex h-(--hub-scroll-affordance) items-center justify-center',
     'cursor-default text-hub-fg-muted backdrop-blur-sm',
   ),
-  ScrollTop: 'top-0 bg-linear-to-b from-hub-bg-panel via-hub-bg-panel/90 to-hub-bg-panel/50',
-  ScrollBottom: 'bottom-0 bg-linear-to-t from-hub-bg-panel via-hub-bg-panel/90 to-hub-bg-panel/50',
+  ScrollTop: 'top-0 hub-scroll-fade-top',
+  ScrollBottom: 'bottom-0 hub-scroll-fade-bottom',
 } as const;

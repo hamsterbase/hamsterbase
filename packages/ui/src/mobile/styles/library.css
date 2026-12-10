@@ -1,10 +1,5 @@
-@import 'tailwindcss/theme.css' theme(reference) prefix(hbm);
-@import 'tailwindcss/utilities.css' source(none) prefix(hbm);
 @import './tokens.css';
 @import './internal-tokens.css';
-@import './theme.css';
-@source '../components';
-@source '../utils';
 
 @keyframes hbm-fade-in {
   from { opacity: 0; }

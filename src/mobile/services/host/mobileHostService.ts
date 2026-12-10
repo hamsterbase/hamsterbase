@@ -2,13 +2,20 @@ import { createDecorator } from '@hamsterbase/foundation/instantiation';
 import type { Event } from '@hamsterbase/foundation/event';
 import type { BrowserTheme } from '@/base/browser/browserPreferences';
 import type { FolderGoogleDriveSyncTarget, FolderSyncState } from '@/core/folderLibrary';
+import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
+
+export interface MobileLibraryConnectionExport {
+  readonly qr: () => Promise<LibraryConnectionQr>;
+  readonly load: () => Promise<LibraryConnection>;
+}
 
 export interface MobileLibraryStorage {
   readonly synced: boolean;
   readonly syncProvider?: 's3' | 'google-drive';
   readonly googleDriveTarget?: FolderGoogleDriveSyncTarget;
   readonly libraryName?: string;
+  readonly connectionExport?: MobileLibraryConnectionExport;
   readonly onDocumentsChanged: Event<DocumentChangeScope>;
   readonly onDidChange: Event<void>;
   readonly syncState: FolderSyncState;
@@ -28,6 +35,7 @@ export interface MobileHostService {
   /** 原生安装包的发布版本号；网页版和未提供版本号的旧安装包为空。 */
   readonly version?: string;
   readonly storage?: MobileLibraryStorage;
+  readonly connectionExport?: MobileLibraryConnectionExport;
   readonly onActiveChange?: Event<boolean>;
 }
 export const IMobileHostService = createDecorator<MobileHostService>('hamsterbase.mobile.host');

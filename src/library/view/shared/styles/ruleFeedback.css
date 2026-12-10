@@ -3,9 +3,9 @@
   min-width: 0;
   margin: 0;
   overflow-x: auto;
-  border: 0.5px solid color-mix(in srgb, var(--hb-danger) 28%, transparent);
+  border: 0.5px solid rgba(var(--hb-danger-rgb), 0.28);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--hb-danger) 7%, transparent);
+  background: rgba(var(--hb-danger-rgb), 0.07);
   padding: 8px 10px;
   white-space: pre;
   text-align: start;
@@ -20,6 +20,6 @@ button.hb-quiet-danger {
 }
 
 button.hb-quiet-danger:hover {
-  background: color-mix(in srgb, var(--hb-danger) 10%, transparent);
+  background: rgba(var(--hb-danger-rgb), 0.1);
   color: var(--hb-danger);
 }

@@ -1,0 +1,14 @@
+/* 整行可点击设置项内，交互子元素仍恢复指针响应（展开选择器以兼容 Chrome 87）。 */
+.hub-settings-action-content a,
+.hub-settings-action-content button,
+.hub-settings-action-content input,
+.hub-settings-action-content select,
+.hub-settings-action-content textarea,
+.hub-settings-action-content label,
+.hub-settings-action-content summary,
+.hub-settings-action-content [contenteditable]:not([contenteditable='false']),
+.hub-settings-action-content [tabindex],
+.hub-settings-action-content [role='button'],
+.hub-settings-action-content [role='link'] {
+  pointer-events: auto;
+}

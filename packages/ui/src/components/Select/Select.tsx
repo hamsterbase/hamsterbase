@@ -4,6 +4,7 @@ import {
 } from 'react';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { clsx } from 'clsx/lite';
+import { hidePopoverSafe, showPopoverSafe, supportsNativePopover } from '../../utils/popover';
 import { computeMenuLayout, readMenuMetrics, type MenuMetrics } from './layout';
 import { selectStyles as styles } from './styles';
 import { useScrollAffordance } from './useScrollAffordance';
@@ -69,7 +70,7 @@ export function Select({
   };
   const close = (restoreFocus = true) => {
     markClosed();
-    if (popup.current?.matches(':popover-open')) popup.current.hidePopover();
+    hidePopoverSafe(popup.current);
     if (restoreFocus) trigger.current?.focus({ preventScroll: true });
   };
   const choose = (index: number) => {
@@ -105,7 +106,7 @@ export function Select({
     if (key === 'Escape') close();
     else if (key === 'Enter' || key === ' ') choose(active);
     else if (key === 'Home') move(enabled[0] ?? -1);
-    else if (key === 'End') move(enabled.at(-1) ?? -1);
+    else if (key === 'End') move(enabled[enabled.length - 1] ?? -1);
     else {
       const next = enabled.indexOf(active) + (key === 'ArrowDown' ? 1 : -1);
       move(enabled[Math.max(0, Math.min(enabled.length - 1, next))] ?? -1);
@@ -131,7 +132,7 @@ export function Select({
     if (!open || inactive) return;
     const panel = popup.current!;
     const viewport = list.current!;
-    panel.showPopover();
+    showPopoverSafe(panel);
     // Reset to the natural size before measuring.
     panel.style.visibility = 'hidden';
     panel.style.width = '';
@@ -172,11 +173,18 @@ export function Select({
       // An unrelated scroll, such as one caused by an input losing focus, leaves the trigger in place.
       if (target === window || (target instanceof Node && target.contains(anchor))) dismiss();
     };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (popup.current?.contains(target) || trigger.current?.contains(target))) return;
+      dismiss();
+    };
     window.addEventListener('resize', dismiss);
     window.addEventListener('scroll', onScroll, true);
+    if (!supportsNativePopover()) document.addEventListener('pointerdown', onPointerDown, true);
     return () => {
       window.removeEventListener('resize', dismiss);
       window.removeEventListener('scroll', onScroll, true);
+      if (!supportsNativePopover()) document.removeEventListener('pointerdown', onPointerDown, true);
     };
   }, [open, inactive]);
   useEffect(() => {
@@ -193,7 +201,7 @@ export function Select({
         <OptionContent icon={selectedOption?.icon} label={selectedOption?.label ?? placeholder} />
         <ChevronDown className={styles.Chevron} aria-hidden="true" />
       </button>
-      <div ref={popup} popover="auto" id={id} role="listbox" tabIndex={-1}
+      <div ref={popup} popover="auto" hidden={!supportsNativePopover() && (!open || inactive)} id={id} role="listbox" tabIndex={-1}
         aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']}
         aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
         className={clsx(styles.Popup, styles.Font[size])} data-size={size}

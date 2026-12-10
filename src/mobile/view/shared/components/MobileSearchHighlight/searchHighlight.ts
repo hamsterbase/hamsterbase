@@ -73,7 +73,7 @@ export function searchHighlightRanges(
   ranges.sort((left, right) => left[0] - right[0]);
   const merged: [number, number][] = [];
   for (const [start, end] of ranges) {
-    const last = merged.at(-1);
+    const last = merged[merged.length - 1];
     if (last && start <= last[1]) last[1] = Math.max(last[1], end);
     else merged.push([start, end]);
   }

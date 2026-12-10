@@ -13,7 +13,7 @@ import type { InboxServerState } from '@/core/inboxServer';
 import type { DesktopPreferencesState } from '@/core/desktopPreferences';
 import type { WebpageSnapshotFormat } from '@/core/documentModels';
 import type { S3ConnectionConfig } from '@/core/storageConnection';
-import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
 import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
 import type {
   DocumentChangeScope,
@@ -110,5 +110,6 @@ export interface ElectronFolderCommands {
   syncCloud(): Promise<void>;
   setSyncPaused(paused: boolean): Promise<void>;
   cacheBytes(): Promise<number>;
+  connection(): Promise<LibraryConnection>;
   connectionQr(): Promise<LibraryConnectionQr>;
 }

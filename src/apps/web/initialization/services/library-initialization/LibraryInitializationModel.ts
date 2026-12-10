@@ -74,7 +74,7 @@ export class LibraryInitializationModel implements WebLibrarySetupService {
     this.analytics.track(ANALYTICS_EVENTS.LIBRARY_SETUP_COMPLETE, {
       action: 'restore',
       storage: 's3',
-      method: 'manual',
+      method: request.viaPair ? 'pair' : 'manual',
     });
     this.finish();
   };

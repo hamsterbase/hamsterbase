@@ -14,7 +14,19 @@ export interface S3FormSubmission {
   readonly name: string;
 }
 
-const initialValues = {
+export interface S3FieldValues {
+  readonly endpoint: string;
+  readonly region: string;
+  readonly bucket: string;
+  readonly prefix: string;
+  readonly accessKeyId: string;
+  readonly secretAccessKey: string;
+  readonly sessionToken?: string;
+  readonly forcePathStyle: boolean;
+  readonly name: string;
+}
+
+const defaultValues: S3FieldValues = {
   endpoint: '',
   region: 'auto',
   bucket: '',
@@ -30,18 +42,21 @@ export function S3Fields({
   busy,
   onSubmit,
   libraryName,
+  initialValues,
 }: {
   readonly libraryName?: string;
+  readonly initialValues?: Partial<S3FieldValues>;
   readonly formId: string;
   readonly busy: boolean;
   readonly onSubmit: (submission: S3FormSubmission) => Promise<void>;
 }) {
-  const [values, setValues] = useState({
+  const [values, setValues] = useState<S3FieldValues>({
+    ...defaultValues,
     ...initialValues,
-    name: libraryName ?? '',
+    name: libraryName ?? initialValues?.name ?? '',
   });
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof initialValues, string[]>>>({});
-  const update = (key: Exclude<keyof typeof initialValues, 'forcePathStyle'>, next: string) => {
+  const [errors, setErrors] = useState<Partial<Record<keyof S3FieldValues, string[]>>>({});
+  const update = (key: Exclude<keyof S3FieldValues, 'forcePathStyle'>, next: string) => {
     setValues((previous) => ({ ...previous, [key]: next }));
     if (errors[key]) setErrors((previous) => ({ ...previous, [key]: undefined }));
   };
@@ -156,7 +171,14 @@ export function S3Fields({
             setErrors(z.flattenError(parsed.error).fieldErrors);
             return;
           }
-          const { name, ...config } = parsed.data;
+          const { name, ...parsedConfig } = parsed.data;
+          const keepSessionToken =
+            initialValues?.sessionToken &&
+            parsedConfig.accessKeyId === initialValues.accessKeyId &&
+            parsedConfig.secretAccessKey === initialValues.secretAccessKey;
+          const config = keepSessionToken
+            ? { ...parsedConfig, sessionToken: initialValues.sessionToken }
+            : parsedConfig;
           const { bucket, prefix } = config;
           setErrors({});
           void onSubmit({

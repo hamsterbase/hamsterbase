@@ -17,6 +17,13 @@
   border-radius: 14px;
 }
 
+@supports not (aspect-ratio: 1) {
+  .m-library-qr-preview,
+  .m-library-qr-unavailable {
+    height: min(320px, calc(100vw - 48px));
+  }
+}
+
 .m-library-qr-preview {
   background: #141414;
   isolation: isolate;

@@ -4,6 +4,7 @@ import {
   onDidChangeBrowserTheme,
   type BrowserTheme,
 } from '@/base/browser/browserPreferences';
+import { randomUuid } from '@/base/utils/randomUuid';
 import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
 import { Emitter } from '@hamsterbase/foundation/event';
@@ -105,7 +106,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     saveFile:
       platform === 'ios'
         ? async (bytes, fileName) => {
-            const id = crypto.randomUUID();
+            const id = randomUuid();
             const path = '.tmp-' + id + '-in';
             try {
               await files.writeFile(path, bytes);

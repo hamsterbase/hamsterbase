@@ -59,6 +59,7 @@
 .hb-ann-summary-hl {
   border-radius: 3px;
   padding: 2px 1px;
+  background: var(--hb-summary-color);
   background: color-mix(
     in srgb,
     var(--hb-summary-color) var(--hb-summary-tint),

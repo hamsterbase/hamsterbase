@@ -75,7 +75,6 @@
 }
 
 :root[data-theme='eink'] .m-app.has-tabbar .m-page-header {
-  border-bottom: 1px solid #000000;
   background: #ffffff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -91,12 +90,13 @@
 }
 
 /* 旋转屏幕时避免页面滚动条挤窄弹层，长内容在面板内滚动。 */
-:root:has(dialog:modal) {
+:root.hb-modal-open {
   overflow: hidden;
 }
 
 /* 键盘弹出时弹层的底部留白会增大，输入框滚动到留白以上。 */
-.m-app dialog :is(input, textarea) {
+.m-app dialog input,
+.m-app dialog textarea {
   scroll-margin-bottom: var(--hbm-inset-bottom);
 }
 
@@ -105,6 +105,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
   background: var(--hb-canvas);
   color: var(--hb-ink);
@@ -116,17 +117,8 @@
   text-rendering: optimizeLegibility;
 }
 
-:where(.m-app button) {
-  font: inherit;
-  color: inherit;
-}
-
-:where(.m-app a) {
-  color: inherit;
-  text-decoration: none;
-}
-
 .m-app.has-tabbar {
+  overflow: hidden;
   overflow: clip;
 }
 
@@ -147,7 +139,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.m-page:not(:has(> .m-topbar)) {
+.m-page.is-no-topbar {
   padding-top: var(--m-safe-top);
 }
 
@@ -177,12 +169,12 @@
   margin-top: auto;
 }
 
-.m-page:has(> .m-empty:not(.is-inline)) {
+.m-page.has-empty {
   display: flex;
   flex-direction: column;
 }
 
-.m-page:has(> .m-empty:not(.is-inline)) > * {
+.m-page.has-empty > * {
   flex-shrink: 0;
 }
 
@@ -210,16 +202,13 @@
   position: absolute;
   inset: 0 0 -12px;
   z-index: -1;
-  background: linear-gradient(
-    var(--hb-canvas) 45%,
-    color-mix(in srgb, var(--hb-canvas) 0%, transparent)
-  );
+  background: linear-gradient(var(--hb-canvas) 45%, rgba(var(--hb-canvas-rgb), 0));
 }
 
 /* 带标题的二级页顶栏与主 Tab 页顶栏同款半透明磨砂底，标题滚动时始终清晰。 */
 .m-topbar.has-title::before {
   inset: 0;
-  background: color-mix(in srgb, var(--hb-canvas) 94%, transparent);
+  background: rgba(var(--hb-canvas-rgb), 0.94);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -267,7 +256,7 @@
 
 .m-glass {
   border: 0.5px solid var(--hb-line);
-  background: color-mix(in srgb, var(--hb-surface) 88%, transparent);
+  background: rgba(var(--hb-surface-rgb), 0.88);
   color: var(--hb-ink);
   box-shadow: var(--m-float-shadow);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
@@ -366,7 +355,7 @@
 .m-dock-search,
 .m-dock-button {
   border: 0.5px solid var(--hb-line);
-  background: color-mix(in srgb, var(--hb-surface) 92%, transparent);
+  background: rgba(var(--hb-surface-rgb), 0.92);
   box-shadow: var(--m-float-shadow);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
@@ -450,8 +439,8 @@
 }
 
 /* 未输入时只显示分区图标，输入时换成右侧的收起键盘按钮。 */
-.m-tabbar-dock:not(:has(.m-dock-search-input:focus)) .m-dock-search-dismiss,
-.m-tabbar-dock:has(.m-dock-search-input:focus) .m-dock-home {
+.m-tabbar-dock:not(.is-search-focused) .m-dock-search-dismiss,
+.m-tabbar-dock.is-search-focused .m-dock-home {
   width: 0;
   margin-inline: 0;
   border-width: 0;
@@ -462,8 +451,8 @@
 
 /* 收起时先淡出并收窄，结束后再隐藏边框和可访问性节点。 */
 @media (prefers-reduced-motion: no-preference) {
-  .m-tabbar-dock:not(:has(.m-dock-search-input:focus)) .m-dock-search-dismiss,
-  .m-tabbar-dock:has(.m-dock-search-input:focus) .m-dock-home {
+  .m-tabbar-dock:not(.is-search-focused) .m-dock-search-dismiss,
+  .m-tabbar-dock.is-search-focused .m-dock-home {
     transition:
       width var(--m-dock-duration) var(--m-dock-ease),
       margin var(--m-dock-duration) var(--m-dock-ease),
@@ -473,7 +462,7 @@
   }
 }
 
-.m-tabbar-dock:has(.m-dock-search-input:focus) .m-dock-search-dismiss {
+.m-tabbar-dock.is-search-focused .m-dock-search-dismiss {
   margin-left: var(--m-dock-gap);
 }
 
@@ -518,9 +507,12 @@
   cursor: text;
 }
 
+/* Chromium 87 下空 button 仅靠 inset: 0 会按固有宽度收成 0px，须显式撑满容器。 */
 .m-dock-search-trigger {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
   border-radius: inherit;
@@ -699,7 +691,7 @@
   min-height: calc(56px + var(--m-safe-top));
   margin: 0;
   padding: calc(var(--m-safe-top) + 10px) var(--m-gutter) 10px;
-  background: color-mix(in srgb, var(--hb-canvas) 94%, transparent);
+  background: rgba(var(--hb-canvas-rgb), 0.94);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -788,7 +780,7 @@
   margin-inline: -1px;
   padding-inline: 1px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--hb-accent) 20%, transparent);
+  background: rgba(var(--hb-accent-rgb), 0.2);
   color: var(--hb-ink);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -813,7 +805,7 @@
 }
 
 /* 主 Tab 页顶栏紧跟文章列表时无缝衔接，不留多余空白。 */
-.m-app.has-tabbar .m-page-header + .m-section:has(> .m-article-list) {
+.m-app.has-tabbar .m-page-header + .m-section.m-section-articles {
   margin-top: 0;
 }
 
@@ -829,17 +821,17 @@
   font-weight: 500;
 }
 
-.m-section:has(> .m-list) {
+.m-section.m-section-list {
   margin-inline: 0;
 }
 
 /* 无框列表的内容起点就是页面边距，标题随之贴边。 */
-.m-section:has(> .m-list) > .m-section-title {
+.m-section.m-section-list > .m-section-title {
   margin-inline: var(--m-gutter);
   padding-inline: 0;
 }
 
-.m-section:has(> .m-list) + .m-section:has(> .m-list) {
+.m-section.m-section-list + .m-section.m-section-list {
   margin-top: 4px;
   padding-top: 14px;
   border-top: 0.5px solid var(--hb-divider);
@@ -936,6 +928,7 @@
 }
 
 .m-nav-row:active .m-nav-row-icon {
+  background: var(--hb-selected);
   background: color-mix(in srgb, var(--hb-ink) 8%, var(--hb-selected));
 }
 
@@ -1124,6 +1117,7 @@
   padding: 10px var(--m-inset);
   overflow-x: auto;
   border-radius: 12px;
+  background: rgba(var(--hb-danger-rgb), 0.09);
   background: color-mix(in srgb, var(--hb-danger) 9%, var(--hb-canvas));
   color: var(--hb-danger);
   font-size: 12px;
@@ -1484,13 +1478,17 @@
 }
 
 .m-pill.is-success {
+  border-color: rgba(var(--hb-success-rgb), 0.25);
   border-color: color-mix(in srgb, var(--hb-success) 25%, var(--hb-line));
+  background: rgba(var(--hb-success-rgb), 0.1);
   background: color-mix(in srgb, var(--hb-success) 10%, var(--hb-surface));
   color: var(--hb-success);
 }
 
 .m-pill.is-danger {
+  border-color: rgba(var(--hb-danger-rgb), 0.22);
   border-color: color-mix(in srgb, var(--hb-danger) 22%, var(--hb-line));
+  background: rgba(var(--hb-danger-rgb), 0.08);
   background: color-mix(in srgb, var(--hb-danger) 8%, var(--hb-surface));
   color: var(--hb-danger);
 }
@@ -1567,11 +1565,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 12px var(--m-gutter) calc(12px + var(--m-safe-bottom));
-  background: linear-gradient(
-    to top,
-    var(--hb-canvas) 78%,
-    color-mix(in srgb, var(--hb-canvas) 0%, transparent)
-  );
+  background: linear-gradient(to top, var(--hb-canvas) 78%, rgba(var(--hb-canvas-rgb), 0));
   pointer-events: none;
 }
 
@@ -1615,6 +1609,7 @@
 }
 
 .m-button.is-danger {
+  background: rgba(var(--hb-danger-rgb), 0.1);
   background: color-mix(in srgb, var(--hb-danger) 10%, var(--hb-surface));
   color: var(--hb-danger);
 }
@@ -1741,6 +1736,7 @@
   padding: 3px 9px;
   border: 0;
   border-radius: 6px;
+  background: rgba(var(--hb-surface-rgb), 0.18);
   background: color-mix(in srgb, currentColor 18%, transparent);
   color: inherit;
   font-size: 12.5px;
@@ -1912,7 +1908,7 @@
 }
 
 .m-input-box.is-invalid {
-  border-color: color-mix(in srgb, var(--hb-danger) 42%, transparent);
+  border-color: rgba(var(--hb-danger-rgb), 0.42);
 }
 
 .m-input-box.is-textarea {
@@ -1998,6 +1994,7 @@
   padding: 12px var(--m-inset);
   border: 0;
   border-radius: 12px;
+  background: rgba(var(--hb-danger-rgb), 0.09);
   background: color-mix(in srgb, var(--hb-danger) 9%, var(--hb-canvas));
   color: var(--hb-danger);
   font-size: 13px;
@@ -2080,7 +2077,7 @@
 
 .m-reader-progress-fill {
   height: 100%;
-  background: color-mix(in srgb, var(--hb-ink) 38%, transparent);
+  background: rgba(var(--hb-ink-rgb), 0.38);
   transition: width 0.12s linear;
 }
 
@@ -2119,7 +2116,7 @@
   height: 36px;
   padding: 0 14px;
   gap: 6px;
-  background: color-mix(in srgb, var(--hb-surface) 88%, transparent);
+  background: rgba(var(--hb-surface-rgb), 0.88);
   color: var(--hb-muted);
   font-size: 13px;
 }
@@ -2145,8 +2142,10 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 12px;
+  border: 0.5px solid rgba(var(--hb-danger-rgb), 0.24);
   border: 0.5px solid color-mix(in srgb, var(--hb-danger) 24%, var(--hb-line));
   border-radius: 10px;
+  background: rgba(var(--hb-danger-rgb), 0.08);
   background: color-mix(in srgb, var(--hb-danger) 8%, var(--hb-surface));
   color: var(--hb-danger);
   font-size: 13px;
@@ -2175,7 +2174,7 @@
 }
 
 /* 模态层关闭时同步恢复正文的触摸手势，避免 WebView 继续拦截 iframe 内的滑动。 */
-:root:has(dialog:modal) .m-reader-frame {
+:root.hb-modal-open .m-reader-frame {
   touch-action: none;
 }
 

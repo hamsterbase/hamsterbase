@@ -1,3 +1,4 @@
+import { randomUuid } from '@/base/utils/randomUuid';
 import { Emitter, type Event } from '@hamsterbase/foundation/event';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
@@ -57,7 +58,7 @@ export class WorkbenchDesktopOverlayService implements DesktopOverlayService {
     id: string,
     creator: (options: DesktopOverlayInitOptions) => IDisposable,
   ): void {
-    const instanceId = crypto.randomUUID();
+    const instanceId = randomUuid();
     const index = this.nextIndex(type);
     const controller = creator({ type, instanceId, index });
     const previous = this.overlays.get(id);

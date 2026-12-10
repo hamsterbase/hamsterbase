@@ -68,6 +68,6 @@
 }
 
 .m-annotation-danger-icon:active:not(:disabled) {
-  background: color-mix(in srgb, var(--hb-danger) 10%, transparent);
+  background: rgba(var(--hb-danger-rgb), 0.1);
   color: var(--hb-danger);
 }

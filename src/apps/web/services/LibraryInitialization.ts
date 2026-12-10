@@ -9,6 +9,7 @@ import type {
   WebLibraryConfigurationStore,
 } from './libraryConfiguration';
 import { localize } from '@/base/locales/nls';
+import { hasOwn } from '@/base/utils/hasOwn';
 import { generateGoogleDriveRootId, isValidGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { generateRecoveryPhrase } from '@/core/recoveryPhrase';
 import {
@@ -219,8 +220,7 @@ export class LibraryInitialization implements WebLibraryConfigurationStore {
         libraryScope,
         name: manifest.name,
         createdAt: manifest.createdAt,
-        alreadyRegistered:
-          Object.hasOwn(s3Stored.libraries, id) || Object.hasOwn(gdStored.libraries, id),
+        alreadyRegistered: hasOwn(s3Stored.libraries, id) || hasOwn(gdStored.libraries, id),
       });
     }
     return summaries;
@@ -372,7 +372,7 @@ export class LibraryInitialization implements WebLibraryConfigurationStore {
    */
   async delete(targetLibraryId: string): Promise<void> {
     const s3Stored = readS3Stored();
-    if (Object.hasOwn(s3Stored.libraries, targetLibraryId)) {
+    if (hasOwn(s3Stored.libraries, targetLibraryId)) {
       delete s3Stored.libraries[targetLibraryId];
       writeS3Stored(s3Stored);
     }
@@ -426,8 +426,8 @@ function saveGoogleDriveConfiguration(
 
 function assertLibraryNotRegistered(libraryId: string): void {
   if (
-    Object.hasOwn(readS3Stored().libraries, libraryId) ||
-    Object.hasOwn(readGoogleDriveStored().libraries, libraryId)
+    hasOwn(readS3Stored().libraries, libraryId) ||
+    hasOwn(readGoogleDriveStored().libraries, libraryId)
   ) {
     throw new Error(localize('error.libraryAlreadyExists'));
   }

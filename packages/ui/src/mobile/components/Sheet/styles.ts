@@ -10,7 +10,7 @@ export const sheetLayerStyles = {
   // 只让面板内部滚动，避免打开时聚焦控件带动遮罩滚动。
   Layer: clsx(
     'hbm:pointer-events-auto hbm:fixed hbm:inset-0 hbm:m-0 hbm:h-full hbm:w-full hbm:max-h-none hbm:max-w-none',
-    'hbm:box-border hbm:open:flex hbm:justify-center hbm:overflow-clip hbm:[border:0] hbm:outline-none',
+    'hbm:box-border hbm:open:flex hbm:justify-center hbm:overflow-hidden hbm:[border:0] hbm:outline-none',
     'hbm:bg-overlay hbm:backdrop:bg-transparent hbm:text-fg',
     'hbm:motion-safe:animate-[hbm-overlay-in_var(--hbm-duration-fast)_ease-out]',
   ),

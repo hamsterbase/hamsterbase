@@ -1,16 +1,16 @@
-import { Button, Form } from '@hamsterbase/ui';
-import { Folder } from 'lucide-react';
+import { Form } from '@hamsterbase/ui';
 import { localize } from '@/base/locales/nls';
 import { fieldStyles } from '@/initialization/view/shared/styles/fieldStyles';
+import { FolderField } from '../../../../shared/components/FolderField/FolderField';
 import { folderSetupStyles } from '../../../../shared/styles/folderSetupStyles';
-import { createFolderStyles as styles } from '../../styles/createFolderStyles';
 
-/** 第一步：资料库名称和空文件夹位置；文件夹只能通过系统对话框选择。 */
+/** 资料库名称与空文件夹位置；文件夹只能通过系统对话框选择。 */
 export function LocationFields({
   formId,
   busy,
   name,
   folder,
+  folderError,
   note,
   onNameChange,
   onChooseFolder,
@@ -20,6 +20,7 @@ export function LocationFields({
   readonly busy: boolean;
   readonly name: string;
   readonly folder: string;
+  readonly folderError?: string;
   readonly note?: string;
   readonly onNameChange: (name: string) => void;
   readonly onChooseFolder: () => void;
@@ -47,32 +48,13 @@ export function LocationFields({
           onSubmit();
         }}
       />
-      <div className={folderSetupStyles.Field}>
-        <span className={folderSetupStyles.Label}>{localize('folder.position')}</span>
-        <div className={styles.LocationRow}>
-          <span className={styles.LocationValue} title={folder || undefined}>
-            <Folder aria-hidden className={styles.LocationIcon} size={14} strokeWidth={1.7} />
-            {folder ? (
-              <span className={styles.LocationText}>{folder}</span>
-            ) : (
-              <span className={styles.LocationPlaceholder}>
-                {localize('folder.emptyFolderPlaceholder')}
-              </span>
-            )}
-          </span>
-          <Button
-            disabled={busy}
-            size="lg"
-            type="button"
-            variant="secondary"
-            onClick={onChooseFolder}
-          >
-            {localize(folder ? 'folder.change' : 'folder.choose')}
-          </Button>
-        </div>
-        <p className={folderSetupStyles.Hint}>{localize('folder.locationHint')}</p>
-      </div>
-      {note ? <p className={styles.Note}>{note}</p> : null}
+      <FolderField
+        busy={busy}
+        error={folderError}
+        folder={folder}
+        note={note}
+        onChooseFolder={onChooseFolder}
+      />
     </div>
   );
 }

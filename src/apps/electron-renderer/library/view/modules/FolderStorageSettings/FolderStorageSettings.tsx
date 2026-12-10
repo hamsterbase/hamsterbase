@@ -78,6 +78,7 @@ export function FolderStorageSettings() {
       {folder.info.syncTarget ? (
         <S3StorageSettings
           config={folder.info.syncTarget}
+          connection={() => folder.connection()}
           connectionQr={() => folder.connectionQr()}
           showStorageType={false}
           extraItems={cloudExtraItems}

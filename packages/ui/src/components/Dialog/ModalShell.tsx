@@ -97,7 +97,7 @@ export function ModalShell({
         ...panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
       ].filter((el) => el.getClientRects().length > 0);
       const first = focusables[0];
-      const last = focusables.at(-1);
+      const last = focusables[focusables.length - 1];
       if (!first || !last) {
         event.preventDefault();
         panel.focus({ preventScroll: true });

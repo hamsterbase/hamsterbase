@@ -1,4 +1,4 @@
-import { useId, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useId, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { clsx } from 'clsx/lite';
 import { ChevronRight } from 'lucide-react';
 import { Input, type InputProps } from '../Input/Input';
@@ -52,10 +52,11 @@ function isRowButton(item: SettingsItem) {
   return item.type === 'label' && item.onClick != null && item.chevron === true && item.variant !== 'danger';
 }
 
-function SettingsLabel({ item, labelId, descriptionId }: {
+function SettingsLabel({ item, labelId, descriptionId, onActionFocusVisibleChange }: {
   item: SettingsItemBase & SettingsLabelItem;
   labelId: string;
   descriptionId?: string;
+  onActionFocusVisibleChange?: (focused: boolean) => void;
 }) {
   const valueId = item.value != null ? `${labelId}-value` : undefined;
   const tone = item.variant === 'strong' ? styles.ValueStrong : styles.ValueMuted;
@@ -78,12 +79,16 @@ function SettingsLabel({ item, labelId, descriptionId }: {
       item.variant === 'strong' ? styles.ValueSize : styles.LinkSize, !item.disabled && styles.Link)}
       role={item.disabled ? 'link' : undefined}
       href={item.disabled ? undefined : item.href} tabIndex={item.disabled ? -1 : undefined}
-      aria-disabled={item.disabled || undefined}>{content}</a>;
+      aria-disabled={item.disabled || undefined}
+      onFocus={event => onActionFocusVisibleChange?.(event.currentTarget.matches(':focus-visible'))}
+      onBlur={() => onActionFocusVisibleChange?.(false)}>{content}</a>;
   }
   if (isRowButton(item)) {
     return <button {...actionProps} className={clsx(styles.Value, styles.Action, tone, styles.RowButton,
       item.variant === 'strong' ? styles.ValueSize : styles.LinkSize, !item.disabled && styles.Link)}
-      type="button" disabled={item.disabled} onClick={item.onClick}>{content}</button>;
+      type="button" disabled={item.disabled} onClick={item.onClick}
+      onFocus={event => onActionFocusVisibleChange?.(event.currentTarget.matches(':focus-visible'))}
+      onBlur={() => onActionFocusVisibleChange?.(false)}>{content}</button>;
   }
   const buttonTone = item.variant === 'danger' ? styles.DangerAction
     : clsx(styles.NeutralAction, item.variant === 'strong' ? styles.StrongAction : styles.ValueMuted);
@@ -91,11 +96,12 @@ function SettingsLabel({ item, labelId, descriptionId }: {
     type="button" disabled={item.disabled} onClick={item.onClick}>{content}</button>;
 }
 
-function SettingsControl({ item, controlId, labelId, descriptionId }: {
+function SettingsControl({ item, controlId, labelId, descriptionId, onActionFocusVisibleChange }: {
   item: SettingsItem;
   controlId: string;
   labelId: string;
   descriptionId?: string;
+  onActionFocusVisibleChange?: (focused: boolean) => void;
 }) {
   const controlProps = {
     id: controlId,
@@ -115,13 +121,15 @@ function SettingsControl({ item, controlId, labelId, descriptionId }: {
         className={clsx(styles.Input, item.inputProps?.className)}
         onChange={event => item.onChange(event.currentTarget.value)} />;
     case 'label':
-      return <SettingsLabel item={item} labelId={labelId} descriptionId={descriptionId} />;
+      return <SettingsLabel item={item} labelId={labelId} descriptionId={descriptionId}
+        onActionFocusVisibleChange={onActionFocusVisibleChange} />;
     case 'custom':
       return item.control;
   }
 }
 
 function SettingsRow({ item, controlId, separated }: { item: SettingsItem; controlId: string; separated: boolean }) {
+  const [actionFocusVisible, setActionFocusVisible] = useState(false);
   const labelId = `${controlId}-label`;
   const descriptionId = item.description != null ? `${controlId}-description` : undefined;
   const isLabel = item.type === 'label';
@@ -132,7 +140,7 @@ function SettingsRow({ item, controlId, separated }: { item: SettingsItem; contr
   const controlWidth = item.type === 'input' ? styles.InputWidths[item.inputWidth ?? 'wide'] : undefined;
   return (
     <div className={clsx(styles.Row, isStaticValue ? styles.CompactRow : styles.StandardRow,
-      separated && styles.Card, isActionRow && styles.ActionRow)}>
+      separated && styles.Card, isActionRow && styles.ActionRow, isActionRow && actionFocusVisible && styles.ActionRowFocus)}>
       {!separated && <Divider edge="bottom" tone="subtle" inset={16} />}
       <div className={clsx(styles.RowContent, (isDisplayRow || item.type === 'input') && styles.ValueBody,
         isActionRow && styles.ActionContent, item.disabled && styles.DisabledText)}>
@@ -146,7 +154,8 @@ function SettingsRow({ item, controlId, separated }: { item: SettingsItem; contr
       </div>
       <div className={clsx(styles.Control, (isDisplayRow || item.type === 'input') && styles.ValueControl,
         item.type === 'switch' && styles.SwitchControl, controlWidth)}>
-        <SettingsControl item={item} controlId={controlId} labelId={labelId} descriptionId={descriptionId} />
+        <SettingsControl item={item} controlId={controlId} labelId={labelId} descriptionId={descriptionId}
+          onActionFocusVisibleChange={isActionRow ? setActionFocusVisible : undefined} />
       </div>
     </div>
   );

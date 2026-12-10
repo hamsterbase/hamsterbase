@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hasOwn } from '@/base/utils/hasOwn';
 import {
   GoogleAuthRevokedError,
   type GoogleDriveTokenProvider,
@@ -55,7 +56,7 @@ export function writeGoogleDriveTokens(libraryScope: string, tokens: GoogleDrive
 
 export function deleteGoogleDriveTokens(libraryScope: string): void {
   const current = readAll();
-  if (!Object.hasOwn(current, libraryScope)) return;
+  if (!hasOwn(current, libraryScope)) return;
   delete current[libraryScope];
   writeAll(current);
 }

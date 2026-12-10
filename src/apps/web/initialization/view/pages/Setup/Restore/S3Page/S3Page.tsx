@@ -7,13 +7,16 @@ import { TitleDescription } from '@/initialization/view/shared/components/TitleD
 import { SetupStepIndicator } from '@/apps/web/initialization/view/shared/components/SetupStepIndicator/SetupStepIndicator';
 import {
   S3Fields,
+  type S3FieldValues,
   type S3FormSubmission,
 } from '@/initialization/view/shared/components/S3Fields/S3Fields';
+import { S3PairReceiveButton } from '@/initialization/view/shared/components/S3PairReceiveButton/S3PairReceiveButton';
 import { DESKTOP_SETUP_RESTORE_PATH } from '@/apps/web/initialization/view/shared/initializationRoutes';
 import { setupStyles } from '@/initialization/view/shared/styles/setupStyles';
 import { utilityStyles } from '@/initialization/view/shared/styles/utilityStyles';
 import { onboardingStyles } from '@/initialization/view/shared/styles/onboardingStyles';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
+import type { LibraryConnection } from '@/core/libraryConnectionQr';
 import { parseRecoveryPhrase } from '@/core/recoveryPhrase';
 import { useLibraryInitialization } from '@/apps/web/initialization/view/shared/hooks/useLibraryInitialization';
 import { ShieldCheck } from 'lucide-react';
@@ -29,7 +32,21 @@ export function S3Page() {
   const [phraseError, setPhraseError] = useState<string>();
   const [operationBusy, setOperationBusy] = useState(false);
   const [localError, setLocalError] = useState<string>();
+  const [paired, setPaired] = useState<{
+    readonly revision: number;
+    readonly values: S3FieldValues;
+  }>();
   const error = localError ?? library.error;
+
+  const applyPairedConnection = ({ name, config, recoveryPhrase }: LibraryConnection) => {
+    setPaired((previous) => ({
+      revision: (previous?.revision ?? 0) + 1,
+      values: { ...config, name, prefix: config.prefix ?? '' },
+    }));
+    setRestorePhrase(recoveryPhrase);
+    setPhraseError(undefined);
+    setLocalError(undefined);
+  };
 
   const restoreLibrary = async (submission: S3FormSubmission) => {
     if (operationBusy) return;
@@ -47,6 +64,7 @@ export function S3Page() {
       await library.restore({
         ...submission,
         recoveryPhrase,
+        viaPair: Boolean(paired),
       });
     } catch (cause) {
       setLocalError(errorMessage(cause));
@@ -92,7 +110,18 @@ export function S3Page() {
             title={localize('restore.title')}
             description={localize('restore.description')}
           />
-          <S3Fields formId={formId} busy={operationBusy} onSubmit={restoreLibrary} />
+          <S3PairReceiveButton
+            busy={operationBusy}
+            importedName={paired?.values.name}
+            onRead={applyPairedConnection}
+          />
+          <S3Fields
+            key={paired?.revision}
+            initialValues={paired?.values}
+            formId={formId}
+            busy={operationBusy}
+            onSubmit={restoreLibrary}
+          />
           <label className={onboardingStyles.PhraseField}>
             <span className={onboardingStyles.PhraseLabel}>{localize('restore.phraseLabel')}</span>
             <Textarea

@@ -133,10 +133,12 @@ export function ViewPage() {
     }
   };
 
+  const hasEmpty = webpageState.phase !== 'loading' && webpages.length === 0;
+
   return (
     <main
       ref={scrollRestorationService.bindScrollContainer}
-      className="m-page"
+      className={hasEmpty ? 'm-page has-empty' : 'm-page'}
       data-testid="mobile-view-page"
     >
       <MobileTopBar
@@ -173,7 +175,7 @@ export function ViewPage() {
           }
         />
       ) : (
-        <section className="m-section">
+        <section className="m-section m-section-list m-section-articles">
           <ul className="m-list m-article-list" data-testid="mobile-webpage-list">
             {webpages.map((webpage) => (
               <MobileWebpageRow

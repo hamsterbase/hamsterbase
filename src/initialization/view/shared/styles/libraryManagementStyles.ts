@@ -15,9 +15,9 @@ export const libraryManagementStyles = {
   EmptySecondaryRowWrap: 'relative',
   // 两个独立分组拼成一张卡片：去掉各自的卡片外观，相接处不留圆角（覆盖整行点击行的首尾圆角）。
   EmptySecondaryRowFirst:
-    '[&>div>div]:rounded-b-none! [&>div>div]:bg-transparent [&>div>div]:shadow-none',
+    '[&>div>div]:!rounded-b-none [&>div>div]:bg-transparent [&>div>div]:shadow-none',
   EmptySecondaryRowLast:
-    '[&>div>div]:rounded-t-none! [&>div>div]:bg-transparent [&>div>div]:shadow-none',
+    '[&>div>div]:!rounded-t-none [&>div>div]:bg-transparent [&>div>div]:shadow-none',
   Actions: 'flex w-full items-center justify-between gap-4',
   Error: cx(
     font.UiSmall,

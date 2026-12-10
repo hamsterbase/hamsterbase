@@ -58,5 +58,5 @@ export const tagPickerStyles = {
   CreateText: 'flex min-w-0 flex-1 items-center gap-1 whitespace-nowrap',
   CreateName: 'truncate text-hub-fg-faint',
   Empty: 'm-0 flex min-h-(--hub-row-height-md) items-center px-3.5 text-hub-md text-hub-fg-placeholder',
-  Error: 'm-0 border-t border-hub-border-subtle px-3.5 py-2 text-hub-sm text-hub-error-solid',
+  Error: 'm-0 border-0 border-t border-solid border-hub-border-subtle px-3.5 py-2 text-hub-sm text-hub-error-solid',
 } as const;

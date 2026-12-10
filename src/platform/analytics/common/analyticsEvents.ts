@@ -15,7 +15,7 @@ export type LibrarySetupAction = 'create' | 'restore' | 'experience';
 /** 资料库存储类型。 */
 export type LibrarySetupStorage = 'folder' | 's3' | 'google-drive' | 'memory';
 /** 建库或恢复使用的连接方式（云端建库/恢复时填写）。 */
-export type LibrarySetupMethod = 'manual' | 'qr' | 'oauth';
+export type LibrarySetupMethod = 'manual' | 'qr' | 'pair' | 'oauth';
 
 /** 网页保存来源。 */
 export type WebpageSaveSource =
@@ -69,6 +69,10 @@ export const ANALYTICS_EVENTS = {
   SYNC_QR_SHOWN: 'sync_qr_shown',
   /** 漏斗 4（跨端恢复）：在移动端恢复页成功扫描连接二维码并导入表单。 */
   SYNC_QR_SCANNED: 'sync_qr_scanned',
+  /** 漏斗 4（跨端恢复）：在设置页成功生成并展示 S3 一次性配对码。 */
+  SYNC_PAIR_SHOWN: 'sync_pair_shown',
+  /** 漏斗 4（跨端恢复）：在恢复页通过一次性配对码成功解密并导入表单。 */
+  SYNC_PAIR_RECEIVED: 'sync_pair_received',
   /** 功能开关：在桌面端设置中开启或关闭本地收件箱 HTTP 服务。 */
   INBOX_SERVER_TOGGLED: 'inbox_server_toggled',
   /** 漏斗 5（商业化转化）：HamsterBase Cloud 账户登录或注册成功。 */
@@ -108,6 +112,8 @@ export interface AnalyticsEventMap {
   };
   readonly [ANALYTICS_EVENTS.SYNC_QR_SHOWN]: undefined;
   readonly [ANALYTICS_EVENTS.SYNC_QR_SCANNED]: undefined;
+  readonly [ANALYTICS_EVENTS.SYNC_PAIR_SHOWN]: undefined;
+  readonly [ANALYTICS_EVENTS.SYNC_PAIR_RECEIVED]: undefined;
   readonly [ANALYTICS_EVENTS.INBOX_SERVER_TOGGLED]: {
     readonly enabled: boolean;
   };

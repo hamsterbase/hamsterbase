@@ -1,4 +1,5 @@
 .m-reader-appearance-panel {
+  max-height: min(65vh, calc(100vh - 48px - var(--hbm-inset-top)));
   max-height: min(65dvh, calc(100dvh - 48px - var(--hbm-inset-top)));
 }
 

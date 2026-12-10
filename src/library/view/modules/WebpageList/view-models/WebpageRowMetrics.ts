@@ -1,25 +1,28 @@
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import {
-  layout,
-  prepare,
+  layoutNextLineRange,
+  prepareWithSegments,
   setLocale as setPretextLocale,
-  type PreparedText,
+  type PreparedTextWithSegments,
 } from '@chenglou/pretext';
 import type { DesktopWebpageRowProps } from '@/library/view/modules/WebpageList/components/DesktopWebpageRow/DesktopWebpageRow';
 
-const TITLE_FONT_SIZE = '400 13px';
+const TITLE_FONT_SIZE = '500 13px';
 const TITLE_LINE_HEIGHT = 20;
 const TITLE_MAX_HEIGHT = TITLE_LINE_HEIGHT * 2;
-// 与 List.Item / ItemRow 一致：上下内边距 16 + 元信息 16 + 间距 4 + 行间距 4。
-const ROW_HEIGHT_WITHOUT_TITLE = 40;
+// 与 List.Item / ItemRow 一致：上下内边距 20 + 元信息 16 + 间距 6 + 行间距 4。
+const ROW_HEIGHT_WITHOUT_TITLE = 46;
+// 与 List.UnopenedDot 一致：5px 圆点 + 6px 右间距，仅占用首行可用宽度。
+const UNOPENED_DOT_INLINE_WIDTH = 11;
+const LINE_START = { segmentIndex: 0, graphemeIndex: 0 } as const;
 
-/** 虚拟列表的行高测量：标题字号、行高与内边距必须与 List 样式一致。 */
+/** 虚拟列表的行高测量：标题字号、字重、行高与内边距必须与 List 样式一致。 */
 export class WebpageRowMetrics {
   /** 标题左右内边距之和。 */
   static readonly titleHorizontalInset = 40;
   private static localeApplied = false;
   private static titleFont: string | undefined;
-  private readonly preparedTitles = new Map<string, PreparedText>();
+  private readonly preparedTitles = new Map<string, PreparedTextWithSegments>();
 
   constructor() {
     if (!WebpageRowMetrics.localeApplied) {
@@ -28,10 +31,10 @@ export class WebpageRowMetrics {
     }
   }
 
-  prepareTitle(title: string): PreparedText {
+  prepareTitle(title: string): PreparedTextWithSegments {
     const cached = this.preparedTitles.get(title);
     if (cached) return cached;
-    const prepared = prepare(title, WebpageRowMetrics.resolveTitleFont());
+    const prepared = prepareWithSegments(title, WebpageRowMetrics.resolveTitleFont());
     this.preparedTitles.set(title, prepared);
     return prepared;
   }
@@ -55,8 +58,14 @@ export class WebpageRowMetrics {
     if (!row || props.titleWidth <= 0) {
       return Math.ceil(ROW_HEIGHT_WITHOUT_TITLE + TITLE_MAX_HEIGHT);
     }
-    const measured = layout(row.preparedTitle, props.titleWidth, TITLE_LINE_HEIGHT).height;
-    const titleHeight = Math.max(TITLE_LINE_HEIGHT, Math.min(measured, TITLE_MAX_HEIGHT));
+    const firstLineWidth = row.webpage.isOpened
+      ? props.titleWidth
+      : Math.max(1, props.titleWidth - UNOPENED_DOT_INLINE_WIDTH);
+    const firstLine = layoutNextLineRange(row.preparedTitle, LINE_START, firstLineWidth);
+    const hasSecondLine =
+      firstLine !== null &&
+      layoutNextLineRange(row.preparedTitle, firstLine.end, props.titleWidth) !== null;
+    const titleHeight = hasSecondLine ? TITLE_MAX_HEIGHT : TITLE_LINE_HEIGHT;
     return Math.ceil(ROW_HEIGHT_WITHOUT_TITLE + titleHeight);
   };
 }

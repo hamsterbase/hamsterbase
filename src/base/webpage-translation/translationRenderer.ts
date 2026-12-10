@@ -112,6 +112,7 @@ export class TranslationRenderer {
     for (const view of this.views.get(id) ?? []) {
       if (this.doc.documentElement.dataset.hbTranslateMode !== 'off') this.preservePosition();
       view.host.dataset.status = status;
+      view.source.dataset.hbTranslationStatus = status;
       if (status === 'ready' && view.inlineCode.size) {
         view.content.replaceChildren(restoreInlineCode(view, text));
       } else {
@@ -139,6 +140,8 @@ export class TranslationRenderer {
       for (const { source, host } of group) {
         source.removeAttribute('data-hb-source');
         source.removeAttribute('data-hb-expanded');
+        source.removeAttribute('data-hb-translation-status');
+        source.removeAttribute('data-hb-annotated');
         host.remove();
       }
     }

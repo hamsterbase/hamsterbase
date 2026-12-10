@@ -1,5 +1,13 @@
 import './restoreLibraryPage.css';
-import { ChevronRight, CircleCheck, Cloud, Database, ScanLine, ShieldCheck } from 'lucide-react';
+import {
+  ChevronRight,
+  CircleCheck,
+  Cloud,
+  Database,
+  KeyRound,
+  ScanLine,
+  ShieldCheck,
+} from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { localize } from '@/base/locales/nls';
@@ -32,6 +40,7 @@ import type {
 } from '@/mobile/services/setup/mobileS3FormSchema';
 import { MobileS3Form } from '@/mobile/view/shared/components/MobileS3Form/MobileS3Form';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
+import { MobileLibraryPairReceiver } from './components/MobileLibraryPairReceiver/MobileLibraryPairReceiver';
 import { MobileLibraryQrScanner } from './components/MobileLibraryQrScanner/MobileLibraryQrScanner';
 import { MobileGoogleDriveRestoreSection } from './MobileGoogleDriveRestoreSection/MobileGoogleDriveRestoreSection';
 
@@ -51,8 +60,10 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [pairReceiverOpen, setPairReceiverOpen] = useState(false);
   const [scan, setScan] = useState<{
     revision: number;
+    source: 'qr' | 'pair';
     values: MobileS3FormValues;
   }>();
 
@@ -71,11 +82,13 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
     [],
   );
 
-  const useScannedConnection = useCallback(
-    ({ name, config, recoveryPhrase }: LibraryConnection) => {
-      analytics.track(ANALYTICS_EVENTS.SYNC_QR_SCANNED);
+  const applyImportedConnection = useCallback(
+    (source: 'qr' | 'pair', { name, config, recoveryPhrase }: LibraryConnection) => {
+      if (source === 'qr') analytics.track(ANALYTICS_EVENTS.SYNC_QR_SCANNED);
+      else analytics.track(ANALYTICS_EVENTS.SYNC_PAIR_RECEIVED);
       setScan((previous) => ({
         revision: (previous?.revision ?? 0) + 1,
+        source,
         values: { ...config, name, prefix: config.prefix ?? '' },
       }));
       setRestorePhrase(recoveryPhrase);
@@ -83,8 +96,17 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
       setError(undefined);
       setExisting(undefined);
       setScannerOpen(false);
+      setPairReceiverOpen(false);
     },
     [analytics],
+  );
+  const useScannedConnection = useCallback(
+    (connection: LibraryConnection) => applyImportedConnection('qr', connection),
+    [applyImportedConnection],
+  );
+  const usePairedConnection = useCallback(
+    (connection: LibraryConnection) => applyImportedConnection('pair', connection),
+    [applyImportedConnection],
   );
 
   if (!provider) {
@@ -153,7 +175,12 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
     }
     setBusy(true);
     try {
-      await setupService.restore({ ...submission, recoveryPhrase: parsed, viaQr: Boolean(scan) });
+      await setupService.restore({
+        ...submission,
+        recoveryPhrase: parsed,
+        viaQr: scan?.source === 'qr',
+        viaPair: scan?.source === 'pair',
+      });
     } catch (cause) {
       if (cause instanceof ExistingMobileLibraryError) setExisting(cause);
       setError(errorMessage(cause));
@@ -232,24 +259,59 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
 
       {provider === 's3' ? (
         <>
-          {setupService.canScanQr && (
-            <section className="m-section m-form-section">
+          <section className="m-section m-form-section">
+            <div className="m-restore-quick-actions">
+              {setupService.canScanQr && (
+                <button
+                  type="button"
+                  className="m-restore-scan-row"
+                  disabled={busy}
+                  data-testid="mobile-restore-scan-qr"
+                  onClick={() => setScannerOpen(true)}
+                >
+                  <span className="m-nav-row-icon" aria-hidden="true">
+                    <ScanLine size={18} strokeWidth={1.65} />
+                  </span>
+                  <span className="m-nav-row-body">
+                    <span className="m-nav-row-title">
+                      {localize(
+                        scan?.source === 'qr'
+                          ? 'libraryConnectionQr.rescan'
+                          : 'libraryConnectionQr.scan',
+                      )}
+                    </span>
+                    <span className="m-nav-row-subtitle is-wrap">
+                      {localize('libraryConnectionQr.scanDescription')}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    aria-hidden
+                    size={16}
+                    strokeWidth={1.75}
+                    className="m-nav-row-chevron"
+                  />
+                </button>
+              )}
               <button
                 type="button"
                 className="m-restore-scan-row"
                 disabled={busy}
-                data-testid="mobile-restore-scan-qr"
-                onClick={() => setScannerOpen(true)}
+                data-testid="mobile-restore-pair-code"
+                onClick={() => setPairReceiverOpen(true)}
               >
                 <span className="m-nav-row-icon" aria-hidden="true">
-                  <ScanLine size={18} strokeWidth={1.65} />
+                  <KeyRound size={18} strokeWidth={1.65} />
                 </span>
                 <span className="m-nav-row-body">
                   <span className="m-nav-row-title">
-                    {localize(scan ? 'libraryConnectionQr.rescan' : 'libraryConnectionQr.scan')}
+                    {localize(
+                      scan?.source === 'pair'
+                        ? 'libraryConnectionPair.receiveAgain'
+                        : 'libraryConnectionPair.receiveTitle',
+                    )}
                   </span>
                   <span className="m-nav-row-subtitle is-wrap">
-                    {localize('libraryConnectionQr.scanDescription')}
+                    {localize('libraryConnectionPair.receiveDescription')}
                   </span>
                 </span>
                 <ChevronRight
@@ -259,23 +321,23 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
                   className="m-nav-row-chevron"
                 />
               </button>
-              <p
-                className="m-restore-scan-result"
-                role="status"
-                data-testid="mobile-restore-scan-result"
-                hidden={!scan}
-              >
-                {scan ? (
-                  <>
-                    <CircleCheck aria-hidden size={16} strokeWidth={1.75} />
-                    <span>
-                      {localize('libraryConnectionQr.imported', { name: scan.values.name })}
-                    </span>
-                  </>
-                ) : null}
-              </p>
-            </section>
-          )}
+            </div>
+            <p
+              className="m-restore-scan-result"
+              role="status"
+              data-testid="mobile-restore-scan-result"
+              hidden={!scan}
+            >
+              {scan ? (
+                <>
+                  <CircleCheck aria-hidden size={16} strokeWidth={1.75} />
+                  <span>
+                    {localize('libraryConnectionQr.imported', { name: scan.values.name })}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          </section>
 
           <section className="m-section m-form-section">
             <MobileS3Form
@@ -411,6 +473,12 @@ export function RestoreLibraryPage({ provider }: { readonly provider?: RestorePr
         <MobileLibraryQrScanner
           onRead={useScannedConnection}
           onClose={() => setScannerOpen(false)}
+        />
+      )}
+      {provider === 's3' && pairReceiverOpen && (
+        <MobileLibraryPairReceiver
+          onRead={usePairedConnection}
+          onClose={() => setPairReceiverOpen(false)}
         />
       )}
     </main>

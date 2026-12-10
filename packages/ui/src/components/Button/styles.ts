@@ -18,7 +18,7 @@ export const buttonStyles = {
     secondary: clsx(
       'relative bg-hub-bg-panel text-hub-fg-control focus-visible:outline-offset-0',
       'enabled:hover:bg-hub-bg-hover',
-      'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit]',
+      'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[""]',
       'after:shadow-hub-sm enabled:hover:after:shadow-hub-sm-hover',
     ),
     ghost: 'bg-transparent text-hub-fg-control enabled:hover:bg-hub-bg-hover focus-visible:outline-offset-0',

@@ -44,11 +44,14 @@ export function InboxPage({ onImport }: { onImport(): void }) {
   );
 
   const readerState: MobileReaderLocationState = { backTo: MOBILE_INBOX_PATH };
+  const hasEmpty =
+    webpageState.phase === 'error' ||
+    (webpageState.phase !== 'loading' && unreadWebpages.length === 0);
 
   return (
     <main
       ref={scrollRestorationService.bindScrollContainer}
-      className="m-page"
+      className={hasEmpty ? 'm-page has-empty' : 'm-page'}
       data-testid="mobile-inbox-page"
     >
       <div className="m-page-header">
@@ -83,7 +86,7 @@ export function InboxPage({ onImport }: { onImport(): void }) {
           title={localize(counts.all > 0 ? 'library.emptyUnread' : 'library.empty')}
         />
       ) : (
-        <section className="m-section">
+        <section className="m-section m-section-list m-section-articles">
           <ul className="m-list m-article-list" data-testid="mobile-webpage-list">
             {unreadWebpages.map((webpage) => (
               <MobileWebpageRow

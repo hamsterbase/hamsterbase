@@ -48,6 +48,13 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
   get backgroundDownload() {
     return this.library?.info.backgroundDownload ?? false;
   }
+  get connectionExport() {
+    if (this.syncProvider !== 's3') return undefined;
+    return {
+      qr: async () => this.instance.connectionQr(),
+      load: async () => this.instance.connectionDetails(),
+    };
+  }
   private get instance() {
     if (!this.library) throw new Error(localize('folder.error.libraryClosed'));
     return this.library;

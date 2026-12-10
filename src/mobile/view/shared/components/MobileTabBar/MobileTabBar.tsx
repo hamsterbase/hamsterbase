@@ -78,6 +78,7 @@ export function MobileTabBar({ current }: MobileTabBarProps) {
 
   const hasSyncError = libraryService.getState().syncStatus === 'error';
   const searchActive = current === 'search';
+  const [searchFocused, setSearchFocused] = useState(false);
 
   // 只在同一底栏内切换搜索页与分区时播放胶囊收起/展开动画，从阅读器等二级页返回时直接显示。
   const [previous, setPrevious] = useState(current);
@@ -91,11 +92,16 @@ export function MobileTabBar({ current }: MobileTabBarProps) {
   const homeTab = current === 'search' ? readMobileSearchHomeTab(location.state) : current;
   const home = TABS.find((tab) => tab.id === homeTab) ?? TABS[0]!;
 
+  const dockClassName = [
+    'm-tabbar-dock',
+    searchActive ? 'is-search' : '',
+    searchFocused ? 'is-search-focused' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div
-      className={searchActive ? 'm-tabbar-dock is-search' : 'm-tabbar-dock'}
-      data-testid="mobile-tabbar"
-    >
+    <div className={dockClassName} data-testid="mobile-tabbar">
       {searchActive ? (
         <Link
           to={home.to}
@@ -151,7 +157,7 @@ export function MobileTabBar({ current }: MobileTabBarProps) {
         />
       )}
 
-      <MobileDockSearch active={searchActive} homeTab={homeTab} />
+      <MobileDockSearch active={searchActive} homeTab={homeTab} onFocusChange={setSearchFocused} />
     </div>
   );
 }

@@ -61,7 +61,7 @@ export function MobileTranslationConnectionForm({
     <>
       <form id={formId} noValidate onSubmit={(event) => void handleSubmit(event)}>
         <section className="m-section">
-          <h2 className="m-section-title">{localize('translation.connection')}</h2>
+          <h2 className="m-section-title m-form-title">{localize('translation.connection')}</h2>
           <div className="m-form">
             <label className="m-field">
               <span className="m-field-label">{localize('translation.baseUrl')}</span>

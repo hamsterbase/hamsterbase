@@ -47,11 +47,12 @@ export function CollectionPage() {
   const sort = browsingService.getSort(scope);
   const title = localize(collectionId === 'all' ? 'mobile.libraryAll' : 'mobile.libraryFavorites');
   const readerState: MobileReaderLocationState = { backTo: mobileCollectionPath(collectionId) };
+  const hasEmpty = webpageState.phase !== 'loading' && webpages.length === 0;
 
   return (
     <main
       ref={scrollRestorationService.bindScrollContainer}
-      className="m-page"
+      className={hasEmpty ? 'm-page has-empty' : 'm-page'}
       data-testid={`mobile-collection-page-${collectionId}`}
     >
       <MobileTopBar
@@ -74,7 +75,7 @@ export function CollectionPage() {
           )}
         />
       ) : (
-        <section className="m-section">
+        <section className="m-section m-section-list m-section-articles">
           <ul className="m-list m-article-list" data-testid="mobile-webpage-list">
             {webpages.map((webpage) => (
               <MobileWebpageRow

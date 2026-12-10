@@ -1,0 +1,92 @@
+.m-library-pair-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 184px;
+  padding: 12px 4px;
+  text-align: center;
+}
+
+.m-library-pair-title {
+  margin: 0;
+  color: var(--hb-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.m-library-pair-hint {
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.m-library-pair-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 240px;
+}
+
+.m-library-pair-code-input {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-library-pair-code-input::placeholder {
+  font-family: var(--m-font-ui);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--hb-faint);
+}
+
+.m-library-pair-code {
+  margin: 4px 0;
+  color: var(--hb-ink);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+.m-library-pair-error {
+  margin: 0;
+  color: var(--hb-danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.m-library-pair-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.m-library-pair-status {
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.m-library-pair-icon-danger {
+  color: var(--hb-danger);
+}
+
+.m-library-pair-icon-success {
+  color: var(--hb-success);
+}

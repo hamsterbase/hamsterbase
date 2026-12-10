@@ -1,4 +1,4 @@
 /* 移动端翻译服务三级页私有样式 */
-.m-translation-connection-page .m-section-title:has(+ .m-form) {
+.m-translation-connection-page .m-section-title.m-form-title {
   margin-bottom: 10px;
 }

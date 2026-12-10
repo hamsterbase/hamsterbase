@@ -16,7 +16,7 @@ export function PasswordInput({
   const id = providedId ?? generatedId;
   const [visible, setVisible] = useState(false);
   return (
-    <span className={clsx(styles.Root, className)} aria-invalid={props['aria-invalid']}>
+    <span className={clsx(styles.Root, disabled ? styles.Disabled : styles.Enabled, className)} aria-invalid={props['aria-invalid']}>
       <input {...props} id={id} type={visible ? 'text' : 'password'} disabled={disabled} className={styles.Input} />
       <button
         type="button" className={styles.Toggle}

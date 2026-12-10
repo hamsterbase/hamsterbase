@@ -33,6 +33,7 @@ export interface MobileRestoreLibraryInput {
   readonly name?: string;
   readonly recoveryPhrase: string;
   readonly viaQr?: boolean;
+  readonly viaPair?: boolean;
 }
 
 export interface MobileGoogleDriveLibraryInput {

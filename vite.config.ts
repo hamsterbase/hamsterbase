@@ -1,4 +1,4 @@
-import tailwindcss from '@tailwindcss/vite';
+import UnoCSS from 'unocss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
@@ -10,7 +10,7 @@ const uiRoot = realpathSync(path.join(appRoot, 'node_modules/@hamsterbase/ui'));
 const uiLinkedLocally = path.relative(appRoot, uiRoot).startsWith(`..${path.sep}`);
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), UnoCSS({ configFile: path.join(appRoot, 'uno.config.ts') })],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {

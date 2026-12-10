@@ -8,10 +8,6 @@
 }
 
 .hb-smart-nav > [data-sidebar-control]:focus-visible {
-  outline: none;
-}
-
-.hb-smart-nav:has(> [data-sidebar-control]:focus-visible) {
   outline: 2px solid var(--hb-accent);
   outline-offset: 2px;
 }

@@ -53,7 +53,7 @@ export function DesktopSmartViewDialog() {
 
   return (
     <Dialog
-      width={680}
+      width={640}
       dividers
       initialFocusRef={original ? ruleInputRef : nameInputRef}
       title={localize(original ? 'view.editDialogTitle' : 'view.createTitle')}
@@ -115,7 +115,6 @@ export function DesktopSmartViewDialog() {
               data-status={invalid ? 'error' : hasMatches ? 'matched' : 'idle'}
               className="hb-rule-badge"
             >
-              <span aria-hidden className="hb-rule-badge-dot" />
               {badge}
             </span>
           </div>
@@ -123,7 +122,7 @@ export function DesktopSmartViewDialog() {
             ref={ruleInputRef}
             id="view-rule"
             value={draft.rule}
-            rows={3}
+            rows={2}
             spellCheck={false}
             placeholder={localize('view.rulePlaceholder')}
             aria-invalid={invalid || undefined}
@@ -178,7 +177,7 @@ export function DesktopSmartViewDialog() {
         </section>
 
         <section className="hb-view-section">
-          <h3 className="hb-view-label">{localize('view.starters')}</h3>
+          <h3 className="hb-view-section-label">{localize('view.starters')}</h3>
           <div className="hb-rule-starter-grid">
             {ruleStarters.map((starter) => {
               const Icon = starterIcons[starter.name];
@@ -210,7 +209,7 @@ export function DesktopSmartViewDialog() {
 
         <section className="hb-view-ai-bar">
           <div className="min-w-0 flex-1">
-            <h3 className="hb-view-label">{localize('view.ai')}</h3>
+            <h3 className="hb-view-ai-title">{localize('view.ai')}</h3>
             <p className="m-0 mt-0.5 text-[12px] leading-4 text-muted">{localize('view.aiHelp')}</p>
           </div>
           <Button variant="secondary" size="sm" onClick={() => void controller.copyPrompt()}>

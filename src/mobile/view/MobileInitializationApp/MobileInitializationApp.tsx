@@ -1,6 +1,6 @@
 import '@hamsterbase/ui/mobile/styles.css';
 import '@/mobile/view/shared/styles/mobile.css';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import {
   MOBILE_SETUP_LEGACY_PATH,
   MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH,
@@ -18,11 +18,18 @@ import { RestoreLibraryPage } from '@/mobile/view/pages/Setup/RestoreLibraryPage
 import { SetupIndexPage } from '@/mobile/view/pages/Setup/SetupIndexPage/SetupIndexPage';
 import { MobileAppUpdateDialog } from '@/mobile/view/shared/components/MobileAppUpdateDialog/MobileAppUpdateDialog';
 import { MobileToastHost } from '@/mobile/view/shared/components/MobileToastHost/MobileToastHost';
+import { avoidKeyboard } from '@/mobile/view/MobileLibraryApp/avoidKeyboard';
 
 /** 移动端资料库初始化外壳：完全独立的移动端初始化路由。 */
 export function MobileInitializationApp() {
+  const location = useLocation();
+  const hasLegacyBottomBar = location.pathname === MOBILE_SETUP_LEGACY_PATH;
   return (
-    <div className="m-app" data-testid="mobile-initialization-app">
+    <div
+      ref={avoidKeyboard}
+      className={hasLegacyBottomBar ? 'm-app has-legacy-bottom-bar' : 'm-app'}
+      data-testid="mobile-initialization-app"
+    >
       <Routes>
         <Route path={MOBILE_SETUP_PATH} element={<SetupIndexPage />} />
         <Route path={MOBILE_SETUP_NEW_PATH} element={<NewLibraryPage key="choice" />} />

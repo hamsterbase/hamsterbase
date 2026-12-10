@@ -3,6 +3,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { ObjectStorage, ObjectStorageGetOptions } from '@hamsterbase-vendor/synapse';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 import { isValidGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { parseRecoveryPhrase } from '@/core/recoveryPhrase';
 import {
@@ -138,7 +139,7 @@ function buildMultipartBody(
   metadata: Record<string, unknown>,
   bytes: Uint8Array,
 ): { readonly contentType: string; readonly body: Uint8Array<ArrayBuffer> } {
-  const boundary = `hb_gdrive_${crypto.randomUUID().replace(/-/g, '')}`;
+  const boundary = `hb_gdrive_${randomUuid().replace(/-/g, '')}`;
   const encoder = new TextEncoder();
   const preamble = encoder.encode(
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(

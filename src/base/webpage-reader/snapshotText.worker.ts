@@ -1,4 +1,5 @@
 import { Parser } from 'htmlparser2';
+import { hasOwn } from '@/base/utils/hasOwn';
 import { parseSnapshot } from '@hamsterbase-vendor/snapshot-to-html/parse';
 import type { SnapshotFormat } from '@hamsterbase-vendor/snapshot-to-html';
 
@@ -30,7 +31,7 @@ self.onmessage = ({ data }: MessageEvent<{ bytes: ArrayBuffer; format: SnapshotF
         if (
           hiddenDepth ||
           hidden.has(tag) ||
-          Object.hasOwn(attrs, 'hidden') ||
+          hasOwn(attrs, 'hidden') ||
           attrs['aria-hidden'] === 'true'
         )
           hiddenDepth++;

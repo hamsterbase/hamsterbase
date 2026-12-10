@@ -2,6 +2,7 @@ import { ExistingMobileLibraryError } from '@/mobile/services/setup/mobileSetupS
 import { z } from 'zod';
 import { deriveLibraryScope } from '@hamsterbase-vendor/synapse';
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 import type { FolderCreation } from '@/core/folderLibrary';
 import type { MobileFiles } from '@/platform/mobile-host/common/mobileHost';
 import { findGoogleDriveLibraryManifest } from '@/services/synapse/common/createGoogleDriveRemote';
@@ -161,7 +162,7 @@ export class MobileWebviewLibraryRegistry implements PrivateLibraryRegistry {
         if (existing) throw new ExistingMobileLibraryError(existing.libraryId, existing.name);
       }
     }
-    const libraryId = crypto.randomUUID();
+    const libraryId = randomUuid();
     const folder = 'libraries/' + libraryId;
     const temporary = 'libraries/.tmp-' + libraryId;
     let published = false;

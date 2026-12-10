@@ -25,12 +25,15 @@ export interface FolderLibraryInfo {
   readonly syncTarget?: FolderSyncTarget;
   readonly googleDriveTarget?: FolderGoogleDriveSyncTarget;
 }
+export type FolderSyncProvider = 's3' | 'google-drive';
+
 export interface RecentFolder {
   readonly scope: string;
   readonly name: string;
   readonly folder: string;
   readonly open: boolean;
   readonly synced: boolean;
+  readonly syncProvider?: FolderSyncProvider;
   readonly error?: string;
 }
 export interface FolderCreation {
@@ -41,6 +44,7 @@ export interface FolderCreation {
   readonly googleDriveRestore?: boolean;
   readonly recoveryPhrase?: string;
   readonly backedUpRecoveryPhrase?: string;
+  readonly viaPair?: boolean;
 }
 export interface FolderSyncState {
   readonly status: 'local' | 'pending' | 'syncing' | 'ready' | 'error';

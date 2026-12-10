@@ -38,9 +38,10 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
   if (host.platform === 'android') await import('./styles/androidWindow.css');
   host.onBack(() => {
     if (element.inert) return;
+    const openDialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
     const dialog =
       document.activeElement?.closest<HTMLDialogElement>('dialog[open]') ??
-      Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1);
+      openDialogs[openDialogs.length - 1];
     if (dialog) {
       if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
     } else if (handleSetupBack?.()) {

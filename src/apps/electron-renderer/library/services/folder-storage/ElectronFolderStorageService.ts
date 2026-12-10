@@ -50,6 +50,9 @@ export class ElectronFolderStorageService implements FolderStorageService {
     await this.refresh();
     return tokens.email;
   }
+  connection() {
+    return this.bridge.folders.connection();
+  }
   connectionQr() {
     return this.bridge.folders.connectionQr();
   }

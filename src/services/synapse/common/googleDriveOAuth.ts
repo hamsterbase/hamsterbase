@@ -3,6 +3,7 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
 import { createTimeoutSignal } from '@/base/utils/abortSignal';
+import { randomUuid } from '@/base/utils/randomUuid';
 import {
   GoogleAuthRevokedError,
   GoogleOAuthCancelledError,
@@ -323,7 +324,7 @@ export async function authorizeGoogleDrive(
   const cloudOrigin = resolveGoogleOAuthCloudOrigin();
   const clientId = await resolveGoogleClientId(cloudOrigin, fetchImpl, env.signal);
   const redirectUri = `${cloudOrigin}/api/oauth/v1/google/callback`;
-  const sessionId = crypto.randomUUID();
+  const sessionId = randomUuid();
   const { codeVerifier, codeChallenge } = createPkcePair();
 
   const authUrl = new URL(resolveGoogleAuthEndpoint());

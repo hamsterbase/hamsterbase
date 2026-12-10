@@ -12,6 +12,7 @@ import { folderSyncLabel } from '@/core/folderSyncLabel';
 import { OPEN_CONFIRM_DIALOG_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
 import { GoogleDriveStorageSettings } from '@/library/view/shared/components/GoogleDriveStorageSettings/GoogleDriveStorageSettings';
+import { LibraryConnectionQrButton } from '@/library/view/shared/components/S3StorageSettings/components/LibraryConnectionQrButton/LibraryConnectionQrButton';
 import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
 
 export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage }) {
@@ -71,6 +72,21 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
         void storage
           .setBackgroundDownload(value)
           .catch((cause) => toast({ message: errorMessage(cause), variant: 'error' })),
+    });
+  }
+  if (storage.connectionExport) {
+    const connectionExport = storage.connectionExport;
+    items.push({
+      id: 'connection-qr',
+      type: 'custom',
+      title: localize('libraryConnectionQr.connectMobile'),
+      description: localize('libraryConnectionQr.connectMobileDescription'),
+      control: (
+        <LibraryConnectionQrButton
+          load={() => connectionExport.qr()}
+          loadConnection={() => connectionExport.load()}
+        />
+      ),
     });
   }
   if (storage.synced || storage.syncState.status === 'error') {

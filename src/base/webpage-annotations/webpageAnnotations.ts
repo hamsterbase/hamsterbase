@@ -241,10 +241,25 @@ export class WebpageAnnotationFrame {
         annotation.id,
       );
       if (annotation.note?.trim() && this.options.noteIconUrl) {
-        const last = this.highlighter.getDoms(annotation.id).at(-1);
+        const doms = this.highlighter.getDoms(annotation.id);
+        const last = doms[doms.length - 1];
         last?.classList.add('hamsterbase-annotation-note');
         last?.style.setProperty('--hamsterbase-note-icon', `url("${this.options.noteIconUrl}")`);
       }
+    }
+    this.syncAnnotatedSources();
+  }
+
+  private syncAnnotatedSources(): void {
+    const annotated = new Set<Element>();
+    for (const element of this.highlighter.getDoms()) {
+      if (!element.childNodes.length) continue;
+      const source = element.closest('[data-hb-source]');
+      if (source) annotated.add(source);
+    }
+    for (const source of this.document.querySelectorAll('[data-hb-source]')) {
+      if (annotated.has(source)) source.setAttribute('data-hb-annotated', 'true');
+      else source.removeAttribute('data-hb-annotated');
     }
   }
 

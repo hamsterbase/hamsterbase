@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { clsx } from 'clsx/lite';
 import { cssPx } from '../../utils/css';
+import { hidePopoverSafe, isPopoverOpen, showPopoverSafe } from '../../utils/popover';
 import {
   computeFloatingLayout,
   type FloatingAlign,
@@ -150,7 +151,7 @@ export function Popover({
   const close = useCallback(
     (shouldRestoreFocus: boolean) => {
       const surface = getPopoverSurface();
-      if (surface?.matches(':popover-open')) surface.hidePopover();
+      hidePopoverSafe(surface);
       if (shouldRestoreFocus && triggerNodeRef.current?.isConnected) {
         triggerNodeRef.current.focus({ preventScroll: true });
       }
@@ -174,7 +175,7 @@ export function Popover({
     const surface = getPopoverSurface();
     const panel = popupNodeRef.current;
     const anchorEl = resolveAnchorElement(anchor, triggerNodeRef.current);
-    if (!surface || !panel || !anchorEl || !surface.matches(':popover-open')) return;
+    if (!surface || !panel || !anchorEl || !isPopoverOpen(surface)) return;
 
     const observer = resizeObserverRef.current;
     if (observer && observedAnchorRef.current !== anchorEl) {
@@ -251,7 +252,7 @@ export function Popover({
     const instanceId = instanceIdRef.current!;
     openPopovers.push(instanceId);
 
-    if (!surface.matches(':popover-open')) surface.showPopover();
+    showPopoverSafe(surface);
 
     const observer = new ResizeObserver(() => placeRef.current());
     resizeObserverRef.current = observer;
@@ -271,7 +272,7 @@ export function Popover({
       resizeObserverRef.current = null;
       observedAnchorRef.current = null;
       backdropPointerDownRef.current = false;
-      if (surface.matches(':popover-open')) surface.hidePopover();
+      hidePopoverSafe(surface);
     };
   }, [open, backdrop, autoFocus, initialFocusRef]);
 
@@ -293,7 +294,7 @@ export function Popover({
 
     const onPointerDown = (event: globalThis.PointerEvent) => {
       if (!closeOnOutsideClickRef.current) return;
-      if (openPopovers.at(-1) !== instanceId) return;
+      if (openPopovers[openPopovers.length - 1] !== instanceId) return;
       const target = event.target;
       if (target instanceof Node) {
         if (panel.contains(target)) return;
@@ -315,7 +316,7 @@ export function Popover({
       ) {
         return;
       }
-      if (openPopovers.at(-1) !== instanceId) return;
+      if (openPopovers[openPopovers.length - 1] !== instanceId) return;
       event.preventDefault();
       event.stopPropagation();
       closeRef.current(restoreFocusRef.current);

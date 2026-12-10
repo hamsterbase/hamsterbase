@@ -21,7 +21,7 @@ export const sidebarGroupStyles = {
   ),
   Sortable: clsx(
     'relative data-[dragging=true]:opacity-50',
-    'data-[drop-edge]:after:pointer-events-none data-[drop-edge]:after:absolute data-[drop-edge]:after:inset-x-2',
+    'data-[drop-edge]:after:pointer-events-none data-[drop-edge]:after:absolute data-[drop-edge]:after:inset-x-2 data-[drop-edge]:after:content-[""]',
     'data-[drop-edge]:after:h-0.5 data-[drop-edge]:after:bg-hub-focus-ring',
     'data-[drop-edge=top]:after:top-0 data-[drop-edge=bottom]:after:bottom-0',
   ),

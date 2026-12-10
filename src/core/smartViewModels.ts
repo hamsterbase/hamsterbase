@@ -1,5 +1,6 @@
 import { LoroDoc, LoroMap } from 'loro-crdt';
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 import {
   BUILTIN_WEBPAGE_FILTERS,
   isWebpageSortDirection,
@@ -91,7 +92,7 @@ export class SmartViewDocument {
     });
   }
   create(input: SmartViewInput): string {
-    const id = crypto.randomUUID(),
+    const id = randomUuid(),
       now = Date.now();
     const map = this.list.pushContainer(new LoroMap());
     for (const [key, value] of Object.entries({
@@ -143,7 +144,7 @@ export class SmartViewDocument {
     const { index } = this.editable(id, entries);
     // 拖拽和 Loro.move 都使用最终下标，目标可见视图的原始下标即为落点。
     const visibleIndices = entries.flatMap((entry, i) => (isVisibleView(entry) ? [i] : []));
-    const target = visibleIndices.at(Math.max(0, Math.min(toIndex, visibleIndices.length - 1)))!;
+    const target = visibleIndices[Math.max(0, Math.min(toIndex, visibleIndices.length - 1))]!;
     if (target !== index) this.list.move(index, target);
   }
 }

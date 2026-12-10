@@ -2,6 +2,7 @@ import {
   cloneElement, useCallback, useId, useLayoutEffect, useRef, useState,
   type FocusEvent, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, type Ref,
 } from 'react';
+import { hidePopoverSafe, isTopLayerElement, showPopoverSafe } from '../../utils/popover';
 import { registerTooltip, type TooltipHandle } from './coordinator';
 import { computeTooltipLayout } from './layout';
 import { tooltipStyles as styles } from './styles';
@@ -53,7 +54,7 @@ function isVisible(node: Element, rect: DOMRect, viewport: { width: number; heig
       }
     }
     // Top-layer elements escape outer clipping, but can still clip their own descendants.
-    if (ancestor.matches(':popover-open, :modal, :fullscreen')) break;
+    if (isTopLayerElement(ancestor)) break;
   }
   return bottom > top && right > left;
 }
@@ -122,13 +123,13 @@ export function Tooltip({ children, content, shortcut, side = 'bottom', align = 
   useLayoutEffect(() => {
     const panel = popup.current;
     if (!open || !panel) return;
-    panel.showPopover();
+    showPopoverSafe(panel);
     place.current();
     const observer = new ResizeObserver(() => place.current());
     observer.observe(panel);
     return () => {
       observer.disconnect();
-      if (panel.matches(':popover-open')) panel.hidePopover();
+      hidePopoverSafe(panel);
     };
   }, [open]);
   // Side or align changed while open.
@@ -156,7 +157,7 @@ export function Tooltip({ children, content, shortcut, side = 'bottom', align = 
       onClick: chain(host.onClick, () => handle.current?.dismiss()),
     })}
     {!disabled && (
-      <span ref={popup} id={id} role="tooltip" popover="manual" tabIndex={-1} className={styles.Popup}
+      <span ref={popup} id={id} role="tooltip" popover="manual" data-open={open || undefined} tabIndex={-1} className={styles.Popup}
         onPointerEnter={() => handle.current?.popupEnter()} onPointerLeave={() => handle.current?.popupLeave()}>
         <span className={styles.Content}>{content}</span>
         {keys && (

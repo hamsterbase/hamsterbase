@@ -16,10 +16,8 @@ export const selectStyles = {
     'hbm:[border:0] hbm:bg-transparent hbm:px-3 hbm:py-2 hbm:text-start hbm:[font-family:inherit] hbm:text-md hbm:text-fg',
     'hbm:enabled:active:bg-pressed hbm:outline-none hbm:disabled:opacity-50',
   ),
-  Radio: clsx(
-    'hbm:box-border hbm:size-4 hbm:shrink-0 hbm:rounded-full hbm:border-[1.5px] hbm:border-solid hbm:border-faint',
-    'hbm:in-aria-pressed:border-fg hbm:in-aria-pressed:bg-[radial-gradient(circle,var(--hbm-fg)_0_42%,transparent_46%)]',
-  ),
+  Radio: 'hbm:box-border hbm:size-4 hbm:shrink-0 hbm:rounded-full hbm:border-[1.5px] hbm:border-solid hbm:border-faint',
+  RadioSelected: 'hbm:border-fg hbm:bg-[radial-gradient(circle,var(--hbm-fg)_0_42%,transparent_46%)]',
   OptionLabel: 'hbm:min-w-0 hbm:flex-1 hbm:wrap-anywhere',
   Meta: 'hbm:shrink-0 hbm:text-sm hbm:text-muted-fg',
 } as const;

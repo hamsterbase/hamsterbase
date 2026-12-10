@@ -1,3 +1,5 @@
+import { throwIfAborted } from '@/base/utils/abortSignal';
+
 export async function estimateIndexedDbBytes(name: string, signal: AbortSignal): Promise<number> {
   const prefix = `${name}-v`;
   // 兼容不支持枚举数据库的浏览器，使用当前 Synapse 后端的版本后缀。
@@ -13,11 +15,11 @@ export async function estimateIndexedDbBytes(name: string, signal: AbortSignal):
       : [`${name}-v3`];
   let bytes = 0;
   for (const database of databases) {
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     const db = await openExistingDatabase(database);
     if (!db) continue;
     try {
-      signal.throwIfAborted();
+      throwIfAborted(signal);
       bytes += await measureRecords(db, signal);
     } finally {
       db.close();

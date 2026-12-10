@@ -1,4 +1,10 @@
-/* 扫码入口沿用设置分组的浅灰圆角行，图标与说明文案与初始化入口列表保持一致。 */
+/* 扫码与配对码快捷填入区：沿用设置分组的浅灰圆角行，图标与说明文案与初始化入口列表保持一致。 */
+.m-restore-quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .m-restore-scan-row {
   display: flex;
   align-items: center;
@@ -40,6 +46,7 @@
   margin: 10px 0 0;
   padding: 10px var(--m-inset);
   border-radius: 12px;
+  background: rgba(var(--hb-success-rgb), 0.1);
   background: color-mix(in srgb, var(--hb-success) 10%, var(--hb-surface));
   color: var(--hb-ink);
   font-size: 13px;

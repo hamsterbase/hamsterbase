@@ -25,7 +25,7 @@ export function LinkImportFields({ draft }: { draft: LinkFields }) {
       {!draft.confirmation && (
         <div className="hb-link-field">
           <label htmlFor="hb-import-url">{localize('import.url')}</label>
-          <div className="hb-link-input">
+          <div className={draft.canPaste !== false ? 'hb-link-input' : 'hb-link-input is-no-paste'}>
             <input
               id="hb-import-url"
               data-testid="import-url"

@@ -1,10 +1,11 @@
+import { Star } from 'lucide-react';
 import { WebpageKindIcon } from '@/base/react/webpage-import/WebpageKindIcon/WebpageKindIcon';
 import { useCallback, useRef, useState } from 'react';
 import { Menu } from '@hamsterbase/ui';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import { useMenu } from '@/library/view/shared/hooks/useMenu';
 import { menuStyles } from '@/library/view/shared/styles/menuStyles';
-import type { PreparedText } from '@chenglou/pretext';
+import type { PreparedTextWithSegments } from '@chenglou/pretext';
 import type { RowComponentProps } from 'react-window';
 import { localize } from '@/base/locales/nls';
 import type { CatalogEntry } from '@/core/documentModels';
@@ -94,23 +95,34 @@ export function DesktopWebpageRow({
         onClick={() => onSelect(webpage.id)}
         tabIndex={-1}
       >
-        <span className={listStyles.ItemTitle} title={webpage.title}>
+        <span
+          className={cx(
+            listStyles.ItemTitle,
+            webpage.isRead && !selected ? listStyles.ItemTitleMuted : listStyles.ItemTitleInk,
+          )}
+          title={webpage.title}
+        >
+          {webpage.isOpened ? null : <span className={listStyles.UnopenedDot} aria-hidden />}
           {webpage.title}
         </span>
         <span className={listStyles.ItemMeta}>
-          <WebpageKindIcon fileType={webpage.fileType} />
+          <WebpageKindIcon fileType={webpage.fileType} size={11} strokeWidth={1.5} />
           <span className={listStyles.ItemDomain}>
             {webpageDomain(webpage.url) || localize('library.localSnapshot')}
           </span>
-          <span>·</span>
-          <span>{dateFormatter.format(webpage.importedAt)}</span>
-          {webpage.fileType === 'url' ? null : (
-            <span className={listStyles.Kind}>
-              · {webpage.fileType === 'webarchive' ? 'WebArchive' : webpage.fileType.toUpperCase()}
-            </span>
-          )}
+          <span className={listStyles.ItemMetaTrail}>
+            {webpage.isFavorite ? (
+              <Star
+                aria-hidden
+                size={10.5}
+                strokeWidth={1.7}
+                fill="currentColor"
+                className={listStyles.FavoriteIcon}
+              />
+            ) : null}
+            <span className={listStyles.ItemDate}>{dateFormatter.format(webpage.importedAt)}</span>
+          </span>
         </span>
-        {webpage.isOpened ? null : <span className={listStyles.UnopenedDot} aria-hidden />}
       </button>
       {anchor ? (
         <Menu
@@ -138,7 +150,7 @@ export function DesktopWebpageRow({
 }
 
 interface DesktopWebpageListRow {
-  readonly preparedTitle: PreparedText;
+  readonly preparedTitle: PreparedTextWithSegments;
   readonly webpage: CatalogEntry;
 }
 

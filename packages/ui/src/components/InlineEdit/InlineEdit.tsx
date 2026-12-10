@@ -65,6 +65,7 @@ export function InlineEdit({
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const [focusVisible, setFocusVisible] = useState(false);
 
   const errorId = useId();
   const valueRef = useRef<HTMLSpanElement>(null);
@@ -193,6 +194,7 @@ export function InlineEdit({
     setInitialValue(value);
     setDraft(value);
     setError(undefined);
+    setFocusVisible(false);
     setEditing(true);
   };
 
@@ -324,7 +326,11 @@ export function InlineEdit({
 
   return (
     <div className={clsx(styles.Root, className)}>
-      <Tag className={clsx(styles.Row, textClassName)} onClick={handleDisplayClick}>
+      <Tag
+        className={clsx(styles.Row, textClassName)}
+        data-focus-visible={focusVisible || undefined}
+        onClick={handleDisplayClick}
+      >
         <span
           {...dataAttributes}
           ref={bindValue}
@@ -336,6 +342,8 @@ export function InlineEdit({
             isEmpty && (trailing ? styles.TriggerEmptyInline : styles.TriggerEmpty),
             needsLinePlaceholder && styles.TriggerLinePlaceholder,
           )}
+          onFocus={(event) => setFocusVisible(event.currentTarget.matches(':focus-visible'))}
+          onBlur={() => setFocusVisible(false)}
           onKeyDown={handleDisplayKeyDown}
         >
           {value ? (

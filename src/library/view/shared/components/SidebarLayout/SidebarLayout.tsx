@@ -130,7 +130,7 @@ export function SidebarLayout({
           data-collapsed={hidden}
           className={cx(
             sidebarLayoutStyles.Sidebar,
-            compact && 'absolute! inset-y-0 left-10 z-30 shadow-md',
+            compact && '!absolute inset-y-0 left-10 z-30 shadow-md',
           )}
           style={{ width: hidden ? 0 : width, visibility: hidden ? 'hidden' : 'visible' }}
         >

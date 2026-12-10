@@ -15,14 +15,23 @@ const payload = z.object({
 export type LibraryConnection = Omit<z.infer<typeof payload>, 'type' | 'version'>;
 export type LibraryConnectionQr = readonly (readonly boolean[])[];
 
-export function encodeLibraryConnectionQr(connection: LibraryConnection): LibraryConnectionQr {
+export function serializeLibraryConnection(connection: LibraryConnection): string {
   const result = payload.safeParse({ ...connection, type: 'hamsterbase-library', version: 1 });
   if (result.success) {
-    try {
-      return encode(JSON.stringify(result.data), { ecc: 'L', boostEcc: true, border: 4 }).data;
-    } catch {
-      // 编码失败时统一提示，避免将凭据作为错误详情跨进程或写入日志。
-    }
+    return JSON.stringify(result.data);
+  }
+  throw new Error(localize('libraryConnectionQr.generateFailed'));
+}
+
+export function encodeLibraryConnectionQr(connection: LibraryConnection): LibraryConnectionQr {
+  try {
+    return encode(serializeLibraryConnection(connection), {
+      ecc: 'L',
+      boostEcc: true,
+      border: 4,
+    }).data;
+  } catch {
+    // 编码失败时统一提示，避免将凭据作为错误详情跨进程或写入日志。
   }
   throw new Error(localize('libraryConnectionQr.generateFailed'));
 }

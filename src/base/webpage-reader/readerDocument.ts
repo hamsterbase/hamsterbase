@@ -120,7 +120,7 @@ export async function createReaderDocument(
     `<!doctype html><html lang="${escapeHtml(lang)}" data-theme="${theme}" data-reader-theme="${paperTheme}" data-hb-translate-mode="off" style="${escapeHtml(style)}"><head><meta charset="utf-8">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<base href="${base}">`,
-    `<style>@layer hast {${hastStyle}}</style><style>${readerStyle}</style>`,
+    `<style>${hastStyle}</style><style>${readerStyle}</style>`,
     `</head><body>${body}</body></html>`,
   ].join('');
 }

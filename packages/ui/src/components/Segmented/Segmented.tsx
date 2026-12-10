@@ -35,7 +35,7 @@ export function Segmented<T extends string>({ items, value, onChange, disabled, 
           const current = enabled.findIndex(item => item.value === itemValue);
           const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
           const forward = (event.key === 'ArrowRight') !== rtl;
-          const next = event.key === 'Home' ? enabled[0] : event.key === 'End' ? enabled.at(-1)
+          const next = event.key === 'Home' ? enabled[0] : event.key === 'End' ? enabled[enabled.length - 1]
             : enabled[(current + (forward ? 1 : -1) + enabled.length) % enabled.length];
           if (!next) return;
           if (next.value !== value) onChange(next.value);

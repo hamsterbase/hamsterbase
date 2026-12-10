@@ -1,5 +1,5 @@
 /* 由字段行绘制焦点框，让换行文字共用一个轮廓。 */
-.hub-inline-edit-row:has(> .hub-inline-edit-trigger:focus-visible) {
+.hub-inline-edit-row[data-focus-visible] {
   outline: 1px solid var(--hub-focus-ring);
   outline-offset: -1px;
 }

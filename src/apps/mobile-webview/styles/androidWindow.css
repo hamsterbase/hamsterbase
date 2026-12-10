@@ -4,4 +4,6 @@ body {
   --hbm-inset-right: var(--m-safe-right);
   --hbm-inset-bottom: var(--m-safe-bottom);
   --hbm-inset-left: var(--m-safe-left);
+  /* Android 底部三键导航栏与手势条上方额外留出 10px 间距，避免悬浮底栏贴边裁切边框。 */
+  --m-tabbar-bottom: calc(var(--m-safe-bottom) + 10px);
 }

@@ -10,11 +10,8 @@ export const settingsGroupStyles = {
   StandardRow: 'min-h-16',
   CompactRow: 'min-h-15',
   // 链接和带箭头的按钮整行可点击：悬停高亮整行，键盘焦点框画在行上。
-  ActionRow: clsx(
-    'first:rounded-t-(--hub-radius-card) last:rounded-b-(--hub-radius-card) hover:bg-hub-bg-hover',
-    'has-[>div>a:focus-visible]:outline-1 has-[>div>a:focus-visible]:outline-solid has-[>div>a:focus-visible]:outline-hub-focus-ring',
-    'has-[>div>button:focus-visible]:outline-1 has-[>div>button:focus-visible]:outline-solid has-[>div>button:focus-visible]:outline-hub-focus-ring',
-  ),
+  ActionRow: 'first:rounded-t-(--hub-radius-card) last:rounded-b-(--hub-radius-card) hover:bg-hub-bg-hover',
+  ActionRowFocus: 'outline-1 outline-solid outline-hub-focus-ring',
   RowContent: 'flex min-w-0 flex-1 items-center gap-3',
   Body: 'flex min-w-0 flex-1 flex-col wrap-anywhere',
   BodyGap: 'gap-0.75',
@@ -29,10 +26,7 @@ export const settingsGroupStyles = {
   Control: 'flex min-w-0 max-w-full flex-none items-center',
   SwitchControl: 'pe-1.5',
   ValueBody: 'basis-40',
-  ActionContent: clsx(
-    'pointer-events-none relative z-(--hub-z-raised)',
-    '[&_:where(a,button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable=false]),[tabindex],[role=button],[role=link])]:pointer-events-auto',
-  ),
+  ActionContent: 'hub-settings-action-content pointer-events-none relative z-(--hub-z-raised)',
   ValueControl: 'ms-auto justify-end',
   InputWidths: { compact: 'w-45', wide: 'w-64' },
   Input: 'leading-[normal]',

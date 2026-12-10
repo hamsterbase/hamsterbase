@@ -1,11 +1,7 @@
 @import './tokens.css';
 @import './internal-tokens.css';
-@import './theme.css';
 @import '../components/Dialog/dialog.css';
 @import '../components/InlineEdit/inline-edit.css';
+@import '../components/SettingsGroup/settings-group.css';
 @import '../components/Spinner/spinner.css';
 @import '../components/Toast/toast.css';
-
-/* 相对本文件扫描组件源码，消费项目无需配置外部源码路径。 */
-@source '../components';
-@source '../utils';

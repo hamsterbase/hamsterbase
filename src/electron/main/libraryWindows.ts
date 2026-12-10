@@ -116,6 +116,7 @@ export class LibraryWindows {
       folder: entry.folder,
       name: entry.name,
       synced: entry.synced,
+      syncProvider: entry.syncProvider,
       open: !!this.byFolder(entry.folder),
       error: this.failures.get(entry.folder),
     }));
@@ -506,17 +507,22 @@ export class LibraryWindows {
     void this.checkRecentFolders();
   }
   private async checkRecentFolders() {
+    let metadataChanged = false;
     for (const entry of this.registry.recent) {
       if (this.byFolder(entry.folder)) continue;
       try {
         const source = await inspectFolder(entry.folder);
         if (source.scope !== entry.scope) throw new Error(localize('folder.error.markerMismatch'));
+        if (this.registry.syncMetadata(entry.folder, source.syncProvider)) {
+          metadataChanged = true;
+        }
         this.failures.delete(entry.folder);
       } catch (error) {
         if (this.registry.get(entry.folder)?.scope === entry.scope)
           this.failures.set(entry.folder, (error as Error).message);
       }
     }
+    if (metadataChanged) void this.registry.save().catch(console.error);
     this.notify('libraries');
   }
   private async openFolder(folder: string, expected?: string, fromPicker = false, hidden = false) {
@@ -683,6 +689,7 @@ export class LibraryWindows {
         lib.setSyncPaused(paused);
       },
       cacheBytes: () => library().cacheBytes(),
+      connection: async () => library().connectionDetails(),
       connectionQr: async () => library().connectionQr(),
     };
   }

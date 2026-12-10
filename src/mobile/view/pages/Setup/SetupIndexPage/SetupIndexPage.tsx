@@ -123,7 +123,7 @@ export function SetupIndexPage() {
   );
 
   return (
-    <main className="m-page" data-testid="mobile-setup-page">
+    <main className="m-page is-no-topbar" data-testid="mobile-setup-page">
       <div className="m-setup-toolbar">
         <span className="m-setup-brand">HamsterBase</span>
         <div className="m-setup-toolbar-actions">

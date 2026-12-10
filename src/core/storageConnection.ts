@@ -1,4 +1,5 @@
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 
 export interface S3ConnectionConfig {
   readonly endpoint: string;
@@ -61,7 +62,7 @@ export function createMemoryStorageConnection(
   return {
     kind: 'memory',
     displayName: input.displayName?.trim() || localize('library.experienceDefaultName'),
-    id: input.id ?? crypto.randomUUID(),
+    id: input.id ?? randomUuid(),
   };
 }
 

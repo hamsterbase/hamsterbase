@@ -1,40 +1,7 @@
 @import '@hamsterbase/ui/styles.css';
-@import 'tailwindcss';
 @import './base/styles/theme.css';
 
-/* 公开仓库在 packages/ui 附带 UI 源码，样式已由 @hamsterbase/ui 包提供，不参与扫描。 */
-@source not '../packages/ui';
-
-/* 设置分组标题的下边距需要排在应用生成的 m-0 之后。 */
-@source inline('mb-3');
-
-@theme inline {
-  --color-accent-hover: var(--hb-accent-hover);
-  --color-selection-active: var(--hb-selection-active);
-  --color-control: var(--hb-control);
-  --color-control-hover: var(--hb-control-hover);
-  --color-input: var(--hb-input);
-  --color-input-line: var(--hb-input-line);
-  --color-separator: var(--hb-separator);
-  --color-accent: var(--hb-accent);
-  --color-accent-soft: var(--hb-accent-soft);
-  --color-accent-contrast: var(--hb-accent-contrast);
-  --color-canvas: var(--hb-canvas);
-  --color-frame: var(--hb-frame);
-  --color-surface: var(--hb-surface);
-  --color-surface-alt: var(--hb-surface-alt);
-  --color-soft: var(--hb-soft);
-  --color-selected: var(--hb-selected);
-  --color-ink: var(--hb-ink);
-  --color-body: var(--hb-body);
-  --color-muted: var(--hb-muted);
-  --color-faint: var(--hb-faint);
-  --color-line: var(--hb-line);
-  --color-success: var(--hb-success);
-  --color-danger: var(--hb-danger);
-  --color-danger-contrast: var(--hb-danger-contrast);
-  --color-overlay: var(--hb-overlay);
-  --color-snapshot-canvas: var(--hb-snapshot-canvas);
+:root {
   --font-ui: var(--hb-font-ui);
   --font-editorial: var(--hb-font-ui);
   --font-metadata: var(--hb-font-mono);
@@ -48,9 +15,6 @@
   --text-badge: 10px;
   --radius-control: 8px;
   --radius-panel: 12px;
-}
-
-:root {
   /* 组件库沿用产品的主题颜色、字体和控件阴影。 */
   --font-sans: var(--font-ui);
   --hub-font-size-xs: var(--text-detail);
@@ -212,14 +176,19 @@ textarea:focus-visible {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--hb-muted) 45%, transparent);
+  border-radius: 9999px;
+  background: rgba(var(--hb-muted-rgb), 0.28);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--hb-muted-rgb), 0.48);
   background-clip: padding-box;
 }
 

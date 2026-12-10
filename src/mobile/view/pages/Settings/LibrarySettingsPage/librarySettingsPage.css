@@ -7,6 +7,6 @@
   white-space: nowrap;
 }
 
-.m-library-settings-page span:has(> .m-library-sync-status) {
+.m-library-sync-section [role='group'] > div > div:first-child > span:last-child {
   flex-shrink: 0;
 }

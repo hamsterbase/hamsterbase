@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite';
-import tailwindcss from '@tailwindcss/vite';
+import UnoCSS from 'unocss/vite';
+import { createDesktopUnoConfig, createMobileUnoConfig } from './uno.config.ts';
 
 export default defineConfig(({ mode }) => ({
-  plugins: [tailwindcss()],
+  plugins: [UnoCSS({ configFile: false, ...(mode === 'mobile' ? createMobileUnoConfig() : createDesktopUnoConfig()) })],
   build: {
+    target: ['chrome87', 'es2020'],
     outDir: mode === 'mobile' ? 'dist/mobile' : 'dist',
     lib: {
       entry: mode === 'mobile' ? 'src/mobile/library.ts' : 'src/library.ts',

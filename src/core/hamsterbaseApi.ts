@@ -1,4 +1,5 @@
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 import {
   displayAnnotationColor,
   type WebpageAnnotationColor,
@@ -177,8 +178,8 @@ export function mapHamsterbaseHighlights(
     const rawId =
       typeof item.highlightId === 'string' && item.highlightId.trim()
         ? item.highlightId.trim()
-        : crypto.randomUUID();
-    const id = seenIds.has(rawId) ? crypto.randomUUID() : rawId;
+        : randomUuid();
+    const id = seenIds.has(rawId) ? randomUuid() : rawId;
     seenIds.add(id);
     const editTime = normalizeHamsterbaseTimestamp(item.editTime);
     const createdAt =

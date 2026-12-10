@@ -38,6 +38,14 @@ export function mountWebLibraryApp(
         configuredLibrary && s3Storage ? (
           <S3StorageSettings
             config={s3Storage.config}
+            connection={async () => ({
+              name:
+                configuredLibrary.name?.trim() ||
+                s3Storage.displayName ||
+                localize('library.title'),
+              config: s3Storage.config,
+              recoveryPhrase: configuredLibrary.recoveryPhrase,
+            })}
             connectionQr={async () =>
               encodeLibraryConnectionQr({
                 name:

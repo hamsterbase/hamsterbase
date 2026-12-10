@@ -1,3 +1,4 @@
+import { randomUuid } from '@/base/utils/randomUuid';
 import {
   createFsLocalBackend,
   createFsRecordStore,
@@ -5,7 +6,7 @@ import {
 } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
 
 export async function writeFolderJson(fs: FsLike, path: string, value: unknown) {
-  const temporary = path.slice(0, path.lastIndexOf('/') + 1) + '.tmp-' + crypto.randomUUID();
+  const temporary = path.slice(0, path.lastIndexOf('/') + 1) + '.tmp-' + randomUuid();
   try {
     await fs.writeFile(temporary, new TextEncoder().encode(JSON.stringify(value, null, 2)));
     await fs.rename(temporary, path);

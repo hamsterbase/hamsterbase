@@ -1,4 +1,5 @@
 import { localize } from '@/base/locales/nls';
+import { randomUuid } from '@/base/utils/randomUuid';
 import type { GoogleDriveRemoteLibrarySummary } from './googleDrive';
 import { z } from 'zod';
 
@@ -9,7 +10,7 @@ export function isValidGoogleDriveRootId(value: string): boolean {
 }
 
 export function generateGoogleDriveRootId(): string {
-  return crypto.randomUUID();
+  return randomUuid();
 }
 
 export function shortGoogleDriveRootId(rootId: string): string {

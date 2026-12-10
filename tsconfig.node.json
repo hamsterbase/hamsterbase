@@ -20,6 +20,7 @@
     "vite.mobile.config.ts",
     "vite.extension.config.ts",
     "vite.extension-bg.config.ts",
-    "capacitor.config.ts"
+    "capacitor.config.ts",
+    "uno.config.ts"
   ]
 }

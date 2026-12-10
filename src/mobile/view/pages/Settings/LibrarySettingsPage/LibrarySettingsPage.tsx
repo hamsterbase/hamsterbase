@@ -10,23 +10,27 @@ import { formatBytes } from '@/base/utils/formatBytes';
 import { GoogleOAuthCancelledError } from '@/core/googleDrive';
 import { shortGoogleDriveRootId } from '@/core/googleDriveFormSchema';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
+import { IMobileLaunch } from '@/mobile/services/launch/mobileLaunch';
 import {
   MOBILE_SETTINGS_LIBRARY_NAME_PATH,
   MOBILE_SETTINGS_PATH,
 } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 import { MobileConfirmSheet } from '@/mobile/view/shared/components/MobileConfirmSheet/MobileConfirmSheet';
+import { MobileLibraryConnectionSheet } from '@/mobile/view/shared/components/MobileLibraryConnectionSheet/MobileLibraryConnectionSheet';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
 import './librarySettingsPage.css';
 
 /** 移动端资料库二级页：本机存储占用、同步状态、Google Drive 账号与改名入口、以及从此设备删除资料库。 */
 export function LibrarySettingsPage() {
-  const { storage } = useService(IMobileHostService);
+  const { storage, connectionExport: hostConnectionExport } = useService(IMobileHostService);
+  const launch = useService(IMobileLaunch);
   const toast = useService(IMobileToastService);
   useWatchEvent(storage?.onDidChange);
   const [bytes, setBytes] = useState<number>();
   const [pageError, setPageError] = useState<string>();
   const [confirm, setConfirm] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [reauthorizing, setReauthorizing] = useState(false);
   const [syncingRequest, setSyncingRequest] = useState(false);
   const [togglingDownload, setTogglingDownload] = useState(false);
@@ -53,7 +57,63 @@ export function LibrarySettingsPage() {
     [storage],
   );
 
-  if (!storage) return <Navigate replace to={MOBILE_SETTINGS_PATH} />;
+  if (!storage) {
+    if (!hostConnectionExport || launch.mode !== 'normal' || launch.library.storage.kind !== 's3') {
+      return <Navigate replace to={MOBILE_SETTINGS_PATH} />;
+    }
+    const { config } = launch.library.storage;
+    const webItems: SettingsItem[] = [
+      {
+        id: 'storage-type',
+        type: 'label',
+        title: localize('settings.libraryStorageType'),
+        value: localize('onboarding.s3Title'),
+      },
+      {
+        id: 's3-endpoint',
+        type: 'label',
+        title: localize('onboarding.endpoint'),
+        description: <span className="m-mono">{config.endpoint}</span>,
+      },
+      {
+        id: 's3-bucket',
+        type: 'label',
+        title: localize('onboarding.bucket'),
+        value: <span className="m-mono">{config.bucket}</span>,
+      },
+      ...(config.prefix
+        ? [
+            {
+              id: 's3-prefix',
+              type: 'label' as const,
+              title: localize('onboarding.prefix'),
+              value: <span className="m-mono">{config.prefix}</span>,
+            },
+          ]
+        : []),
+      {
+        id: 'connect-device',
+        type: 'button',
+        title: localize('libraryConnectionQr.connectMobile'),
+        'data-testid': 'mobile-library-connect-device',
+        onClick: () => setConnectOpen(true),
+      },
+    ];
+    return (
+      <main className="m-page m-library-settings-page" data-testid="mobile-library-settings-page">
+        <MobileTopBar backTo={MOBILE_SETTINGS_PATH} title={localize('library.title')} />
+        <section className="m-section">
+          <SettingsGroup title={localize('settings.libraryStorage')} items={webItems} />
+        </section>
+        {connectOpen ? (
+          <MobileLibraryConnectionSheet
+            connectionExport={hostConnectionExport}
+            onClose={() => setConnectOpen(false)}
+          />
+        ) : null}
+      </main>
+    );
+  }
 
   const handleReauthorize = async () => {
     if (!storage.reauthorizeGoogleDrive || deleting) return;
@@ -279,6 +339,18 @@ export function LibrarySettingsPage() {
                   ),
                 },
                 storageSizeItem,
+                ...(storage.connectionExport
+                  ? [
+                      {
+                        id: 'connect-device',
+                        type: 'button' as const,
+                        title: localize('libraryConnectionQr.connectMobile'),
+                        disabled: deleting,
+                        'data-testid': 'mobile-library-connect-device',
+                        onClick: () => setConnectOpen(true),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </section>
@@ -293,7 +365,7 @@ export function LibrarySettingsPage() {
             </section>
           ) : null}
 
-          <section className="m-section">
+          <section className="m-section m-library-sync-section">
             <SettingsGroup title={localize('library.syncShort')} items={syncItems} />
           </section>
         </>
@@ -336,6 +408,12 @@ export function LibrarySettingsPage() {
         onConfirm={() => void handleDelete()}
         onClose={() => setConfirm(false)}
       />
+      {connectOpen && storage.connectionExport ? (
+        <MobileLibraryConnectionSheet
+          connectionExport={storage.connectionExport}
+          onClose={() => setConnectOpen(false)}
+        />
+      ) : null}
     </main>
   );
 }

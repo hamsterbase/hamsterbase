@@ -3,7 +3,13 @@ export interface TimeoutSignal {
   dispose(): void;
 }
 
-// 不用 AbortSignal.timeout / AbortSignal.any：Android 旧版系统 WebView 缺少这两个静态方法（分别需 Chromium 103 / 116）。
+// 不用 AbortSignal.timeout / AbortSignal.any / AbortSignal.prototype.throwIfAborted：
+// Android 旧版系统 WebView 缺少这些 API（分别需 Chromium 103 / 116 / 100）。
+export function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  throw signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
+}
+
 export function createTimeoutSignal(timeoutMs: number, parent?: AbortSignal): TimeoutSignal {
   const controller = new AbortController();
   const onParentAbort = () => controller.abort(parent?.reason);

@@ -12,8 +12,8 @@
   min-width: 0;
 }
 .hb-link-field label {
-  color: var(--hub-fg-muted, var(--hb-muted));
-  font-size: 12px;
+  color: var(--hb-body);
+  font-size: var(--hub-font-size-md, 13px);
   font-weight: 500;
   line-height: 16px;
 }
@@ -44,13 +44,17 @@
 .hb-link-fields textarea {
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--hb-input-line);
-  border-radius: 8px;
-  background: var(--hb-input);
+  border: var(--hub-hairline, 0.5px) solid var(--hub-border-control, var(--hb-input-line));
+  border-radius: var(--hub-radius-md, 8px);
+  background: var(--hub-bg-control, var(--hb-input));
   color: var(--hb-ink);
   transition:
     border-color 0.14s,
     background-color 0.14s;
+}
+.hb-link-input:hover:not(:focus-within),
+.hb-link-fields textarea:hover:not(:focus) {
+  border-color: var(--hub-border-control-hover, var(--hb-faint));
 }
 .hb-link-input:focus-within,
 .hb-link-fields textarea:focus {
@@ -61,11 +65,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 4px 0 10px;
+  height: var(--hub-row-height-md, 32px);
+  padding: 0 4px 0 12px;
 }
-.hb-link-input:not(:has(.hb-link-paste)) {
-  padding-right: 10px;
+.hb-link-input.is-no-paste {
+  padding-right: 12px;
 }
 .hb-link-input input {
   flex: 1;
@@ -86,7 +90,7 @@
   height: 24px;
   padding: 0 9px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--hub-radius-inner, 6px);
   background: transparent;
   color: var(--hb-muted);
   font: 500 12px/24px var(--hb-font-ui);
@@ -103,7 +107,7 @@
 }
 .hb-link-fields textarea {
   display: block;
-  padding: 7px 10px;
+  padding: 8px 12px;
   resize: none;
   font: 13px/20px var(--hb-font-ui);
 }
@@ -146,6 +150,7 @@
   gap: 16px;
 }
 .m-web-import .hb-link-field label {
+  color: var(--hub-fg-muted, var(--hb-muted));
   font-size: 13px;
   line-height: 18px;
 }
@@ -154,6 +159,7 @@
 }
 .m-web-import .hb-link-input,
 .m-web-import .hb-link-fields textarea {
+  border-width: 1px;
   border-color: transparent;
   border-radius: 12px;
   background: var(--hb-soft);
@@ -167,7 +173,7 @@
   height: 44px;
   padding: 0 6px 0 12px;
 }
-.m-web-import .hb-link-input:not(:has(.hb-link-paste)) {
+.m-web-import .hb-link-input.is-no-paste {
   padding-right: 12px;
 }
 .m-web-import .hb-link-input input {

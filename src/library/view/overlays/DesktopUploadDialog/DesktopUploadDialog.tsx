@@ -138,7 +138,6 @@ export function DesktopUploadDialog() {
         <div className={dialogStyles.Tabs}>
           <Segmented<'files' | 'link'>
             aria-label={localize('import.heading')}
-            className="!w-auto"
             value={controller.tab}
             items={[
               {
