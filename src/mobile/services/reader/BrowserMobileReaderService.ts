@@ -656,7 +656,9 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
   private setSnapshot(snapshot: WebpageSnapshot | undefined, originalUrl?: string): void {
     const snapshotChanged =
       snapshot?.webpageId !== this.snapshot?.webpageId ||
-      snapshot?.safePreviewHtml !== this.snapshot?.safePreviewHtml;
+      snapshot?.assetId !== this.snapshot?.assetId ||
+      snapshot?.safePreviewHtml !== this.snapshot?.safePreviewHtml ||
+      snapshot?.inlinePayloads !== this.snapshot?.inlinePayloads;
     const resolvedUrl =
       originalUrl !== undefined ? originalUrl : snapshotChanged ? '' : this.originalUrl;
     if (!snapshotChanged && resolvedUrl === this.originalUrl) return;
@@ -668,7 +670,9 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.fadeInValue = false;
     if (snapshotChanged) {
       if (this.snapshotUrl) URL.revokeObjectURL(this.snapshotUrl);
-      this.snapshotUrl = snapshot ? createReaderFrameUrl(snapshot.safePreviewHtml) : undefined;
+      this.snapshotUrl = snapshot
+        ? createReaderFrameUrl(snapshot.safePreviewHtml, snapshot.inlinePayloads)
+        : undefined;
       this.readerHtml = undefined;
       this.setReaderUrl(undefined);
       this.readerStatusValue = snapshot ? 'parsing' : 'idle';
@@ -723,7 +727,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const nextStatus: MobileReaderDocumentStatus = html ? 'ready' : 'unavailable';
     const nextDisplay: MobileReaderMode =
       this.preferredModeValue === 'reader' && nextStatus !== 'unavailable' ? 'reader' : 'snapshot';
-    const nextReaderUrl = html ? createReaderFrameUrl(html) : undefined;
+    const nextReaderUrl = html ? createReaderFrameUrl(html, snapshot.inlinePayloads) : undefined;
     const nextDocUrl = nextDisplay === 'reader' ? nextReaderUrl : this.snapshotUrl;
     if (
       this.frameWindow &&

@@ -24,6 +24,10 @@ export default defineConfig({
         appRoot,
         'packages/hamsterbase-vendor/snapshot-to-html/src/parse.ts',
       ),
+      '@hamsterbase-vendor/snapshot-to-html/transform': path.join(
+        appRoot,
+        'packages/hamsterbase-vendor/snapshot-to-html/src/transform.ts',
+      ),
       '@hamsterbase-vendor/snapshot-to-html': path.join(
         appRoot,
         'packages/hamsterbase-vendor/snapshot-to-html/src/index.ts',

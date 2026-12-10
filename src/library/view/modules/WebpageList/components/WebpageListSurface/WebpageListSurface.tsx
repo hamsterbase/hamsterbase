@@ -66,14 +66,6 @@ export function WebpageListSurface({
     : localize(FILTER_LABELS[filter].title);
   const emptyLabel = localize(FILTER_LABELS[filter].empty);
 
-  const rows = useMemo(
-    () =>
-      webpages.map((webpage) => ({
-        preparedTitle: viewModel.metrics.prepareTitle(webpage.title),
-        webpage,
-      })),
-    [viewModel, webpages],
-  );
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }),
     [locale],
@@ -82,10 +74,11 @@ export function WebpageListSurface({
     () => ({
       dateFormatter,
       listFocused: navigationState.focused,
+      metrics: viewModel.metrics,
       onSelect: (id: string) => navigationService.open(id),
-      rows,
       selectedId: navigationState.cursorId,
       titleWidth: Math.max(0, contentWidth - WebpageRowMetrics.titleHorizontalInset),
+      webpages,
     }),
     [
       contentWidth,
@@ -93,7 +86,8 @@ export function WebpageListSurface({
       navigationService,
       navigationState.focused,
       navigationState.cursorId,
-      rows,
+      viewModel.metrics,
+      webpages,
     ],
   );
 

@@ -5,6 +5,7 @@ import {
   MissingAssetChunkError,
   openLibrary,
   type CatalogEntry,
+  type LocalRecordStore,
   type Namespace,
   type ObjectStorage,
 } from '@hamsterbase-vendor/synapse';
@@ -69,6 +70,8 @@ export class FolderLibrary {
   private readonly documentOperations = new Set<Promise<unknown>>();
   private pendingIds = new Set<string>();
   private running?: Promise<void>;
+  private diskSynced = false;
+  private localFullSync?: Promise<void>;
   private stopRetry?: () => void;
   private closed = false;
   private syncPaused = false;
@@ -86,17 +89,27 @@ export class FolderLibrary {
     transport?: S3Transport,
     searchIndex?: LocalSearchStorage,
   ) {
+    const localBackend = storage.createLocal('folder');
     const client = await openLibrary({
       providers: {
-        local: storage.createLocal('folder'),
+        local: localBackend,
         remote: source.remote,
       },
       recoveryPhrase: source.config.recoveryPhrase,
       gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
     });
     const disk = await client.openNamespace('webpages');
-    await disk.sync();
-    const instance = new FolderLibrary(source, disk, storage, changed, transport, searchIndex);
+    // 已有本地缓存时先开窗，由渲染层初始化后的后台同步拉取外部变更，避免阻塞窗口显示。
+    await disk.sync({ kind: 'full', ifEmpty: true });
+    const instance = new FolderLibrary(
+      source,
+      disk,
+      localBackend.records,
+      storage,
+      changed,
+      transport,
+      searchIndex,
+    );
     instance.backgroundDownload = await storage.preferenceStore.read();
     try {
       const data = await source.fs.readFile(source.folder + '/s3.json');
@@ -133,13 +146,17 @@ export class FolderLibrary {
   private constructor(
     private readonly source: Source,
     private readonly disk: Namespace,
+    localRecords: LocalRecordStore,
     private readonly storage: FolderReplicaStorage,
     private readonly changed: (scope?: DocumentChangeScope) => void,
     private readonly transport?: S3Transport,
     searchIndex?: LocalSearchStorage,
   ) {
     this.localName = source.config.name;
-    const data = new SynapseLibraryDocuments(disk, true);
+    const data = new SynapseLibraryDocuments(disk, true, {
+      scope: source.scope,
+      records: localRecords,
+    });
     const remoteEntry = (id: string) => {
       const entry = this.catalog.get(id);
       return entry && { ...entry, remoteOnly: true };
@@ -215,7 +232,7 @@ export class FolderLibrary {
         return this.withAssets(id, () => data.snapshot(id, allowDeleted));
       }),
       fixSummary: use((id) => data.fixSummary(id)),
-      sync: use((scope) => data.sync(scope)),
+      sync: use((scope) => this.syncLocalDisk(scope)),
       readTranslationConfig: use(() => data.readTranslationConfig()),
       saveTranslationConfig: use(async (update) => {
         const saved = await data.saveTranslationConfig(update);
@@ -556,12 +573,32 @@ export class FolderLibrary {
       this.schedule(key === 'global' ? { kind: 'global' } : { kind: 'item', id: webpageId(key) });
   }
 
+  /** 热启动时跳过开窗前同步，但查重导入前须等待本地磁盘完成首次全量同步。 */
+  ensureInitialDiskSynced(): Promise<void> {
+    if (this.closed || this.diskSynced) return Promise.resolve();
+    if (this.localFullSync) return this.localFullSync;
+    return this.trackDocument(this.syncLocalDisk({ kind: 'full' }));
+  }
+
+  private syncLocalDisk(scope?: DocumentChangeScope): Promise<void> {
+    if (scope && scope.kind !== 'full') return this.disk.sync(scope);
+    this.localFullSync ??= this.disk
+      .sync(scope)
+      .then(() => {
+        this.diskSynced = true;
+      })
+      .finally(() => {
+        this.localFullSync = undefined;
+      });
+    return this.localFullSync;
+  }
+
   sync(scope: DocumentChangeScope = { kind: 'full' }): Promise<void> {
     if (this.closed) return Promise.resolve();
     if (!this.hasCloud) {
       if (this.syncPaused) return Promise.resolve();
       return this.trackDocument(
-        this.disk.sync(scope).then(() => {
+        this.syncLocalDisk(scope).then(() => {
           if (!this.closed) this.changed(scope);
         }),
       );
@@ -705,6 +742,7 @@ export class FolderLibrary {
     };
     return {
       existingAssetIds: async (): Promise<Set<string>> => {
+        await this.ensureInitialDiskSynced();
         const entries = await this.documents.entries();
         const ids = new Set<string>();
         for (const { summary } of entries) {

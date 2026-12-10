@@ -30,6 +30,10 @@ export async function mountElectronLibraryApp(
       cacheDescription: localize('folder.cache'),
     },
     registerMenu: registerFolderMenu,
-    externalSync: storage,
+    // 前台/联网触发器已通过 webpageService 同步本地文件夹；外部同步仅触发云端副本，避免纯本地库重复扫盘。
+    externalSync: {
+      onDocumentsChanged: storage.onDocumentsChanged,
+      sync: () => bridge.folders.syncCloud(),
+    },
   });
 }

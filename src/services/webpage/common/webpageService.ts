@@ -1,5 +1,6 @@
 import type { Event } from '@hamsterbase/foundation/event';
 import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
+import type { SnapshotInlinePayloads } from '@/base/webpage-reader/snapshotPreview';
 import type { WebpageAnnotationCollection } from '@/core/annotationSort';
 import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 import type {
@@ -98,6 +99,7 @@ export interface WebpageSnapshot {
   readonly assetId: string;
   readonly webpageId: WebpageId;
   readonly safePreviewHtml: string;
+  readonly inlinePayloads?: SnapshotInlinePayloads;
 }
 
 export interface WebpageDraftInput {

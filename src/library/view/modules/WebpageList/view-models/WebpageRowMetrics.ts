@@ -51,20 +51,21 @@ export class WebpageRowMetrics {
   }
 
   static readonly rowKey = (index: number, props: DesktopWebpageRowProps) =>
-    props.rows[index]?.webpage.id ?? index;
+    props.webpages[index]?.id ?? index;
 
   static readonly rowHeight = (index: number, props: DesktopWebpageRowProps): number => {
-    const row = props.rows[index];
-    if (!row || props.titleWidth <= 0) {
+    const webpage = props.webpages[index];
+    if (!webpage || props.titleWidth <= 0) {
       return Math.ceil(ROW_HEIGHT_WITHOUT_TITLE + TITLE_MAX_HEIGHT);
     }
-    const firstLineWidth = row.webpage.isOpened
+    const preparedTitle = props.metrics.prepareTitle(webpage.title);
+    const firstLineWidth = webpage.isOpened
       ? props.titleWidth
       : Math.max(1, props.titleWidth - UNOPENED_DOT_INLINE_WIDTH);
-    const firstLine = layoutNextLineRange(row.preparedTitle, LINE_START, firstLineWidth);
+    const firstLine = layoutNextLineRange(preparedTitle, LINE_START, firstLineWidth);
     const hasSecondLine =
       firstLine !== null &&
-      layoutNextLineRange(row.preparedTitle, firstLine.end, props.titleWidth) !== null;
+      layoutNextLineRange(preparedTitle, firstLine.end, props.titleWidth) !== null;
     const titleHeight = hasSecondLine ? TITLE_MAX_HEIGHT : TITLE_LINE_HEIGHT;
     return Math.ceil(ROW_HEIGHT_WITHOUT_TITLE + titleHeight);
   };

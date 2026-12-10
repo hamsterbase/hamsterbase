@@ -5,13 +5,13 @@ import { Menu } from '@hamsterbase/ui';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import { useMenu } from '@/library/view/shared/hooks/useMenu';
 import { menuStyles } from '@/library/view/shared/styles/menuStyles';
-import type { PreparedTextWithSegments } from '@chenglou/pretext';
 import type { RowComponentProps } from 'react-window';
 import { localize } from '@/base/locales/nls';
 import type { CatalogEntry } from '@/core/documentModels';
 import { webpageDomain } from '@/core/filter/webpageRules';
 import { cx } from '@/base/styles/cx';
 import { listStyles } from '@/library/view/modules/WebpageList/styles/listStyles';
+import type { WebpageRowMetrics } from '@/library/view/modules/WebpageList/view-models/WebpageRowMetrics';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 
 export function DesktopWebpageRow({
@@ -20,9 +20,9 @@ export function DesktopWebpageRow({
   index,
   listFocused,
   onSelect,
-  rows,
   selectedId,
   style,
+  webpages,
 }: RowComponentProps<DesktopWebpageRowProps>) {
   const [anchor, setAnchor] = useState<{ x: number; y: number }>();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -35,9 +35,7 @@ export function DesktopWebpageRow({
       pendingOpen.current = undefined;
     };
   }, []);
-  const row = rows[index]!;
-
-  const { webpage } = row;
+  const webpage = webpages[index]!;
   const menu = useMenu(desktopMenus.webpageActions, { webpage, row: true });
   const selected = webpage.id === selectedId;
   return (
@@ -149,16 +147,12 @@ export function DesktopWebpageRow({
   );
 }
 
-interface DesktopWebpageListRow {
-  readonly preparedTitle: PreparedTextWithSegments;
-  readonly webpage: CatalogEntry;
-}
-
 export interface DesktopWebpageRowProps {
   readonly dateFormatter: Intl.DateTimeFormat;
   readonly listFocused: boolean;
+  readonly metrics: WebpageRowMetrics;
   readonly onSelect: (webpageId: string) => void;
-  readonly rows: readonly DesktopWebpageListRow[];
   readonly selectedId?: string;
   readonly titleWidth: number;
+  readonly webpages: readonly CatalogEntry[];
 }

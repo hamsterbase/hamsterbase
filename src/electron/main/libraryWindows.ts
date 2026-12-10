@@ -140,6 +140,10 @@ export class LibraryWindows {
               throw new InboxLibraryClosedError();
             }
             try {
+              await session.library.ensureInitialDiskSynced();
+              if (session.closed || !session.library || session.window.isDestroyed()) {
+                throw new InboxLibraryClosedError();
+              }
               const result = await importDirectSnapshot(
                 session.library.documents,
                 fileName,

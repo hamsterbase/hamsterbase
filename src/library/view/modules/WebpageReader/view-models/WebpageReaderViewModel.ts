@@ -340,7 +340,9 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
   private setSnapshot(snapshot: WebpageSnapshot | undefined, originalUrl?: string): void {
     const snapshotChanged =
       snapshot?.webpageId !== this.snapshot?.webpageId ||
-      snapshot?.safePreviewHtml !== this.snapshot?.safePreviewHtml;
+      snapshot?.assetId !== this.snapshot?.assetId ||
+      snapshot?.safePreviewHtml !== this.snapshot?.safePreviewHtml ||
+      snapshot?.inlinePayloads !== this.snapshot?.inlinePayloads;
     const resolvedUrl =
       originalUrl !== undefined ? originalUrl : snapshotChanged ? '' : this.originalUrl;
     if (!snapshotChanged && resolvedUrl === this.originalUrl) return;
@@ -353,7 +355,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     if (snapshotChanged) {
       if (this.current.snapshotUrl) URL.revokeObjectURL(this.current.snapshotUrl);
       this.current.snapshotUrl = snapshot
-        ? createReaderFrameUrl(snapshot.safePreviewHtml)
+        ? createReaderFrameUrl(snapshot.safePreviewHtml, snapshot.inlinePayloads)
         : undefined;
       this.readerHtml = undefined;
       this.setReaderUrl(undefined);
@@ -361,7 +363,25 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
       this.updateDocument();
     }
     const version = ++this.readerVersion;
-    if (snapshot) void this.parseReader(snapshot, resolvedUrl, version);
+    if (snapshot) {
+      if (this.interactionService.readerMode.mode === 'reader') {
+        void this.parseReader(snapshot, resolvedUrl, version);
+      } else {
+        // 原文模式下先让快照首帧提交，再在下一宏任务解析阅读模式。
+        const schedule = () =>
+          setTimeout(() => {
+            if (version === this.readerVersion)
+              void this.parseReader(snapshot, resolvedUrl, version);
+          }, 0);
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            if (version === this.readerVersion) schedule();
+          });
+        } else {
+          schedule();
+        }
+      }
+    }
   }
 
   private async parseReader(
@@ -394,7 +414,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
       this.interactionService.readerMode.mode === 'reader' && nextStatus !== 'unavailable'
         ? 'reader'
         : 'snapshot';
-    const nextReaderUrl = html ? createReaderFrameUrl(html) : undefined;
+    const nextReaderUrl = html ? createReaderFrameUrl(html, snapshot.inlinePayloads) : undefined;
     const nextDocumentUrl = nextDisplayMode === 'reader' ? nextReaderUrl : this.current.snapshotUrl;
     if (
       this.frameWindow &&

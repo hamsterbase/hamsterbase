@@ -4,7 +4,7 @@
   "description": "配置和同步 HamsterBase 文件夹资料库，离线读取与编辑网页",
   "license": "AGPL-3.0-or-later",
   "bin": {
-    "hamsterbase": "./bin/hamsterbase.mjs"
+    "hamsterbase": "bin/hamsterbase.mjs"
   },
   "files": [
     "bin",
@@ -12,6 +12,9 @@
     "skill/SKILL.md"
   ],
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "vite build --config vite.config.ts",
     "prepack": "pnpm build"

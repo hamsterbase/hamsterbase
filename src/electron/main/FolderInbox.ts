@@ -35,7 +35,10 @@ export class FolderInbox {
   private timer?: NodeJS.Timeout;
 
   constructor(
-    private readonly library: Pick<FolderLibrary, 'folder' | 'documents'>,
+    private readonly library: Pick<
+      FolderLibrary,
+      'folder' | 'documents' | 'ensureInitialDiskSynced'
+    >,
     private readonly changed: (id: WebpageId) => void,
     private readonly batchSaved?: (format: WebpageSnapshotFormat, count: number) => void,
   ) {
@@ -111,6 +114,8 @@ export class FolderInbox {
   }
 
   private async importBatch(files: readonly Candidate[]) {
+    if (this.closed) return;
+    await this.library.ensureInitialDiskSynced();
     if (this.closed) return;
     const documents = this.library.documents;
     const owners = collectAssetOwners(await documents.entries());

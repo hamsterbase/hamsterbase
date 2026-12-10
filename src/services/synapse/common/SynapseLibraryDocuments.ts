@@ -15,7 +15,9 @@ import { snapshotFileName } from '@/core/snapshotFileName';
 import {
   MissingAssetChunkError,
   UnsupportedFormatError,
+  type AssetRef,
   type CatalogGroup,
+  type LocalRecordStore,
   type Namespace,
 } from '@hamsterbase-vendor/synapse';
 import type {
@@ -30,6 +32,16 @@ import type {
 import { catalogBookmark } from './libraryDocuments';
 import { isStorageUnavailable } from './storageUnavailable';
 
+const ITEM_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const HEAD_FILE_PATTERN = /^[0-9a-f]{64}\.loro$/;
+const TARGETED_SUMMARY_REPAIR_LIMIT = 50;
+const ASSET_CHUNK_READ_CONCURRENCY = 6;
+
+export interface LocalSummaryRecordSource {
+  readonly scope: string;
+  readonly records: LocalRecordStore;
+}
+
 export class SynapseLibraryDocuments implements LibraryDocuments {
   private groups?: readonly CatalogGroup[];
 
@@ -37,6 +49,7 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     protected readonly namespace: Namespace,
     /** 可携带的文件夹需要在返回保存成功前完成本地发布。 */
     private readonly publishToFolder = false,
+    private readonly localRecords?: LocalSummaryRecordSource,
   ) {}
 
   async entries() {
@@ -217,6 +230,36 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     }
   }
 
+  private async readAssetBytes(asset: AssetRef): Promise<Uint8Array> {
+    if (asset.chunks.length <= 1) return this.namespace.readAsset(asset);
+    if (!Number.isSafeInteger(asset.byteLength) || asset.byteLength <= 0) {
+      return this.namespace.readAsset(asset);
+    }
+    const plan: { readonly chunk: AssetRef['chunks'][number]; readonly offset: number }[] = [];
+    let total = 0;
+    for (const chunk of asset.chunks) {
+      if (!Number.isSafeInteger(chunk.byteLength) || chunk.byteLength <= 0) {
+        return this.namespace.readAsset(asset);
+      }
+      plan.push({ chunk, offset: total });
+      total += chunk.byteLength;
+    }
+    // 声明总长与分片总长不一致时回退 SDK 原始路径，保持校验语义完全一致。
+    if (total !== asset.byteLength) return this.namespace.readAsset(asset);
+
+    // 预分配整块输出缓冲区，每块读取完成立即写入并释放，避免分片与结果双倍占内存。
+    const result = new Uint8Array(asset.byteLength);
+    await pMap(
+      plan,
+      async ({ chunk, offset }) => {
+        const bytes = await this.namespace.readAssetChunk(chunk);
+        result.set(bytes, offset);
+      },
+      { concurrency: ASSET_CHUNK_READ_CONCURRENCY },
+    );
+    return result;
+  }
+
   private async readSnapshot(doc: WebpageDocument) {
     const id = doc.getId();
     const asset = doc.getSnapshotAsset();
@@ -224,7 +267,7 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     if (format === 'url') throw new Error(localize('import.noSnapshot'));
     if (!asset) throw new Error(localize('error.webpageContentMissing', { webpageId: id }));
     return {
-      bytes: await this.namespace.readAsset(asset),
+      bytes: await this.readAssetBytes(asset),
       format,
       fileName: snapshotFileName(doc.getSummary().title, asset.fileName, id, format),
       mediaType:
@@ -235,12 +278,54 @@ export class SynapseLibraryDocuments implements LibraryDocuments {
     };
   }
 
-  fixSummary(id?: WebpageId) {
-    return this.namespace.fixSummary(
-      WEBPAGE_SUMMARY_SCHEMA_VERSION,
-      (doc) => new WebpageDocument(doc).getSummary(),
-      id,
+  async fixSummary(id?: WebpageId) {
+    const repair = (itemId?: WebpageId) =>
+      this.namespace.fixSummary(
+        WEBPAGE_SUMMARY_SCHEMA_VERSION,
+        (doc) => new WebpageDocument(doc).getSummary(),
+        itemId,
+      );
+    if (id !== undefined || !this.localRecords) return repair(id);
+    const { scope, records } = this.localRecords;
+    const itemsDir = `${scope}/webpages/items/`;
+    const [entries, itemKeys] = await Promise.all([this.entries(), records.readdir(itemsDir)]);
+    const byId = new Map(entries.map((entry) => [entry.id, entry]));
+    const localIds: WebpageId[] = [];
+    for (const key of itemKeys) {
+      if (!key.startsWith(itemsDir) || !key.endsWith('/')) continue;
+      const itemId = key.slice(itemsDir.length, -1);
+      if (ITEM_ID_PATTERN.test(itemId)) localIds.push(webpageId(itemId));
+    }
+    const staleIds: WebpageId[] = [];
+    await pMap(
+      localIds,
+      async (itemId) => {
+        const headsDir = `${itemsDir}${itemId}/heads/`;
+        const headKeys = (await records.readdir(headsDir)).filter(
+          (key) => key.startsWith(headsDir) && HEAD_FILE_PATTERN.test(key.slice(headsDir.length)),
+        );
+        if (headKeys.length === 0) return;
+        const current = byId.get(itemId);
+        if (
+          !current ||
+          !current.summaryVersion ||
+          (current.summarySchemaVersion ?? 0) < WEBPAGE_SUMMARY_SCHEMA_VERSION
+        ) {
+          staleIds.push(itemId);
+          return;
+        }
+        // 单一 Head 文件名即版本哈希；与目录摘要版本一致时无需反序列化 Loro 文档。
+        const expected = `${headsDir}${current.summaryVersion}.loro`;
+        if (headKeys.length !== 1 || headKeys[0] !== expected) {
+          staleIds.push(itemId);
+        }
+      },
+      { concurrency: 32 },
     );
+    if (staleIds.length > TARGETED_SUMMARY_REPAIR_LIMIT) return repair();
+    const failedIds: string[] = [];
+    for (const staleId of staleIds) failedIds.push(...(await repair(staleId)));
+    return failedIds;
   }
   sync(scope?: DocumentSyncScope) {
     return this.namespace.sync(scope);

@@ -52,6 +52,7 @@ import {
   type SnapshotFormat,
   type SnapshotMetadata,
 } from '@hamsterbase-vendor/snapshot-to-html';
+import { renderSnapshotPreview } from '@/base/webpage-reader/snapshotPreview';
 import { collectAssetOwners } from '../common/collectAssetOwners';
 import { mediaTypeForExtension, snapshotFormat } from '@/core/snapshotFileName';
 import { WebpageSyncCoordinator, type WebpageSyncHost } from './webpageSyncCoordinator';
@@ -608,7 +609,9 @@ export class BrowserWebpageService implements WebpageService {
       input.file.arrayBuffer().then((buffer) => new Uint8Array(buffer)),
       SnapshotDocument.parseMetadata(input.file).catch(() => undefined),
     ]);
-    const parsed = SnapshotDocument.from(new Uint8Array(bytes).buffer, { format: extension });
+    const size = bytes.byteLength;
+    const preview = await renderSnapshotPreview(bytes, extension);
+    if (!preview) throw new Error(localize('library.webpageLoadFailed'));
     const now = Date.now();
     const id = webpageId(randomUuid());
     const title = input.title.trim() || metadata?.title?.trim() || input.file.name;
@@ -625,12 +628,13 @@ export class BrowserWebpageService implements WebpageService {
       importedAt: now,
       updatedAt: now,
       fileType: extension,
-      size: bytes.byteLength,
+      size,
     };
     const snapshot: WebpageSnapshot = {
       webpageId: id,
       assetId: `draft:${id}`,
-      safePreviewHtml: parsed.toHtml(),
+      safePreviewHtml: preview.safePreviewHtml,
+      inlinePayloads: preview.inlinePayloads,
     };
     this.selectionVersion += 1;
     this.readRevision += 1;
@@ -987,11 +991,10 @@ export class BrowserWebpageService implements WebpageService {
       const doc = await namespace.readWebpage(id);
       if (!current()) return;
       if (doc.status === 'not-downloaded') throw new Error(localize('error.webpageNotDownloaded'));
-      const snapshot =
-        doc.snapshot &&
-        SnapshotDocument.from(new Uint8Array(doc.snapshot.bytes).buffer, {
-          format: doc.snapshot.format,
-        });
+      const preview = doc.snapshot
+        ? await renderSnapshotPreview(doc.snapshot.bytes, doc.snapshot.format, current)
+        : undefined;
+      if (!current()) return;
       this.updateState({
         info: readyResource({
           annotations: doc.annotations,
@@ -999,11 +1002,12 @@ export class BrowserWebpageService implements WebpageService {
           readingProgress: doc.readingProgress,
         }),
         webpage:
-          snapshot && doc.summary.snapshotAssetId
+          preview && doc.summary.snapshotAssetId
             ? readyResource({
                 webpageId: id,
                 assetId: doc.summary.snapshotAssetId,
-                safePreviewHtml: snapshot.toHtml(),
+                safePreviewHtml: preview.safePreviewHtml,
+                inlinePayloads: preview.inlinePayloads,
               })
             : { phase: 'ready' },
       });

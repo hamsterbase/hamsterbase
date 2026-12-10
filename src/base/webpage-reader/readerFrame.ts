@@ -1,3 +1,5 @@
+import { expandSnapshotBlobParts, type SnapshotInlinePayloads } from './snapshotPreview';
+
 /**
  * WebKit 只在 iframe 允许脚本时才执行父页面注册的事件监听，滚动、点按和选区都依赖它。
  * 正文与应用同源，允许脚本后由以下两道限制保证网页自身的脚本不会执行：
@@ -13,11 +15,15 @@ const contentPolicy =
   "script-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'";
 
 /** 把正文转成 iframe 地址。CSP 紧跟 doctype，先于网页的任何内容生效。 */
-export function createReaderFrameUrl(html: string): string {
+export function createReaderFrameUrl(
+  html: string,
+  inlinePayloads?: SnapshotInlinePayloads,
+): string {
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html)?.[0] ?? '<!doctype html>';
   const content = html.startsWith(doctype) ? html.slice(doctype.length) : html;
   const policy = `<meta http-equiv="Content-Security-Policy" content="${contentPolicy}">`;
-  return URL.createObjectURL(new Blob([doctype, policy, content], { type: 'text/html' }));
+  const parts: BlobPart[] = [doctype, policy, ...expandSnapshotBlobParts(content, inlinePayloads)];
+  return URL.createObjectURL(new Blob(parts, { type: 'text/html' }));
 }
 
 /**

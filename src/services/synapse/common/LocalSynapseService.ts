@@ -75,7 +75,10 @@ export abstract class LocalSynapseService implements SynapseService {
       const webpages = await library.openNamespace('webpages');
       const session: SynapseSession = {
         libraryScope,
-        webpages: new SynapseLibraryDocuments(webpages),
+        webpages: new SynapseLibraryDocuments(webpages, false, {
+          scope: libraryScope,
+          records: local.records,
+        }),
       };
       this.localBackend = local;
       this.session = session;
