@@ -241,6 +241,7 @@ export function EbookShelfPage({
                         : undefined
                     }
                     title={book.title}
+                    seed={book.id}
                     width={48}
                   />
                   <div className="m-book-summary">

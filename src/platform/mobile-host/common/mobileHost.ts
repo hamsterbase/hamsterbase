@@ -2,6 +2,7 @@ import type { BrowserTheme } from '@/base/browser/browserPreferences';
 import type { SearchIndexRequest, SearchIndexRows } from '@hamsterbase/library';
 import type { MobileAppUpdateNative } from '@/platform/app-update/common/mobileAppUpdateService';
 import type { WebImportNative } from '@/platform/web-import/common/webImportHost';
+import type { LocalRecordStore } from '@hamsterbase-modules/synapse';
 import type { FsLike } from '@hamsterbase-modules/synapse/providers/local-backend/fs';
 import type { Event } from '@hamsterbase/foundation/event';
 
@@ -67,6 +68,7 @@ export interface MobileHost {
   readonly webImport?: WebImportNative;
   readonly debug: boolean;
   readonly files: MobileFiles;
+  createCatalogCache?(replicaDirectory: string, scope: string): LocalRecordStore;
   readonly legacyData?: MobileLegacyData;
   saveFile?(bytes: Uint8Array, fileName: string): Promise<boolean>;
   request(input: MobileHttpRequest): Promise<MobileHttpResponse>;

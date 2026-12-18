@@ -10,6 +10,7 @@ import {
   type ReaderAppearance,
   type ReaderDevice,
 } from './readerAppearance';
+import discussionStyle from './readerDiscussion.css?inline';
 import readerStyle from './readerDocument.css?inline';
 
 interface ReaderDocumentPreferences {
@@ -186,7 +187,7 @@ export async function createReaderDocument(
     `<!doctype html><html lang="${escapeHtml(extracted.lang)}" data-theme="${theme}" data-reader-theme="${paperTheme}" data-hb-translate-mode="off" style="${escapeHtml(style)}"><head><meta charset="utf-8">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<base href="${base}">`,
-    `<style>${hastStyle}</style><style>${readerStyle}</style>${extraStyle}`,
+    `<style>${hastStyle}</style><style>${readerStyle}</style><style>${discussionStyle}</style>${extraStyle}`,
     `</head><body>${extracted.body}</body></html>`,
   ].join('');
 }

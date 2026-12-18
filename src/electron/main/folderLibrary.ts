@@ -2,7 +2,7 @@ import type { DocumentChangeScope } from '@hamsterbase/domain';
 import { createHash } from 'node:crypto';
 import { mkdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { FolderLibrary, folderReplicaStorage } from '@hamsterbase/library';
+import { FolderLibrary, folderCatalogCache, folderReplicaStorage } from '@hamsterbase/library';
 import { inspectFolder, folderFiles, missing } from '@hamsterbase/library/node';
 import { runLocalSearch } from './localSearch';
 
@@ -27,7 +27,11 @@ export async function openDesktopFolderLibrary(
       }
     }),
     changed,
-    { sync: { concurrency: 6, interval: 60_000 }, cache: { maxBytes: Infinity } },
+    {
+      sync: { concurrency: 6, interval: 60_000 },
+      cache: { maxBytes: Infinity },
+      catalogCache: folderCatalogCache(fs, directory, source.scope),
+    },
     undefined,
     (request) => runLocalSearch(directory, request),
     true,

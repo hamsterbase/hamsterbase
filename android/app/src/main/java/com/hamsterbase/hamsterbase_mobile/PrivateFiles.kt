@@ -92,17 +92,24 @@ internal class PrivateFiles(private val root: File) {
         Os.remove(directory.path)
     }
 
-    private fun clean(directory: File) {
+    private fun clean(directory: File, before: Long) {
         children(directory).forEach { (file, dir) ->
             if (temporary.matches(file.name)) {
-                if (dir) removeTree(file) else remove(file)
-            } else if (dir) clean(file)
+                // 后台遍历可能遇到本次启动刚创建的临时文件，秒级时间戳相同也保留。
+                val modified = stat(file)?.st_mtime ?: return@forEach
+                if (modified < before) {
+                    if (dir) removeTree(file) else remove(file)
+                }
+            } else if (dir) clean(file, before)
         }
     }
 
-    fun cleanTemporaryFiles() {
-        clean(resolve("libraries"))
-        clean(resolve("replicas"))
+    fun cleanLibraryTemporaryFiles(before: Long) {
+        clean(resolve("libraries"), before)
+        clean(resolve("replicas"), before)
+    }
+
+    fun cleanRootTemporaryFiles() {
         // filesDir 还包含系统和 Capacitor 自己的文件，不遍历这些目录。
         val entries = root.listFiles() ?: throw IOException("Cannot list private files")
         entries.filter { temporary.matches(it.name) }.forEach { remove(resolve(it.name)) }

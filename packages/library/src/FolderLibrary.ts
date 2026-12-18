@@ -11,7 +11,7 @@ import {
   type HamsterbaseDomain,
   type NetworkState,
   type ObjectStorage,
-  type RuntimeConfiguration,
+  type RuntimeLibraryOptions,
   type SyncTrigger,
   type WebpageDomain,
 } from '@hamsterbase/domain';
@@ -82,7 +82,7 @@ export class FolderLibrary {
     source: Source,
     storage: FolderReplicaStorage,
     changed: (scope?: DocumentChangeScope) => void,
-    config: Pick<RuntimeConfiguration, 'sync' | 'cache'>,
+    config: Pick<RuntimeLibraryOptions, 'sync' | 'cache' | 'catalogCache'>,
     transport?: S3Transport,
     searchIndex?: LocalSearchStorage,
     enableEbooks = false,
@@ -110,6 +110,7 @@ export class FolderLibrary {
     const domain = await openDomain({
       sync: config.sync,
       cache: config.cache,
+      catalogCache: config.catalogCache,
       fs: source.fs,
       folder: source.folder,
       cacheFs: storage.fs,

@@ -2,8 +2,11 @@ import {
   CorruptAssetChunkError,
   MissingAssetChunkError,
   type CatalogGroup,
+  type LocalRecordStore,
   type Namespace,
 } from '../index.js';
+import { concatBytes, utf8 } from '../internal/bytes.js';
+import { contentHash } from '../internal/crypto/hash.js';
 import { projectSummary, SummaryError, type SyncDocuments } from '../sync/index.js';
 import { mergedDocument, projectAssets, summaryProjection } from '../sync/projection.js';
 
@@ -20,6 +23,25 @@ export function strictVerifyOf(verify?: Verify): Verify | undefined {
   return verify && readOnlyVerifiers.get(verify);
 }
 
+interface CatalogSnapshot {
+  records: LocalRecordStore;
+  key: string;
+}
+
+async function restoreGroups({ records, key }: CatalogSnapshot) {
+  const bytes = await records.get(key);
+  if (!bytes || bytes.length <= 64) return;
+  const decoder = new TextDecoder();
+  const json = bytes.subarray(64);
+  if (decoder.decode(bytes.subarray(0, 64)) !== (await contentHash(json))) return;
+  return JSON.parse(decoder.decode(json)) as readonly CatalogGroup[];
+}
+
+async function saveGroups({ records, key }: CatalogSnapshot, groups: readonly CatalogGroup[]) {
+  const json = utf8(JSON.stringify(groups));
+  await records.put(key, concatBytes([utf8(await contentHash(json)), json]));
+}
+
 export class Catalog {
   private groups?: readonly CatalogGroup[];
   readonly recoveryFailures = new Map<string, Error>();
@@ -27,6 +49,7 @@ export class Catalog {
   constructor(
     readonly ns: Namespace,
     private readonly schema: SyncDocuments,
+    private snapshot?: CatalogSnapshot,
   ) {}
 
   clear() {
@@ -96,8 +119,22 @@ export class Catalog {
   }
 
   private async loadGroups() {
-    this.groups = await this.ns.entries(this.groups);
-    return this.groups;
+    const snapshot = this.snapshot;
+    // 只在首次加载时更新磁盘快照，避免每次编辑都序列化整库。
+    this.snapshot = undefined;
+    const previous = snapshot ? await restoreGroups(snapshot).catch(() => undefined) : this.groups;
+    const groups = await this.ns.entries(previous);
+    this.groups = groups;
+    if (
+      snapshot &&
+      groups.length &&
+      (groups.length !== previous?.length || groups.some((g, i) => g !== previous[i]))
+    ) {
+      setTimeout(() => {
+        void saveGroups(snapshot, groups).catch(() => undefined);
+      }, 0);
+    }
+    return groups;
   }
 
   async entries() {

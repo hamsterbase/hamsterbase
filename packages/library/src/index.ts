@@ -74,6 +74,7 @@ export {
 } from './folderLibraryConfig';
 export {
   writeFolderJson,
+  folderCatalogCache,
   folderReplicaStorage,
   type FolderReplicaStorage,
 } from './folderReplicaStorage';

@@ -36,6 +36,7 @@ private const val PART_BYTES = 192 * 1024
 
 @CapacitorPlugin(name = "HamsterBaseHost")
 class HamsterBaseHost : Plugin() {
+    private val cleanupStarted = AtomicBoolean(false)
     private val handles = ConcurrentHashMap<String, Closeable>()
     private val workers = object : ThreadPoolExecutor(6, 6, 0, TimeUnit.MILLISECONDS, LinkedBlockingQueue()) {
         override fun terminated() {
@@ -227,7 +228,18 @@ class HamsterBaseHost : Plugin() {
         JSObject()
     }
     @PluginMethod fun cleanTemporaryFiles(call: PluginCall) = run(call) {
-        files.cleanTemporaryFiles()
+        files.cleanRootTemporaryFiles()
+        if (cleanupStarted.compareAndSet(false, true)) {
+            val before = System.currentTimeMillis() / 1000
+            workers.execute {
+                try {
+                    files.cleanLibraryTemporaryFiles(before)
+                } catch (error: Exception) {
+                    cleanupStarted.set(false)
+                    android.util.Log.w("HamsterBase", "临时文件清理未完成", error)
+                }
+            }
+        }
         JSObject()
     }
 

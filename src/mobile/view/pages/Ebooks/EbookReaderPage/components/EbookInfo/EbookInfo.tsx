@@ -74,7 +74,12 @@ export function EbookInfo({
       <EbookInfoList
         header={
           <div ref={editorRef} className="m-book-title">
-            <EbookCover width={56} url={ebooks.coverUrl(entry)} title={entry.title} />
+            <EbookCover
+              width={56}
+              url={ebooks.coverUrl(entry)}
+              title={entry.title}
+              seed={entry.id}
+            />
             <form
               id={formId}
               className="m-input-box"

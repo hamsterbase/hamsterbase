@@ -1,5 +1,8 @@
 import { randomUuid } from '@hamsterbase/base';
-import type { FsLike } from '@hamsterbase-modules/synapse/providers/local-backend/fs';
+import {
+  createFsRecordStore,
+  type FsLike,
+} from '@hamsterbase-modules/synapse/providers/local-backend/fs';
 
 export async function writeFolderJson(fs: FsLike, path: string, value: unknown) {
   const temporary = path.slice(0, path.lastIndexOf('/') + 1) + '.tmp-' + randomUuid();
@@ -9,6 +12,10 @@ export async function writeFolderJson(fs: FsLike, path: string, value: unknown) 
   } finally {
     await fs.remove(temporary);
   }
+}
+
+export function folderCatalogCache(fs: FsLike, replicaDirectory: string, scope: string) {
+  return createFsRecordStore({ fs, directory: replicaDirectory + '/catalog-cache-v1/' + scope });
 }
 
 export function folderReplicaStorage(fs: FsLike, directory: string, size: () => Promise<number>) {

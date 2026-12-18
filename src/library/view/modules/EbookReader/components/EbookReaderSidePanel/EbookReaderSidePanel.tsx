@@ -136,7 +136,7 @@ export function EbookReaderSidePanel({
                         {ebookAuthorsLabel(entry.authors)}
                       </p>
                     </div>
-                    <EbookCover url={coverUrl} title={entry.title} width={48} />
+                    <EbookCover url={coverUrl} title={entry.title} seed={entry.id} width={48} />
                   </div>
                 }
                 rows={ebookInfoFields(

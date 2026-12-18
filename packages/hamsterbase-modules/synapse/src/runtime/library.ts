@@ -155,6 +155,7 @@ interface FolderStorage {
   fs: FsLike;
   folder: string;
   cacheDirectory: string;
+  catalogCache?: LocalRecordStore;
   cacheFs?: FsLike;
   /** 一次性命令按需读取条目，可跳过开库时的文件夹与进度扫描。 */
   lazy?: boolean;
@@ -581,80 +582,30 @@ export class RuntimeLibrary {
     return opening;
   }
 
+  private catalogSnapshot(name: string, replica: string) {
+    const records = this.options.catalogCache;
+    if (!records || this.readonly) return;
+    return { records, key: name + '/' + replica };
+  }
+
   private async openDocuments(name: string, schema: SyncDocuments, options: NamespaceOptions) {
-    const catalog = async ({ client }: Endpoint) =>
-      new Catalog(await client.openNamespace(name), schema);
-    const primary = await catalog(this.primary);
-    let replica: Replica | undefined;
     const folder = this.options.folder !== undefined;
-    const lazy = folder && this.options.lazy;
+    const lazy = this.options.lazy;
+    const primary = new Catalog(
+      await this.primary.client.openNamespace(name),
+      schema,
+      this.catalogSnapshot(name, 'folder'),
+    );
     if (folder && !lazy) await primary.ns.sync({ kind: 'full', ifEmpty: true });
-    const cached = this.cloud && !this.options.remote ? await catalog(this.cloud) : undefined;
-    if (this.cloud && folder && this.options.remote) {
-      const remote = new Catalog(
-        await this.cloud.client.openNamespace(name, {
-          onMissingItem: () => replica!.verify('write'),
-          beforeAssetWrite: () => this.verify(true),
-        }),
-        schema,
-      );
-      const { fs, cacheDirectory, target = 'cloud' } = this.options;
-      const path = options.progressDirectory?.(target) ?? target + '/' + name;
-      if (
-        !/^[\w-]+(?:\/[\w-]+)*$/.test(path) ||
-        (path !== target && !path.startsWith(target + '/'))
-      )
-        throw new Error('Invalid progress directory');
-      const directory = [cacheDirectory, path, 'sync-progress'].join('/');
-      const progress = this.budget.wrap(
-        createFsRecordStore({ fs: this.options.cacheFs ?? fs, directory }),
-      );
-      let generation = lazy ? undefined : await remote.ns.replicaGeneration('local');
-      let verified: AbortSignal | undefined;
-      const checking = new ConnectionCheck();
-      replica = {
-        catalog: remote,
-        progress,
-        get generation() {
-          return generation;
-        },
-        sync: new SynapseSync(primary.ns, remote.ns, schema, progress, () => generation),
-        verify: (mode) => {
-          const signal = this.signal;
-          if (!mode && verified === signal && !checking.current) return Promise.resolve();
-          return checking.run(signal, async () => {
-            verified = undefined;
-            const verify = async () => {
-              await this.verify(mode === 'write');
-              if (signal.aborted) throw signal.reason;
-            };
-            const current = await remote.prepareReplica(primary.ns, {
-              signal,
-              concurrency: this.concurrency,
-              verify: this.options.verify ? verify : markReadOnlyVerify(verify),
-            });
-            if (signal.aborted) throw signal.reason;
-            const replaced = generation !== undefined && current !== generation;
-            generation = current;
-            verified = signal;
-            if (replaced && mode !== 'full' && !lazy && !this.closing) {
-              this.requestSync(false);
-              await namespace.refreshPending();
-            }
-          });
-        },
-      };
-    }
-    const cache = await this.assets?.open(this.scope, name);
-    const prepareStorage = this.assets
-      ? this.options.verify
-        ? () => this.verify()
-        : markReadOnlyVerify(
-            () => this.verify(),
-            () => this.verify(true),
-          )
-      : undefined;
-    const namespace = new RuntimeNamespace(
+
+    const { replica, cached } = await this.openCloud({
+      name,
+      schema,
+      options,
+      primary,
+      refreshPending: () => namespace.refreshPending(),
+    });
+    const namespace: RuntimeNamespace = new RuntimeNamespace(
       name,
       schema,
       primary,
@@ -662,13 +613,99 @@ export class RuntimeLibrary {
       this,
       folder,
       options,
-      cache,
+      await this.assets?.open(this.scope, name),
       cached,
-      prepareStorage,
+      this.storageVerifier(),
     );
     if (replica && !lazy) await namespace.refreshPending();
     if (!lazy && this.settings.sync.triggers.onOpen && !this.closing) namespace.requestSync();
     return namespace;
+  }
+
+  private storageVerifier() {
+    if (!this.assets) return;
+    const verify = () => this.verify();
+    return this.options.verify ? verify : markReadOnlyVerify(verify, () => this.verify(true));
+  }
+
+  private async openCloud(input: {
+    name: string;
+    schema: SyncDocuments;
+    options: NamespaceOptions;
+    primary: Catalog;
+    refreshPending: RuntimeNamespace['refreshPending'];
+  }): Promise<{ cached?: Catalog; replica?: Replica }> {
+    if (!this.cloud || this.options.folder === undefined) return {};
+    const { name, schema, options, primary, refreshPending } = input;
+    const { client } = this.cloud;
+    const { target = 'cloud' } = this.options;
+    const snapshot = this.catalogSnapshot(name, target);
+    if (!this.options.remote) {
+      return { cached: new Catalog(await client.openNamespace(name), schema, snapshot) };
+    }
+
+    const ns = await client.openNamespace(name, {
+      onMissingItem: () => replica.verify('write'),
+      beforeAssetWrite: () => this.verify(true),
+    });
+    const remote = new Catalog(ns, schema, snapshot);
+    const progress = this.openSyncProgress(this.options, name, options);
+    const replica = await this.createReplica(primary, remote, schema, progress, refreshPending);
+    return { replica };
+  }
+
+  private openSyncProgress(storage: FolderStorage, name: string, options: NamespaceOptions) {
+    const { fs, cacheFs, cacheDirectory, target = 'cloud' } = storage;
+    const path = options.progressDirectory?.(target) ?? target + '/' + name;
+    if (!/^[\w-]+(?:\/[\w-]+)*$/.test(path) || (path !== target && !path.startsWith(target + '/')))
+      throw new Error('Invalid progress directory');
+    const directory = [cacheDirectory, path, 'sync-progress'].join('/');
+    return this.budget.wrap(createFsRecordStore({ fs: cacheFs ?? fs, directory }));
+  }
+
+  private async createReplica(
+    primary: Catalog,
+    remote: Catalog,
+    schema: SyncDocuments,
+    progress: LocalRecordStore,
+    refreshPending: RuntimeNamespace['refreshPending'],
+  ): Promise<Replica> {
+    const lazy = this.options.lazy;
+    let generation = lazy ? undefined : await remote.ns.replicaGeneration('local');
+    let verified: AbortSignal | undefined;
+    const checking = new ConnectionCheck();
+    return {
+      catalog: remote,
+      progress,
+      get generation() {
+        return generation;
+      },
+      sync: new SynapseSync(primary.ns, remote.ns, schema, progress, () => generation),
+      verify: (mode) => {
+        const signal = this.signal;
+        if (!mode && verified === signal && !checking.current) return Promise.resolve();
+        return checking.run(signal, async () => {
+          verified = undefined;
+          const verify = async () => {
+            await this.verify(mode === 'write');
+            if (signal.aborted) throw signal.reason;
+          };
+          const current = await remote.prepareReplica(primary.ns, {
+            signal,
+            concurrency: this.concurrency,
+            verify: this.options.verify ? verify : markReadOnlyVerify(verify),
+          });
+          if (signal.aborted) throw signal.reason;
+          const replaced = generation !== undefined && current !== generation;
+          generation = current;
+          verified = signal;
+          if (replaced && mode !== 'full' && !lazy && !this.closing) {
+            this.requestSync(false);
+            await refreshPending();
+          }
+        });
+      },
+    };
   }
 
   private each(run: (ns: RuntimeNamespace) => Promise<void>) {

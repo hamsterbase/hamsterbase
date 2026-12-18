@@ -84,7 +84,11 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
         if (scope) this.documents.fire(scope);
         this.changes.fire();
       },
-      { sync: { concurrency: 3, interval: 60_000 }, cache: { maxBytes: 1024 ** 3 } },
+      {
+        sync: { concurrency: 3, interval: 60_000 },
+        cache: { maxBytes: 1024 ** 3 },
+        catalogCache: this.host.createCatalogCache?.(replica, source.scope),
+      },
       mobileS3Transport(this.host),
       this.host.searchIndex?.bind(this.host, this.entry.libraryId),
       true,

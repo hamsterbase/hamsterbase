@@ -4,6 +4,7 @@ import {
   onDidChangeBrowserTheme,
   type BrowserTheme,
 } from '@/base/browser/browserPreferences';
+import { folderCatalogCache } from '@hamsterbase/library';
 import { randomUuid } from '@hamsterbase/base';
 import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
@@ -95,6 +96,8 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
           }
         : undefined,
     files,
+    createCatalogCache: (replicaDirectory, scope) =>
+      folderCatalogCache(files, replicaDirectory, scope),
     readBatteryLevel: async () => (await plugin.readBatteryLevel()).percent,
     async searchIndex(libraryId, request) {
       const { rows } = await plugin.searchIndex({

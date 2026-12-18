@@ -104,7 +104,7 @@ const MOBILE_READER_CSS = `
       border-radius: 12px !important;
       padding: 14px 16px !important;
     }
-    img, video {
+    img:not(.post-avatar), video {
       border-radius: 10px !important;
     }
     .hamsterbase-annotation-active {

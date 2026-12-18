@@ -59,7 +59,7 @@ export function EbookShelfRow({
         onClick={onOpen}
       />
       <span className={ebookShelfStyles.RowCover}>
-        <EbookCover url={coverUrl} title={entry.title} width={40} />
+        <EbookCover url={coverUrl} title={entry.title} seed={entry.id} width={40} />
       </span>
       <span className={ebookShelfStyles.RowBody}>
         <span className={ebookShelfStyles.RowTitle} title={entry.title}>

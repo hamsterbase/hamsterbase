@@ -1,0 +1,58 @@
+/* 讨论帖：主帖沿用文章作者栏，回复以头像为轴缩进。仅用于应用内阅读器，hast-web 导出需保留原文链接。 */
+/* 带上 img 才能盖过正文图片的圆角规则。 */
+img.post-avatar {
+  border-radius: 50%;
+  background-color: var(--hb-soft);
+}
+.discussion-post > .post-header {
+  margin-bottom: 1.1em;
+}
+.post-primary-label {
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--hb-soft);
+  font-size: 0.86em;
+}
+/* 批注按前后文字定位，display: none 会让 Marker 漏掉链接文字而错位，只能裁剪隐藏。 */
+.post-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.discussion-replies {
+  font-size: 0.95em;
+}
+.discussion-replies .post-header {
+  margin-bottom: 0.35em;
+}
+.discussion-replies .post-avatar {
+  width: 28px;
+  height: 28px;
+}
+.discussion-replies .post-identity {
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.discussion-replies .post-name-row:empty {
+  display: none;
+}
+.discussion-replies .post-body:not(:first-child) {
+  padding-inline-start: 38px;
+}
+/* 通用引用样式只作用于 article，讨论帖正文不在其中。 */
+.post-body blockquote {
+  padding: 0 1em;
+  border-inline-start: 0.25em solid var(--hb-line);
+}
+.post-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+@media (min-width: 601px) {
+  .post-replies {
+    margin-left: 38px;
+  }
+}
