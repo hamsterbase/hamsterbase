@@ -1,5 +1,5 @@
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { folderSyncLabel } from '@/core/folderSyncLabel';
+import { folderSyncLabel, folderSyncStatus } from '@/core/folderSyncLabel';
 import { LibrarySyncButton } from '@/library/view/shared/components/LibrarySyncButton/LibrarySyncButton';
 import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
 
@@ -11,9 +11,9 @@ export function IPadSyncButton({ storage }: { storage: MobileLibraryStorage }) {
     <LibrarySyncButton
       sync={() => storage.sync()}
       label={folderSyncLabel(state, storage.backgroundDownload)}
+      status={folderSyncStatus(state)}
       active={state.status === 'syncing'}
       failed={state.status === 'error'}
-      remaining={state.remaining}
     />
   );
 }

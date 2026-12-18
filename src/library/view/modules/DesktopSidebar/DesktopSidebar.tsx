@@ -40,7 +40,7 @@ import { sidebarStyles } from '@/library/view/modules/DesktopSidebar/styles/side
 import { menuStyles } from '@/library/view/shared/styles/menuStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 
-/** 主导航模块：资料库菜单、同步、搜索、上传与筛选入口。 */
+/** 主导航模块：资料库菜单、搜索、上传与筛选入口，底部为同步状态。 */
 export function DesktopSidebar({
   syncButton,
   footer,
@@ -114,7 +114,6 @@ export function DesktopSidebar({
           </button>
         </Menu>
         <div className={primarySidebarStyles.HeaderActions}>
-          {syncButton}
           <IconButton
             variant="ghost"
             aria-label={searchLabel}
@@ -196,6 +195,7 @@ export function DesktopSidebar({
         <SmartViewNavigation />
       </nav>
       {footer}
+      {syncButton}
     </div>
   );
 }

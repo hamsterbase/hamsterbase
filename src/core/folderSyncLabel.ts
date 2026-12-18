@@ -11,19 +11,32 @@ function readyLabel({ webpages, ebooks }: DownloadSettings) {
   return webpages ? 'folder.ready' : 'folder.onDemandReady';
 }
 
-export function folderSyncLabel(state: FolderSyncState, downloads: DownloadSettings) {
+function describe(
+  state: FolderSyncState,
+  ready: ReturnType<typeof readyLabel> | 'library.syncIdle',
+  error?: string,
+) {
   const labels = {
     local: 'folder.local',
     pending: 'folder.pending',
     syncing: 'library.syncing',
-    ready: readyLabel(downloads),
+    ready,
     error: 'library.syncError',
   } as const;
   return [
     localize(labels[state.status]),
     state.remaining ? localize('folder.remaining', { count: state.remaining }) : undefined,
-    state.error,
+    error,
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+export function folderSyncLabel(state: FolderSyncState, downloads: DownloadSettings) {
+  return describe(state, readyLabel(downloads), state.error);
+}
+
+/** 侧边栏常驻的短状态，下载方式与错误详情只放在完整标签里。 */
+export function folderSyncStatus(state: FolderSyncState) {
+  return describe(state, 'library.syncIdle');
 }
