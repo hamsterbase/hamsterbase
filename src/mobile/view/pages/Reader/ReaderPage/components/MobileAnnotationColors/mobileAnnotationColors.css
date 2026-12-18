@@ -1,0 +1,68 @@
+[data-annotation-color='yellow'] {
+  --m-annotation: var(--hb-annotation-yellow);
+  --m-annotation-check: var(--hb-annotation-check-yellow);
+}
+
+[data-annotation-color='green'] {
+  --m-annotation: var(--hb-annotation-green);
+  --m-annotation-check: var(--hb-annotation-check-green);
+}
+
+[data-annotation-color='blue'] {
+  --m-annotation: var(--hb-annotation-blue);
+  --m-annotation-check: var(--hb-annotation-check-blue);
+}
+
+[data-annotation-color='pink'] {
+  --m-annotation: var(--hb-annotation-pink);
+  --m-annotation-check: var(--hb-annotation-check-pink);
+}
+
+[data-annotation-color='purple'] {
+  --m-annotation: var(--hb-annotation-purple);
+  --m-annotation-check: var(--hb-annotation-check-purple);
+}
+
+/* 批注原文，与桌面批注列表使用相同的底色浓度。 */
+.m-annotation-mark {
+  padding: 1px 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--m-annotation) var(--hb-annotation-tint), var(--hb-surface));
+  color: var(--hb-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.m-annotation-colors {
+  display: flex;
+  align-items: center;
+}
+
+.m-annotation-color {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.m-annotation-color:disabled {
+  opacity: 0.45;
+}
+
+.m-annotation-swatch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0.5px solid var(--hb-annotation-swatch-border);
+  border-radius: 50%;
+  background: var(--m-annotation);
+  color: var(--m-annotation-check);
+}
+
+.m-annotation-color:active .m-annotation-swatch {
+  transform: scale(0.9);
+}

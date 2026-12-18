@@ -1,0 +1,27 @@
+.m-annotation-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.m-annotation-editor > .m-annotation-colors {
+  justify-content: space-between;
+  margin-block: -4px;
+}
+
+.m-annotation-quote {
+  max-height: 120px;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--hb-ink);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.m-annotation-editor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}

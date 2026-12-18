@@ -9,6 +9,7 @@ import { localize } from '@/base/locales/nls';
 import { cx } from '@/base/styles/cx';
 import { motion } from '@/base/styles/motion';
 import { onFrameDocumentReady } from '@/base/webpage-reader/onFrameDocumentReady';
+import { readerFrameSandbox } from '@/base/webpage-reader/readerFrame';
 import { bindReaderAppearance } from '@/base/webpage-reader/readerDocument';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import hamsterEmptyState from '@/assets/hamster-empty-state-gray.png';
@@ -188,7 +189,7 @@ export function ReaderSurface({
           className={cx(readerStyles.SnapshotFrame, fadeIn && motion.documentFadeIn)}
           inert={phase !== 'ready'}
           title={`${localize(displayMode === 'reader' ? 'library.readerMode' : 'library.snapshot')} · ${webpage.title}`}
-          sandbox="allow-same-origin"
+          sandbox={readerFrameSandbox}
           src={documentUrl}
           data-mode={displayMode}
           data-testid={

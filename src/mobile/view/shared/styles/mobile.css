@@ -1330,7 +1330,7 @@ dialog.m-sheet-backdrop {
   height: 100%;
   max-height: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--m-keyboard, 0px);
   /* 原生 dialog 打开时会聚焦首个控件；只让面板内部滚动，防止遮罩跟随焦点滚动而抵消上滑。 */
   overflow: clip;
   border: 0;
@@ -1341,6 +1341,11 @@ dialog.m-sheet-backdrop {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   animation: m-backdrop-fade 0.16s ease-out;
+}
+
+/* 弹窗本身承接初始焦点，不显示焦点框。 */
+dialog:focus-visible {
+  outline: none;
 }
 
 dialog.m-sheet-backdrop button {
@@ -1358,8 +1363,9 @@ dialog.m-sheet-backdrop::backdrop {
 
 .m-sheet {
   width: 100%;
-  max-height: calc(100dvh - 48px - env(safe-area-inset-top));
-  padding: 0 max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom))
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--m-keyboard, 0px));
+  padding: 0 max(16px, env(safe-area-inset-right))
+    calc(14px + max(0px, env(safe-area-inset-bottom) - var(--m-keyboard, 0px)))
     max(16px, env(safe-area-inset-left));
   border-top: 0.5px solid var(--hb-line);
   border-radius: 18px 18px 0 0;
@@ -1374,7 +1380,8 @@ dialog.m-sheet-backdrop::backdrop {
 dialog.m-sheet-backdrop.is-centered {
   align-items: center;
   padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-    calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    calc(16px + max(env(safe-area-inset-bottom), var(--m-keyboard, 0px)))
+    calc(16px + env(safe-area-inset-left));
 }
 
 dialog.m-sheet-backdrop.is-centered > .m-sheet {
@@ -1987,6 +1994,17 @@ dialog.m-sheet-backdrop .m-sheet-close:disabled {
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
+}
+
+/* 右侧有两个按钮时，中间的模式切换仍相对屏幕居中；窄屏放不下时自动让位。 */
+.m-topbar.is-reader-bar {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+}
+
+.m-topbar.is-reader-bar > .m-topbar-actions {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .m-reader-page.is-snapshot .m-topbar.is-reader-bar::before {

@@ -4,9 +4,9 @@ import { IMobileHostService, type MobileHostService } from '../host/mobileHostSe
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import { bindReaderAppearance, createReaderDocument } from '@/base/webpage-reader/readerDocument';
+import { createReaderFrameUrl } from '@/base/webpage-reader/readerFrame';
 import { measureReadingScroll } from '@hamsterbase-vendor/reading-position';
 import { ReadingProgressController } from '@/base/webpage-reader/readingProgressController';
-import { WebpageAnnotationFrame } from '@/base/webpage-annotations/webpageAnnotations';
 import { configuredTranslationConnection } from '@/base/webpage-translation/translationConfig';
 import {
   ITranslationService,
@@ -30,6 +30,7 @@ import {
 import { MOBILE_TRANSLATION_PATH, parseMobileReaderWebpageId } from '../routes/mobileRoutes';
 import { IMobileRouterService, type MobileRouterService } from '../router/mobileRouterService';
 import { IMobileToastService, type MobileToastService } from '../toast/mobileToastService';
+import { MobileReaderAnnotations } from './MobileReaderAnnotations';
 import type {
   MobileReaderDocumentStatus,
   MobileReaderMode,
@@ -130,7 +131,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
   private readonly frameListeners = this._register(new MutableDisposable());
   private readonly progress: ReadingProgressController;
   readonly translation;
-  private readonly annotations = this._register(new MutableDisposable<WebpageAnnotationFrame>());
+  readonly annotations: MobileReaderAnnotations;
   private frameWindow: Window | undefined;
   private snapshot: WebpageSnapshot | undefined;
   private snapshotUrl: string | undefined;
@@ -171,6 +172,8 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
         },
       }),
     );
+    this.annotations = this._register(new MobileReaderAnnotations(webpageService, toastService));
+    this._register(this.annotations.onDidChange(() => this.changeEmitter.fire()));
     this.translation = this._register(translations.createReader(() => this.changeEmitter.fire()));
     this._register(translations.onDidChange(() => this.translation.configChanged()));
     this._register(routerService.onDidChangeLocation(() => this.syncRoute()));
@@ -264,7 +267,24 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.changeEmitter.fire();
   }
 
-  attachFrame(frame: HTMLIFrameElement, documentUrl: string): (() => void) | undefined {
+  revealAnnotation(annotationId: string): void {
+    const elements = this.annotations.elementsFor(annotationId);
+    if (elements.length === 0) {
+      this.annotations.edit(annotationId);
+      return;
+    }
+    this.progress.markProgrammaticJump();
+    if (this.frameWindow?.document.documentElement.dataset.hbTranslateMode === 'translated-only') {
+      this.translation.reveal(elements);
+    }
+    this.annotations.focus(annotationId);
+  }
+
+  attachFrame(
+    frame: HTMLIFrameElement,
+    documentUrl: string,
+    noteIcon: SVGSVGElement | null,
+  ): (() => void) | undefined {
     const webpageId = this.snapshot?.webpageId;
     if (!webpageId || documentUrl !== this.documentUrlValue || this.routeWebpageId !== webpageId)
       return;
@@ -274,12 +294,8 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
 
     this.frameWindow = contentWindow;
     this.applyMobileReaderStyle();
+    this.annotations.attach(contentWindow, noteIcon);
     if (this.resolveDisplayMode() === 'reader') {
-      // 手机只展示同步的原文高亮，正文轻点仍由工具栏处理。
-      this.annotations.value = new WebpageAnnotationFrame(contentWindow, {});
-      this.annotations.value.setAnnotations(
-        this.webpageService.getState().info.value?.annotations ?? [],
-      );
       this.translation.attach(contentWindow.document, webpageId, this.state.webpage?.title ?? '', {
         onWillDetach: () => this.progress.flush(),
         onLayoutScroll: () => this.progress.suppressScroll(),
@@ -347,6 +363,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       if (selection && !selection.isCollapsed) return;
       const target = event.target as Element | null;
       if (target?.closest('a, button, input, textarea, select, label, summary')) return;
+      if (this.annotations.handleTap(target)) return;
       this.chromeHiddenValue = !this.chromeHiddenValue;
       this.changeEmitter.fire();
     };
@@ -514,6 +531,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     if (nextId !== this.routeWebpageId) {
       this.translation.reset();
       this.progress.setWebpage(nextId, undefined);
+      this.annotations.setWebpage(nextId);
       this.routeWebpageId = nextId;
       this.scrollProgressValue = 0;
       this.chromeHiddenValue = false;
@@ -559,7 +577,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const nextUrl =
       metadata?.id === this.routeWebpageId ? metadata.url : (listed?.url ?? undefined);
     this.setSnapshot(snapshot, nextUrl);
-    this.annotations.value?.setAnnotations(wpState.info.value?.annotations ?? []);
+    this.annotations.refresh();
     this.updateLoading(wpState.webpage.phase === 'loading', this.routeWebpageId);
     this.changeEmitter.fire();
   }
@@ -579,9 +597,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.fadeInValue = false;
     if (snapshotChanged) {
       if (this.snapshotUrl) URL.revokeObjectURL(this.snapshotUrl);
-      this.snapshotUrl = snapshot
-        ? URL.createObjectURL(new Blob([snapshot.safePreviewHtml], { type: 'text/html' }))
-        : undefined;
+      this.snapshotUrl = snapshot ? createReaderFrameUrl(snapshot.safePreviewHtml) : undefined;
       this.readerHtml = undefined;
       this.setReaderUrl(undefined);
       this.readerStatusValue = snapshot ? 'parsing' : 'idle';
@@ -636,9 +652,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const nextStatus: MobileReaderDocumentStatus = html ? 'ready' : 'unavailable';
     const nextDisplay: MobileReaderMode =
       this.preferredModeValue === 'reader' && nextStatus !== 'unavailable' ? 'reader' : 'snapshot';
-    const nextReaderUrl = html
-      ? URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-      : undefined;
+    const nextReaderUrl = html ? createReaderFrameUrl(html) : undefined;
     const nextDocUrl = nextDisplay === 'reader' ? nextReaderUrl : this.snapshotUrl;
     if (
       this.frameWindow &&
@@ -670,7 +684,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
 
   private detachFrame() {
     this.translation.detach();
-    this.annotations.clear();
+    this.annotations.detach();
     this.frameListeners.clear();
   }
 

@@ -8,6 +8,7 @@ import {
   type WebpageAnnotationColor,
 } from '@/base/webpage-annotations/webpageAnnotations';
 import { createReaderDocument } from '@/base/webpage-reader/readerDocument';
+import { createReaderFrameUrl } from '@/base/webpage-reader/readerFrame';
 import type { CatalogEntry, WebpageAnnotation } from '@/core/documentModels';
 import { webpageId as toWebpageId, type WebpageId } from '@/core/domainTypes';
 import {
@@ -351,7 +352,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     if (snapshotChanged) {
       if (this.current.snapshotUrl) URL.revokeObjectURL(this.current.snapshotUrl);
       this.current.snapshotUrl = snapshot
-        ? URL.createObjectURL(new Blob([snapshot.safePreviewHtml], { type: 'text/html' }))
+        ? createReaderFrameUrl(snapshot.safePreviewHtml)
         : undefined;
       this.readerHtml = undefined;
       this.setReaderUrl(undefined);
@@ -392,9 +393,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
       this.interactionService.readerMode.mode === 'reader' && nextStatus !== 'unavailable'
         ? 'reader'
         : 'snapshot';
-    const nextReaderUrl = html
-      ? URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-      : undefined;
+    const nextReaderUrl = html ? createReaderFrameUrl(html) : undefined;
     const nextDocumentUrl = nextDisplayMode === 'reader' ? nextReaderUrl : this.current.snapshotUrl;
     if (
       this.frameWindow &&

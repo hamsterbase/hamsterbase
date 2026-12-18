@@ -32,6 +32,7 @@ declare module '@hamsterbase-vendor/highlighter' {
       highlightId?: string,
     ): unknown;
     getDoms(id?: string): HTMLElement[];
+    getIdByDom(node: HTMLElement): string;
     addClass(className: string, id?: string): void;
     removeClass(className: string, id?: string): void;
     removeAll(): void;

@@ -2,6 +2,8 @@ import { X } from 'lucide-react';
 import { useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { localize } from '@/base/locales/nls';
+import { openMobileDialog } from '@/mobile/view/shared/utils/openMobileDialog';
+import { avoidKeyboard } from './avoidKeyboard';
 import { MobileSheetHandle } from './MobileSheetHandle/MobileSheetHandle';
 
 export interface MobileSheetProps {
@@ -34,8 +36,10 @@ export function MobileSheet({
 }: MobileSheetProps) {
   const bindDialog = useCallback((dialog: HTMLDialogElement | null) => {
     if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
+    openMobileDialog(dialog);
+    const stopAvoiding = avoidKeyboard(dialog);
     return () => {
+      stopAvoiding();
       if (dialog.open) dialog.close();
     };
   }, []);

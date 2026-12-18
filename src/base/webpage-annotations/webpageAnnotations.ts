@@ -196,6 +196,12 @@ export class WebpageAnnotationFrame {
     return this.highlighter.getDoms(annotationId).filter((element) => element.textContent?.trim());
   }
 
+  /** 返回元素所在高亮对应的批注 id。 */
+  annotationIdAt(element: Element): string | undefined {
+    const highlight = element.closest<HTMLElement>('.hamsterbase-annotation-highlight');
+    return highlight ? this.highlighter.getIdByDom(highlight) || undefined : undefined;
+  }
+
   focus(annotationId: string): boolean {
     const element = this.elementsFor(annotationId)[0];
     if (!element) return false;
@@ -244,11 +250,16 @@ export class WebpageAnnotationFrame {
     const range = this.document.createRange();
     range.setStart(first, 0);
     range.setEnd(last, (last as Text).length);
-    this.emitSelection(range, rect, initialNote);
+    this.emitSelection(this.describeSelection(range, rect, initialNote));
   }
 
   private readonly handleSelection = (event?: Event): void => {
     if ((event?.target as Element | null)?.closest?.('[data-hb-translation]')) return;
+    this.emitSelection(this.readSelection());
+  };
+
+  /** 读取当前可批注的原文选区；没有选区或选中译文时返回空。 */
+  readSelection(): FrameSelection | undefined {
     const selection = this.contentWindow.getSelection();
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
@@ -285,24 +296,22 @@ export class WebpageAnnotationFrame {
       )
         return;
     }
-    this.emitSelection(range, range.getBoundingClientRect());
-  };
+    return this.describeSelection(range, range.getBoundingClientRect());
+  }
 
-  private emitSelection(range: Range, rect: DOMRect, initialNote?: string) {
+  private describeSelection(
+    range: Range,
+    rect: DOMRect,
+    initialNote?: string,
+  ): FrameSelection | undefined {
     const serialized = this.marker.serializeRange(range);
-    if (!serialized) return;
-    const anchor: TextQuoteAnchor = {
-      before: serialized.textBefore,
-      text: serialized.text,
-      after: serialized.textAfter,
-    };
-    const signature = JSON.stringify([anchor, initialNote]);
-    const now = Date.now();
-    if (signature === this.lastSelectionSignature && now - this.lastSelectionAt < 300) return;
-    this.lastSelectionSignature = signature;
-    this.lastSelectionAt = now;
-    this.options.onSelection?.({
-      anchor,
+    if (!serialized) return undefined;
+    return {
+      anchor: {
+        before: serialized.textBefore,
+        text: serialized.text,
+        after: serialized.textAfter,
+      },
       initialNote,
       rect: {
         top: rect.top,
@@ -312,6 +321,16 @@ export class WebpageAnnotationFrame {
         width: rect.width,
         height: rect.height,
       },
-    });
+    };
+  }
+
+  private emitSelection(selection: FrameSelection | undefined): void {
+    if (!selection) return;
+    const signature = JSON.stringify([selection.anchor, selection.initialNote]);
+    const now = Date.now();
+    if (signature === this.lastSelectionSignature && now - this.lastSelectionAt < 300) return;
+    this.lastSelectionSignature = signature;
+    this.lastSelectionAt = now;
+    this.options.onSelection?.(selection);
   }
 }

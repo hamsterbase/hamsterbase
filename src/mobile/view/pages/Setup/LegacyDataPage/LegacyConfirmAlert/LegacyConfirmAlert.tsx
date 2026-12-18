@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { openMobileDialog } from '@/mobile/view/shared/utils/openMobileDialog';
 import './legacyConfirmAlert.css';
 
 export interface LegacyConfirmAlertProps {
@@ -34,7 +35,7 @@ export function LegacyConfirmAlert({
 }: LegacyConfirmAlertProps) {
   const bindDialog = useCallback((dialog: HTMLDialogElement | null) => {
     if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
+    openMobileDialog(dialog);
     return () => {
       if (dialog.open) dialog.close();
     };

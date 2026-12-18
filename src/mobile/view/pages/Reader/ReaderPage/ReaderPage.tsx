@@ -1,13 +1,22 @@
 import { BookmarkBadge } from '@/base/react/webpage-import/BookmarkBadge/BookmarkBadge';
 import { MobileBookmarkReader } from './MobileBookmarkReader/MobileBookmarkReader';
-import { Check, CheckCheck, CircleAlert, Ellipsis, Star } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import {
+  Check,
+  CheckCheck,
+  CircleAlert,
+  Ellipsis,
+  FileText,
+  Highlighter,
+  Star,
+} from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { errorMessage } from '@/base/utils/error';
 import { onFrameDocumentReady } from '@/base/webpage-reader/onFrameDocumentReady';
+import { readerFrameSandbox } from '@/base/webpage-reader/readerFrame';
 import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsingService';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import {
@@ -22,10 +31,13 @@ import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/Mobil
 import { MobileWebpageActionSheet } from '@/mobile/view/shared/components/MobileWebpageActionSheet/MobileWebpageActionSheet';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { MobileReaderAppearanceSheet } from './MobileReaderAppearanceSheet/MobileReaderAppearanceSheet';
+import { MobileAnnotationListSheet } from './components/MobileAnnotationListSheet/MobileAnnotationListSheet';
+import { MobileAnnotationSheet } from './components/MobileAnnotationSheet/MobileAnnotationSheet';
 import { MobileReaderToolsActions } from './components/MobileReaderToolsActions/MobileReaderToolsActions';
+import { MobileSelectionBar } from './components/MobileSelectionBar/MobileSelectionBar';
 import { MobileTranslationSheet } from './components/MobileTranslationSheet/MobileTranslationSheet';
 
-type ActiveReaderSheet = 'actions' | 'appearance' | 'translation';
+type ActiveReaderSheet = 'actions' | 'annotations' | 'appearance' | 'translation';
 
 /** 移动端沉浸式阅读器：默认阅读模式，可切换原网页快照，滚动时隐藏工具栏。 */
 export function ReaderPage() {
@@ -48,11 +60,12 @@ export function ReaderPage() {
   const state = readerService.state;
   const webpage = state.webpage;
   const { documentUrl } = state;
+  const noteIconRef = useRef<SVGSVGElement>(null);
   const bindFrame = useCallback(
     (frame: HTMLIFrameElement | null) => {
       if (frame && documentUrl) {
         return onFrameDocumentReady(frame, documentUrl, () =>
-          readerService.attachFrame(frame, documentUrl),
+          readerService.attachFrame(frame, documentUrl, noteIconRef.current),
         );
       }
     },
@@ -90,6 +103,7 @@ export function ReaderPage() {
 
   const progressPercent = Math.round(state.scrollProgress * 100);
   const chromeHidden = state.chromeHidden;
+  const annotationTarget = readerService.annotations.target;
 
   return (
     <main
@@ -99,6 +113,9 @@ export function ReaderPage() {
       }
       data-testid="mobile-reader-page"
     >
+      <span hidden>
+        <FileText ref={noteIconRef} size={16} strokeWidth={1.8} />
+      </span>
       {webpage && state.documentUrl ? (
         <div className="m-reader-progress" aria-hidden>
           <div className="m-reader-progress-fill" style={{ width: `${progressPercent}%` }} />
@@ -128,19 +145,33 @@ export function ReaderPage() {
         }
         trailing={
           webpage ? (
-            <button
-              type="button"
-              className="m-glass m-top-action"
-              aria-label={localize('webpage.actions')}
-              aria-haspopup="dialog"
-              data-testid="mobile-reader-more"
-              onClick={() => {
-                readerService.setChromeHidden(false);
-                openSheet('actions');
-              }}
-            >
-              <Ellipsis aria-hidden size={18} strokeWidth={1.75} />
-            </button>
+            <>
+              {webpage.fileType === 'url' ? null : (
+                <button
+                  type="button"
+                  className="m-glass m-top-action"
+                  aria-label={localize('annotation.openList')}
+                  aria-haspopup="dialog"
+                  data-testid="mobile-reader-annotations"
+                  onClick={() => openSheet('annotations')}
+                >
+                  <Highlighter aria-hidden size={17} strokeWidth={1.75} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="m-glass m-top-action"
+                aria-label={localize('webpage.actions')}
+                aria-haspopup="dialog"
+                data-testid="mobile-reader-more"
+                onClick={() => {
+                  readerService.setChromeHidden(false);
+                  openSheet('actions');
+                }}
+              >
+                <Ellipsis aria-hidden size={18} strokeWidth={1.75} />
+              </button>
+            </>
           ) : undefined
         }
       />
@@ -173,7 +204,7 @@ export function ReaderPage() {
             key={state.documentUrl}
             src={state.documentUrl}
             title={webpage?.title ?? localize('library.snapshot')}
-            sandbox="allow-same-origin"
+            sandbox={readerFrameSandbox}
             className={state.fadeIn ? 'm-reader-frame is-fade-in' : 'm-reader-frame'}
             data-testid="mobile-reader-iframe"
             ref={bindFrame}
@@ -206,7 +237,9 @@ export function ReaderPage() {
         ) : null}
       </div>
 
-      {webpage ? (
+      {webpage && readerService.annotations.hasSelection ? (
+        <MobileSelectionBar />
+      ) : webpage ? (
         <div
           className={chromeHidden ? 'm-reader-dock m-glass is-hidden' : 'm-reader-dock m-glass'}
           data-testid="mobile-reader-dock"
@@ -261,6 +294,10 @@ export function ReaderPage() {
         }
         onClose={closeSheet}
       />
+      <MobileAnnotationListSheet open={activeSheet === 'annotations'} onClose={closeSheet} />
+      {annotationTarget ? (
+        <MobileAnnotationSheet key={annotationTarget.annotation.id} target={annotationTarget} />
+      ) : null}
       <MobileReaderAppearanceSheet open={activeSheet === 'appearance'} onClose={closeSheet} />
       <MobileTranslationSheet open={activeSheet === 'translation'} onClose={closeSheet} />
     </main>

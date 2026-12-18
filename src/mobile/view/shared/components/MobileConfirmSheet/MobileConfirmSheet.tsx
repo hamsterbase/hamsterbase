@@ -13,12 +13,7 @@ export interface MobileConfirmSheetProps {
   readonly onClose: () => void;
 }
 
-/** showModal 按 autofocus 属性选择初始焦点，而 React 的 autoFocus 不写入该属性。 */
-function focusOnOpen(button: HTMLButtonElement | null) {
-  button?.setAttribute('autofocus', '');
-}
-
-/** 居中确认弹窗：操作在上、取消在下，打开时聚焦取消，避免回车误触危险操作。 */
+/** 居中确认弹窗：操作在上、取消在下。打开时不聚焦任何按钮，避免回车误触危险操作。 */
 export function MobileConfirmSheet({
   open,
   title,
@@ -50,7 +45,6 @@ export function MobileConfirmSheet({
           {confirmLabel}
         </button>
         <button
-          ref={focusOnOpen}
           type="button"
           className="m-button"
           disabled={busy}

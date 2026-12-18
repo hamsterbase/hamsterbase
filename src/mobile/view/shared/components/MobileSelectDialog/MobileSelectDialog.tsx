@@ -1,6 +1,7 @@
 import { ChevronsUpDown } from 'lucide-react';
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { openMobileDialog } from '@/mobile/view/shared/utils/openMobileDialog';
 
 export interface MobileSelectOption<T extends string> {
   readonly value: T;
@@ -41,7 +42,7 @@ export function MobileSelectDialog<T extends string>({
           disabled={disabled}
           aria-haspopup="dialog"
           data-testid={testId}
-          onClick={() => dialogRef.current?.showModal()}
+          onClick={() => openMobileDialog(dialogRef.current)}
         >
           <span>{label}</span>
           <span className="m-sheet-value">
@@ -57,7 +58,7 @@ export function MobileSelectDialog<T extends string>({
           aria-label={label}
           aria-haspopup="dialog"
           data-testid={testId}
-          onClick={() => dialogRef.current?.showModal()}
+          onClick={() => openMobileDialog(dialogRef.current)}
         >
           <span className="m-select-label">{activeOption?.label ?? ''}</span>
           <ChevronsUpDown aria-hidden size={13} strokeWidth={1.9} className="m-select-icon" />
