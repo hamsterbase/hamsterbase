@@ -180,7 +180,7 @@ export function DesktopUploadDialog() {
                   {localize('account.limitReached', { limit: FREE_WEBPAGE_LIMIT })}
                 </p>
               </div>
-              {!controller.busy ? (
+              {!controller.busy && draft.host.native?.platform !== 'ios' ? (
                 <Link
                   className={dialogStyles.LimitBannerLink}
                   to={DESKTOP_SETTINGS_ACCOUNT_PATH}

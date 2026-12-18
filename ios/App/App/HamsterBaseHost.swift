@@ -1,4 +1,5 @@
 import Capacitor
+import StoreKit
 import UIKit
 
 extension CAPPluginCall {
@@ -34,8 +35,12 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
         #else
             let debug = false
         #endif
-        DispatchQueue.main.async {
-            call.resolve(["debug": debug, "isIPad": UIDevice.current.userInterfaceIdiom == .pad])
+        Task { @MainActor in
+            let storefront = await Storefront.current
+            call.resolve([
+                "debug": debug, "isIPad": UIDevice.current.userInterfaceIdiom == .pad,
+                "hideTranslationEntries": storefront?.countryCode == "CHN",
+            ])
         }
     }
 

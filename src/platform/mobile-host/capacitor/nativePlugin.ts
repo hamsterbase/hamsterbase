@@ -26,7 +26,12 @@ export interface NativePlugin extends MobileNativeBridge {
     items: import('@/platform/web-import/common/webImportHost').SharedBookmark[];
   }>;
   removeBookmark(options: { name: string }): Promise<void>;
-  info(): Promise<{ debug: boolean; isIPad?: boolean; systemBarInsets?: SystemBarInsets }>;
+  info(): Promise<{
+    debug: boolean;
+    isIPad?: boolean;
+    hideTranslationEntries?: boolean;
+    systemBarInsets?: SystemBarInsets;
+  }>;
   setSystemBarsAppearance(options: { lightBackground: boolean }): Promise<void>;
   exportFile(options: { id: string; fileName: string }): Promise<{ saved: boolean }>;
   detectLegacyData(): Promise<{ exists: boolean }>;

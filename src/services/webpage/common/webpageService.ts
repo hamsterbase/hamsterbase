@@ -14,7 +14,11 @@ import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export type WebpageServicePhase = 'loading' | 'ready' | 'syncing' | 'error';
 
-export const FREE_WEBPAGE_LIMIT = 200;
+export let FREE_WEBPAGE_LIMIT = 200;
+
+export function setFreeWebpageLimit(limit: number) {
+  FREE_WEBPAGE_LIMIT = limit;
+}
 
 export type WebpageImportStatus = 'done' | 'ignored' | 'error';
 

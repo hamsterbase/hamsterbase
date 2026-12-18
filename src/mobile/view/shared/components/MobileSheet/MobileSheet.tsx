@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { localize } from '@/base/locales/nls';
+import { MobileSheetHandle } from './MobileSheetHandle/MobileSheetHandle';
 
 export interface MobileSheetProps {
   readonly open: boolean;
@@ -10,8 +11,10 @@ export interface MobileSheetProps {
   readonly label?: string;
   readonly testId?: string;
   readonly placement?: 'bottom' | 'center';
-  /** 在居中弹窗的右上角显示图标关闭按钮。 */
-  readonly closeButton?: boolean;
+  /** 提供提交操作的表单在标题左侧显示关闭按钮，右侧显示提交按钮。 */
+  readonly action?: ReactNode;
+  /** 忙碌时禁用各个关闭入口。 */
+  readonly closeDisabled?: boolean;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
@@ -24,7 +27,8 @@ export function MobileSheet({
   label,
   testId,
   placement = 'bottom',
-  closeButton = false,
+  closeDisabled = false,
+  action,
   onClose,
   children,
 }: MobileSheetProps) {
@@ -38,8 +42,6 @@ export function MobileSheet({
 
   if (!open) return null;
 
-  const showCloseButton = closeButton && placement === 'center';
-
   return createPortal(
     <dialog
       ref={bindDialog}
@@ -48,29 +50,40 @@ export function MobileSheet({
       data-testid={testId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!closeDisabled) onClose();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !closeDisabled) onClose();
       }}
     >
-      <div className={showCloseButton ? 'm-sheet has-close' : 'm-sheet'}>
-        {placement === 'bottom' && <div className="m-sheet-grabber" aria-hidden />}
-        {title || message ? (
+      <div className="m-sheet">
+        {placement === 'bottom' && !title && <MobileSheetHandle disabled={closeDisabled} />}
+        {title || message || action ? (
           <div className="m-sheet-body">
-            {title ? <h2 className="m-sheet-title">{title}</h2> : null}
+            {title || action ? (
+              <div className={action ? 'm-sheet-heading is-form' : 'm-sheet-heading'}>
+                {action ? (
+                  <button
+                    type="button"
+                    className="m-glass m-top-action m-sheet-close"
+                    disabled={closeDisabled}
+                    aria-label={localize('common.close')}
+                    onClick={onClose}
+                  >
+                    <X aria-hidden size={18} strokeWidth={1.75} />
+                  </button>
+                ) : null}
+                {title &&
+                  (placement === 'bottom' ? (
+                    <MobileSheetHandle title={title} disabled={closeDisabled} />
+                  ) : (
+                    <h2 className="m-sheet-title">{title}</h2>
+                  ))}
+                {action ? <div className="m-sheet-heading-action">{action}</div> : null}
+              </div>
+            ) : null}
             {message ? <p className="m-sheet-message">{message}</p> : null}
           </div>
-        ) : null}
-        {showCloseButton ? (
-          <button
-            type="button"
-            className="m-sheet-close"
-            aria-label={localize('common.close')}
-            onClick={onClose}
-          >
-            <X aria-hidden size={18} strokeWidth={2} />
-          </button>
         ) : null}
         {children}
       </div>

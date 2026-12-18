@@ -33,6 +33,7 @@ export interface LibraryWorkbenchProps {
   readonly storageSettings: ReactNode;
   readonly cacheDescription?: string;
   readonly compactSidebar?: boolean;
+  readonly sidebarFooter?: ReactNode;
 }
 
 export function LibraryWorkbench({
@@ -40,6 +41,7 @@ export function LibraryWorkbench({
   storageSettings,
   cacheDescription,
   compactSidebar,
+  sidebarFooter,
 }: LibraryWorkbenchProps) {
   const location = useLocation();
   const layoutService = useService(ILayoutService);
@@ -61,7 +63,7 @@ export function LibraryWorkbench({
                     <SidebarLayout
                       compactNavigationKey={compactSidebar ? location.key : undefined}
                       resizeHandleInset={24}
-                      sidebar={<DesktopSidebar syncButton={syncButton} />}
+                      sidebar={<DesktopSidebar syncButton={syncButton} footer={sidebarFooter} />}
                       sidebarLabel={localize('library.sidebar')}
                       resizeLabel={localize('layout.resizeSidebar')}
                       sidebarId={desktopTestIds.primarySidebar}

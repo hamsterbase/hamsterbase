@@ -5,9 +5,11 @@ import {
   MOBILE_COLLECTION_ROUTE,
 } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';
+import { setAnalyticsDefault } from '@/platform/analytics/browser/analyticsPreference';
 import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics';
 import { IndexedDbLocalCacheService } from '@/platform/local-cache/browser/IndexedDbLocalCacheService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
+import { setFreeWebpageLimit } from '@/services/webpage/common/webpageService';
 import { MobileWebviewLibraryRegistry } from './services/MobileWebviewLibraryRegistry';
 import { registerMobileWebviewLibraryServices } from './library/registerMobileWebviewLibraryServices';
 import { registerMobileWebviewInitializationServices } from './initialization/registerMobileWebviewInitializationServices';
@@ -16,6 +18,8 @@ import { mountMobileLibraryApp } from '@/mobile/mountMobileLibraryApp';
 
 export async function startMobileWebviewApp(element: HTMLElement, host: MobileHost) {
   let handleSetupBack: (() => boolean) | undefined;
+  setAnalyticsDefault(host.platform !== 'ios');
+  if (host.platform === 'ios') setFreeWebpageLimit(99_999);
   if (host.platform === 'android') await import('./styles/androidWindow.css');
   if (!host.debug && (host.platform === 'android' || host.platform === 'ios'))
     new BrowserAnalytics(host.platform, [

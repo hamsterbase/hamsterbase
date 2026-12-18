@@ -16,10 +16,8 @@ export function MobileReaderAppearanceSheet({
 }) {
   const preferences = useService(IPreferencesService);
   useWatchEvent(preferences.onDidChangeReaderAppearance);
-  const label = localize('reader.appearance');
-
   return (
-    <MobileSheet open={open} title={label} onClose={onClose}>
+    <MobileSheet open={open} label={localize('reader.appearance')} onClose={onClose}>
       <ReaderAppearanceControls
         device="mobile"
         value={preferences.readerAppearance}
@@ -30,11 +28,6 @@ export function MobileReaderAppearanceSheet({
           </div>
         )}
       />
-      <div className="m-sheet-group">
-        <button type="button" className="m-sheet-action is-cancel" onClick={onClose}>
-          {localize('common.close')}
-        </button>
-      </div>
     </MobileSheet>
   );
 }

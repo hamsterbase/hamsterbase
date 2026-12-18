@@ -33,7 +33,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
       applySystemBarInsets(insets);
     });
   }
-  const [{ debug, isIPad, systemBarInsets }] = await Promise.all([
+  const [{ debug, isIPad, hideTranslationEntries, systemBarInsets }] = await Promise.all([
     plugin.info(),
     plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
     plugin.addListener('back', () => back.fire()),
@@ -55,6 +55,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     },
     webImport: {
       platform,
+      hideTranslationEntries: platform === 'ios' && hideTranslationEntries === true,
       readClipboard: (previous, manual = false) => plugin.readClipboard({ previous, manual }),
       copy: (text) => plugin.copyText({ text }),
       fetchUrlMetadata: async (url) => (await plugin.fetchUrlMetadata({ url })).title,

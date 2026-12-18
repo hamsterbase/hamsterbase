@@ -780,7 +780,6 @@ export class BrowserWebpageService implements WebpageService {
     return id;
   }
 
-  /** 在写入队列内读取当前库的清单；当前未超 200 篇（≤ 200）时允许恢复，超过 200 篇后需解锁。 */
   private async ensureCapacity(namespace: LibraryDocuments, restoreId?: WebpageId): Promise<void> {
     if (this.accountService.account?.allProductsUnlocked === true) return;
     const active = (await namespace.entries()).filter(({ summary }) => summary.isDeleted !== 1);

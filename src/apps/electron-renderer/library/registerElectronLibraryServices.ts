@@ -1,4 +1,6 @@
 import { ElectronClipboardService } from '../services/clipboard/ElectronClipboardService';
+import { ElectronAppUpdateService } from '../services/app-update/ElectronAppUpdateService';
+import { IAppUpdateService } from '@/platform/app-update/common/appUpdateService';
 import { ElectronRecentFolderActions } from '../services/folder-selection/ElectronRecentFolderActions';
 import { ServiceCollection } from '@hamsterbase/foundation/instantiation';
 import type { FolderWindowTarget } from '@/core/folderLibrary';
@@ -30,6 +32,8 @@ export async function registerElectronLibraryServices(
   services.set(IRecentFolderActions, new ElectronRecentFolderActions(bridge, windows));
   services.set(IFolderStorageService, storage);
   services.set(IFolderWindowService, windows);
+  if (bridge.runtime.os === 'macos')
+    services.set(IAppUpdateService, await ElectronAppUpdateService.create(bridge));
   await Promise.all([selection.refresh(), storage.refresh()]);
   const launch = {
     mode: 'normal',

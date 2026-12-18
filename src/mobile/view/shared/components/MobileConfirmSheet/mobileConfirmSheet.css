@@ -1,0 +1,21 @@
+.m-sheet-body:has(+ .m-confirm-actions) :is(.m-sheet-title, .m-sheet-message) {
+  width: 100%;
+  text-align: start;
+}
+
+/* 确认操作上下排列：较长的危险操作文案在窄屏和英文下也能完整显示。 */
+.m-confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.m-confirm-actions > .m-button {
+  width: 100%;
+  height: auto;
+  min-height: 46px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}

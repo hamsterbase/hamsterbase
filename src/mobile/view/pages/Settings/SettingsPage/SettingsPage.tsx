@@ -50,21 +50,28 @@ export function SettingsPage() {
         <h1 className="m-page-title">{localize('settings.title')}</h1>
       </div>
 
-      <section className="m-section">
-        <div className="m-settings-group">
-          <Link
-            to={MOBILE_SETTINGS_ACCOUNT_PATH}
-            className="m-settings-row"
-            data-testid="mobile-settings-account"
-          >
-            <span className="m-settings-label">{localize('account.title')}</span>
-            <span className="m-sheet-value">
-              <span>{accountSummary}</span>
-              <ChevronRight aria-hidden size={16} strokeWidth={1.75} className="m-sheet-chevrons" />
-            </span>
-          </Link>
-        </div>
-      </section>
+      {imports.native?.platform !== 'ios' && (
+        <section className="m-section">
+          <div className="m-settings-group">
+            <Link
+              to={MOBILE_SETTINGS_ACCOUNT_PATH}
+              className="m-settings-row"
+              data-testid="mobile-settings-account"
+            >
+              <span className="m-settings-label">{localize('account.title')}</span>
+              <span className="m-sheet-value">
+                <span>{accountSummary}</span>
+                <ChevronRight
+                  aria-hidden
+                  size={16}
+                  strokeWidth={1.75}
+                  className="m-sheet-chevrons"
+                />
+              </span>
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className="m-section">
         <div className="m-settings-group">
@@ -89,19 +96,21 @@ export function SettingsPage() {
               if (next !== preferences.locale) preferences.setLocale(next);
             }}
           />
-          <Link
-            className="m-settings-row"
-            to={MOBILE_TRANSLATION_PATH}
-            data-testid="mobile-settings-translation"
-          >
-            <span className="m-settings-label">{localize('translation.title')}</span>
-            <ChevronRight
-              aria-hidden
-              size={16}
-              strokeWidth={1.75}
-              className="m-settings-trailing-icon"
-            />
-          </Link>
+          {!imports.native?.hideTranslationEntries && (
+            <Link
+              className="m-settings-row"
+              to={MOBILE_TRANSLATION_PATH}
+              data-testid="mobile-settings-translation"
+            >
+              <span className="m-settings-label">{localize('translation.title')}</span>
+              <ChevronRight
+                aria-hidden
+                size={16}
+                strokeWidth={1.75}
+                className="m-settings-trailing-icon"
+              />
+            </Link>
+          )}
         </div>
       </section>
 

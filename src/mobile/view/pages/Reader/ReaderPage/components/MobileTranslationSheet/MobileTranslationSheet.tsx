@@ -44,7 +44,7 @@ export function MobileTranslationSheet({
   return (
     <MobileSheet
       open={open}
-      title={localize('translation.options')}
+      label={localize('translation.options')}
       testId="mobile-translation-sheet"
       onClose={onClose}
     >
@@ -92,12 +92,6 @@ export function MobileTranslationSheet({
         >
           <span>{localize('translation.settings')}</span>
           <Settings aria-hidden size={18} strokeWidth={1.8} className="m-sheet-icon" />
-        </button>
-      </div>
-
-      <div className="m-sheet-group">
-        <button type="button" className="m-sheet-action is-cancel" onClick={onClose}>
-          {localize('common.close')}
         </button>
       </div>
     </MobileSheet>

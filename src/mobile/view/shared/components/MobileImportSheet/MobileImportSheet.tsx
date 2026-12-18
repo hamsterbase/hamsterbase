@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Link2, Upload, X, Star } from 'lucide-react';
+import { ChevronRight, Link2, Upload, Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { SnapshotDocument } from '@hamsterbase-vendor/snapshot-to-html';
@@ -78,28 +78,30 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
   const snapshotAvailable =
     !!draft.host.native && (!draft.existing || draft.existing.fileType === 'url');
   const heading = localize(draft.confirmation ? 'import.confirm' : 'import.heading');
+  const disabled = !draft.url || busy;
+  const bookmarkLabel = localize(draft.existing ? 'import.openExisting' : 'import.saveBookmark');
+  // 表单主操作放在标题行右侧：可保存快照时为保存快照，否则为保存书签或打开已有条目。
+  const primaryAction = (
+    <button
+      type="button"
+      className="m-button is-primary"
+      disabled={disabled}
+      data-testid={snapshotAvailable ? 'save-snapshot' : 'save-bookmark'}
+      onClick={() => void done(snapshotAvailable)}
+    >
+      {snapshotAvailable ? localize('import.saveSnapshot') : bookmarkLabel}
+    </button>
+  );
   return (
     <MobileSheet
       open
-      label={heading}
+      title={heading}
       testId="mobile-import-sheet"
-      onClose={() => {
-        if (!busy) close();
-      }}
+      closeDisabled={busy}
+      action={primaryAction}
+      onClose={close}
     >
       <div className="m-web-import">
-        <header className="m-web-import-header">
-          <h2>{heading}</h2>
-          <button
-            type="button"
-            className="m-web-import-close"
-            disabled={busy}
-            aria-label={localize('common.close')}
-            onClick={close}
-          >
-            <X aria-hidden size={18} strokeWidth={2} />
-          </button>
-        </header>
         <LinkImportFields draft={draft} />
         {draft.confirmation && !draft.existing && (
           <div className="m-web-import-toggle">
@@ -115,30 +117,18 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
             />
           </div>
         )}
-        <div className="m-web-import-actions">
+        {snapshotAvailable && (
           <button
             type="button"
-            className={snapshotAvailable ? 'm-button' : 'm-button is-primary'}
-            disabled={!draft.url || busy}
+            className="m-button m-web-import-secondary"
+            disabled={disabled}
             data-testid="save-bookmark"
             onClick={() => void done(false)}
           >
             <Link2 aria-hidden size={16} strokeWidth={1.75} />
-            {localize(draft.existing ? 'import.openExisting' : 'import.saveBookmark')}
+            {bookmarkLabel}
           </button>
-          {snapshotAvailable && (
-            <button
-              type="button"
-              className="m-button is-primary"
-              disabled={!draft.url || busy}
-              data-testid="save-snapshot"
-              onClick={() => void done(true)}
-            >
-              <Camera aria-hidden size={16} strokeWidth={1.75} />
-              {localize('import.saveSnapshot')}
-            </button>
-          )}
-        </div>
+        )}
         {draft.confirmation && draft.host.native && (
           <p className="m-web-import-hint">{localize('import.captureHint')}</p>
         )}

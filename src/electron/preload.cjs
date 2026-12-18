@@ -32,6 +32,15 @@ function commands(channel, names) {
     )
   );
 }
+/**
+ * @param {(change:import('./common/electronBridge').DesktopChange)=>void} listener
+ */
+function onChange(listener) {
+  /** @type {(event:Electron.IpcRendererEvent,change:import('./common/electronBridge').DesktopChange)=>void} */
+  const notify = (_event, change) => listener(change);
+  ipcRenderer.on('hb:changed', notify);
+  return () => ipcRenderer.removeListener('hb:changed', notify);
+}
 /** @type {Bridge} */
 const bridge = {
   runtime: {
@@ -40,6 +49,21 @@ const bridge = {
     packaged: process.argv.includes('--hamsterbase-packaged'),
   },
   clipboard: { writeText: (text) => ipcRenderer.invoke('hb:clipboard-write', text) },
+  updates: {
+    ...commands(
+      'hb:updates',
+      /** @satisfies {Record<Exclude<keyof Bridge['updates'],'onChange'>,true>} */ ({
+        getState: true,
+        ignore: true,
+        download: true,
+        install: true,
+      }),
+    ),
+    onChange: (listener) =>
+      onChange((change) => {
+        if (typeof change === 'object' && 'update' in change) listener(change.update);
+      }),
+  },
   folders: commands(
     'hb:folders',
     /** @satisfies {Record<keyof Bridge['folders'], true>} */ ({
@@ -87,10 +111,9 @@ const bridge = {
     }),
   ),
   onChange(listener) {
-    /** @type {(event:Electron.IpcRendererEvent,change:import('./common/electronBridge').FolderChange)=>void} */
-    const notify = (_event, change) => listener(change);
-    ipcRenderer.on('hb:changed', notify);
-    return () => ipcRenderer.removeListener('hb:changed', notify);
+    return onChange((change) => {
+      if (typeof change !== 'object' || !('update' in change)) listener(change);
+    });
   },
 };
 contextBridge.exposeInMainWorld('hamsterbaseDesktop', bridge);

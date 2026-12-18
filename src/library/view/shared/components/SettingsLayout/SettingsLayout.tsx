@@ -1,5 +1,7 @@
 import { SidebarLayout } from '@/library/view/shared/components/SidebarLayout/SidebarLayout';
 import { localize } from '@/base/locales/nls';
+import { useService } from '@/base/react/useService';
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { ChevronLeft, CircleUserRound, Database, Languages, ShieldCheck, Sun } from 'lucide-react';
 import { Link, Outlet, useLinkClickHandler, useLocation } from 'react-router';
@@ -17,6 +19,7 @@ import {
 
 export function SettingsLayout({ compactSidebar }: { compactSidebar?: boolean }) {
   const location = useLocation();
+  const imports = useService(IWebImportHost);
   const onAccountClick = useLinkClickHandler<HTMLElement>(DESKTOP_SETTINGS_ACCOUNT_PATH, {
     state: location.state,
   });
@@ -95,14 +98,18 @@ export function SettingsLayout({ compactSidebar }: { compactSidebar?: boolean })
                     active: location.pathname === DESKTOP_SETTINGS_PRIVACY_PATH,
                     onClick: onPrivacyClick,
                   },
-                  {
-                    id: 'translation',
-                    href: DESKTOP_SETTINGS_TRANSLATION_PATH,
-                    icon: <Languages size={16} strokeWidth={1.5} />,
-                    label: localize('translation.title'),
-                    active: location.pathname === DESKTOP_SETTINGS_TRANSLATION_PATH,
-                    onClick: onTranslationClick,
-                  },
+                  ...(imports.native?.hideTranslationEntries
+                    ? []
+                    : [
+                        {
+                          id: 'translation',
+                          href: DESKTOP_SETTINGS_TRANSLATION_PATH,
+                          icon: <Languages size={16} strokeWidth={1.5} />,
+                          label: localize('translation.title'),
+                          active: location.pathname === DESKTOP_SETTINGS_TRANSLATION_PATH,
+                          onClick: onTranslationClick,
+                        },
+                      ]),
                 ]}
               />
               <SidebarGroup
@@ -119,20 +126,22 @@ export function SettingsLayout({ compactSidebar }: { compactSidebar?: boolean })
                   },
                 ]}
               />
-              <SidebarGroup
-                className={settingsStyles.NavigationGroup}
-                title={localize('account.sectionAccount')}
-                items={[
-                  {
-                    id: 'account',
-                    href: DESKTOP_SETTINGS_ACCOUNT_PATH,
-                    icon: <CircleUserRound size={16} strokeWidth={1.5} />,
-                    label: localize('account.title'),
-                    active: location.pathname === DESKTOP_SETTINGS_ACCOUNT_PATH,
-                    onClick: onAccountClick,
-                  },
-                ]}
-              />
+              {imports.native?.platform !== 'ios' && (
+                <SidebarGroup
+                  className={settingsStyles.NavigationGroup}
+                  title={localize('account.sectionAccount')}
+                  items={[
+                    {
+                      id: 'account',
+                      href: DESKTOP_SETTINGS_ACCOUNT_PATH,
+                      icon: <CircleUserRound size={16} strokeWidth={1.5} />,
+                      label: localize('account.title'),
+                      active: location.pathname === DESKTOP_SETTINGS_ACCOUNT_PATH,
+                      onClick: onAccountClick,
+                    },
+                  ]}
+                />
+              )}
             </nav>
           </div>
         }

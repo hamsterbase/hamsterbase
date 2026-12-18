@@ -71,10 +71,9 @@ export function MobileLibraryQrScanner({
     <MobileSheet
       open
       placement="center"
-      title={localize('libraryConnectionQr.scan')}
+      label={localize('libraryConnectionQr.scan')}
       message={localize('libraryConnectionQr.cameraHint')}
       testId="mobile-library-qr-scanner"
-      closeButton
       onClose={onClose}
     >
       {error ? (

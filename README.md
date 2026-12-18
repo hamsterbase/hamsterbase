@@ -34,14 +34,16 @@ pnpm electron:dev
 pnpm electron:pack
 ```
 
-`pnpm electron:pack` builds a local test DMG (ad-hoc signed, not notarized) for the current architecture in `release/local/`. Pass `--arch arm64` or `--arch x64` to choose the architecture.
+`pnpm electron:pack` builds an ad-hoc signed DMG in `release/local/` and a ZIP, ZIP block map and `latest-mac.yml` in `release/local/updates/darwin-<arch>/`. Automatic updates are disabled in local builds. Pass `--arch arm64` or `--arch x64` to choose the architecture.
 
 `pnpm electron:pack --release` signs and notarizes the app and the DMG. It needs a Developer ID Application certificate in the keychain and notarization credentials in `electronPackEnv.json` or in environment variables with the same names:
 
 - `APPLE_KEYCHAIN_PROFILE`, a profile created with `xcrun notarytool store-credentials`, or
 - `NOTARIZE_APPLE_ID`, `NOTARIZE_APPLE_ID_PASSWORD` and `NOTARIZE_APPLE_TEAM_ID`.
 
-Set `CSC_NAME` to pick a certificate when several are installed. The output is `release/HamsterBase-<version>-darwin-<arch>.dmg`.
+Set `CSC_NAME` to pick a certificate when several are installed. The DMG is written to `release/HamsterBase-<version>-darwin-<arch>.dmg`, and the ZIP of the notarized app, its block map and the manifest are written to `release/updates/darwin-<arch>/`.
+
+To enable software updates, set `HAMSTERBASE_MAC_UPDATE_URL` when packaging a signed release. Use the public HTTPS directory for that architecture (for example, `https://downloads.example.com/updates/darwin-arm64/`). Upload the ZIP and block map there before publishing the manifest. Use a SemVer version in `package.json`, such as `2026.12.300` for a December 3 release. Installed builds check only when a feed is configured and the app is in Applications. Choose **HamsterBase → Check for Updates…** in the macOS menu bar to check manually. The same menu controls automatic checks. When either check finds a new version, the library sidebar shows a notice with Install and Ignore. Choose Restart there when the download finishes.
 
 ## Android
 

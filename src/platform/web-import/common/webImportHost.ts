@@ -14,6 +14,7 @@ export interface SharedBookmark {
 }
 export interface WebImportNative {
   platform: 'ios' | 'android';
+  readonly hideTranslationEntries?: boolean;
   readClipboard(previous?: string, manual?: boolean): Promise<{ token?: string; text?: string }>;
   copy(text: string): Promise<{ token: string }>;
   fetchUrlMetadata(url: string): Promise<string>;

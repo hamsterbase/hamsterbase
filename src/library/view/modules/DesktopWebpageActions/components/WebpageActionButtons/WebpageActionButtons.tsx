@@ -9,6 +9,7 @@ import { Button, IconButton, Menu, Spinner } from '@hamsterbase/ui';
 import { localize } from '@/base/locales/nls';
 import { errorMessage } from '@/base/utils/error';
 import { useRef, useState } from 'react';
+import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { ITranslationService } from '@/services/translation/common/translationService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import type { CatalogEntry } from '@/core/documentModels';
@@ -29,6 +30,7 @@ export function WebpageActionButtons({
 }) {
   const webpageService = useService(IWebpageService);
   const interaction = useService(IWebpageInteractionService);
+  const imports = useService(IWebImportHost);
   const translationService = useService(ITranslationService);
   const extensionHost = useService(IExtensionHostService);
   const commands = useService(ICommandService);
@@ -58,11 +60,13 @@ export function WebpageActionButtons({
     webpage,
     row: false,
     deleted,
-    translation: {
-      active: interaction.translation.active,
-      disabled: translationDisabled,
-      openOptions: () => setTranslationOptionsOpen(true),
-    },
+    translation: imports.native?.hideTranslationEntries
+      ? undefined
+      : {
+          active: interaction.translation.active,
+          disabled: translationDisabled,
+          openOptions: () => setTranslationOptionsOpen(true),
+        },
   });
   const readLabel = localize(isRead ? 'library.markUnread' : 'library.markRead');
   const favoriteLabel = localize(isFavorite ? 'library.removeFavorite' : 'library.addFavorite');

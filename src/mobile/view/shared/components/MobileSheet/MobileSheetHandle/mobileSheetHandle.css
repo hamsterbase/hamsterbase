@@ -1,0 +1,44 @@
+.m-sheet-handle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  background: var(--hb-surface);
+}
+
+.m-sheet-drag-title {
+  min-height: 24px;
+  align-content: center;
+}
+
+.m-sheet-handle,
+.m-sheet-drag-title {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.m-sheet-handle::after {
+  content: '';
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--hb-input-line);
+}
+
+.m-sheet-handle:active,
+.m-sheet-drag-title:active {
+  cursor: grabbing;
+}
+
+.m-sheet-handle[data-disabled] {
+  opacity: 0.5;
+}
+
+.m-sheet-handle[data-disabled],
+.m-sheet-drag-title[data-disabled] {
+  cursor: default;
+  touch-action: auto;
+}

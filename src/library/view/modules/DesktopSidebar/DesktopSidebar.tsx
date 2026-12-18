@@ -38,7 +38,13 @@ import { menuStyles } from '@/library/view/shared/styles/menuStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 
 /** 主导航模块：资料库菜单、同步、搜索、上传与筛选入口。 */
-export function DesktopSidebar({ syncButton }: { syncButton: ReactNode }) {
+export function DesktopSidebar({
+  syncButton,
+  footer,
+}: {
+  syncButton: ReactNode;
+  footer?: ReactNode;
+}) {
   const { webpageState } = useWebpageState();
   const { libraryState } = useLibraryState();
   const annotationSummary = useService(IAnnotationSummaryService);
@@ -161,6 +167,7 @@ export function DesktopSidebar({ syncButton }: { syncButton: ReactNode }) {
         </Link>
         <SmartViewNavigation />
       </nav>
+      {footer}
     </div>
   );
 }

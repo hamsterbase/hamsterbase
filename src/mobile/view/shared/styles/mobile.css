@@ -1312,6 +1312,11 @@ button.m-row {
   color: var(--hb-faint);
 }
 
+/* 旋转屏幕时避免页面滚动条挤窄弹层，长内容在面板内滚动。 */
+:root:has(> body > dialog.m-sheet-backdrop[open]) {
+  overflow: hidden;
+}
+
 /* 底部抽屉 Sheet：仅对遮罩背景色做淡入，保持抽屉卡片全程不透明避免底层内容透出。 */
 dialog.m-sheet-backdrop {
   position: fixed;
@@ -1321,11 +1326,13 @@ dialog.m-sheet-backdrop {
   align-items: flex-end;
   justify-content: center;
   width: 100%;
-  max-width: none;
+  max-width: 100vw;
   height: 100%;
   max-height: none;
   margin: 0;
   padding: 0;
+  /* 原生 dialog 打开时会聚焦首个控件；只让面板内部滚动，防止遮罩跟随焦点滚动而抵消上滑。 */
+  overflow: clip;
   border: 0;
   background: var(--m-sheet-backdrop);
   color: var(--hb-ink);
@@ -1350,9 +1357,9 @@ dialog.m-sheet-backdrop::backdrop {
 }
 
 .m-sheet {
-  width: min(100%, 480px);
+  width: 100%;
   max-height: calc(100dvh - 48px - env(safe-area-inset-top));
-  padding: 10px max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom))
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left));
   border-top: 0.5px solid var(--hb-line);
   border-radius: 18px 18px 0 0;
@@ -1361,7 +1368,7 @@ dialog.m-sheet-backdrop::backdrop {
   box-shadow: var(--m-modal-shadow);
   overflow-y: auto;
   overscroll-behavior: contain;
-  animation: m-rise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: var(--m-sheet-enter, m-rise) 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 dialog.m-sheet-backdrop.is-centered {
@@ -1371,6 +1378,7 @@ dialog.m-sheet-backdrop.is-centered {
 }
 
 dialog.m-sheet-backdrop.is-centered > .m-sheet {
+  --m-sheet-enter: m-fade;
   width: min(100%, 360px);
   max-height: 100%;
   padding: 18px 16px 16px;
@@ -1382,51 +1390,61 @@ dialog.m-sheet-backdrop.is-centered .m-sheet-body {
   padding: 0 2px 14px;
 }
 
-/* 居中弹窗右上角的图标关闭按钮，标题区为其留出空间。 */
-.m-sheet.has-close {
-  position: relative;
-}
-
-dialog.m-sheet-backdrop .m-sheet.has-close > .m-sheet-body {
-  padding-right: 40px;
-}
-
-dialog.m-sheet-backdrop .m-sheet-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--hb-muted);
-  transition:
-    background-color 0.12s,
-    color 0.12s,
-    transform 0.12s;
-}
-
-dialog.m-sheet-backdrop .m-sheet-close:active {
-  background: var(--hb-soft);
-  color: var(--hb-ink);
-  transform: scale(0.95);
-}
-
-.m-sheet-grabber {
-  width: 32px;
-  height: 3.5px;
-  margin: 0 auto 12px;
-  border-radius: 9999px;
-  background: var(--hb-input-line);
-}
-
 .m-sheet-body {
   padding: 2px 2px 12px;
+}
+
+.m-sheet > .m-sheet-body:first-child {
+  padding-top: 12px;
+}
+
+.m-sheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 表单弹窗：左关闭、中标题、右提交。两侧列固定等宽（最小为 0，不被按钮撑开），
+   标题列最多占一半，保证标题相对面板真居中；窄屏长文案时按钮在本列内换行，不与标题重叠。 */
+.m-sheet-heading.is-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 4px;
+  margin-inline: -6px;
+}
+
+.m-sheet-heading.is-form > .m-sheet-close {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.m-sheet-heading.is-form > .m-sheet-title {
+  grid-column: 2;
+}
+
+.m-sheet-heading-action {
+  display: flex;
+  grid-column: 3;
+  justify-self: end;
+  max-width: 100%;
+}
+
+/* 提交按钮与关闭按钮同高，沿用 m-button 的主按钮配色与禁用态；空间不足时文字按需换成两行，
+   可访问名称始终是完整文案。 */
+.m-sheet-heading-action > .m-button {
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+dialog.m-sheet-backdrop .m-sheet-close:disabled {
+  opacity: 0.45;
 }
 
 .m-sheet-title {
@@ -1434,13 +1452,21 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
   font-size: 15px;
   font-weight: 560;
   letter-spacing: -0.015em;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .m-sheet-message {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--hb-muted);
   font-size: 13.5px;
   line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.m-sheet-heading + .m-sheet-message {
+  margin-top: 4px;
 }
 
 .m-sheet-group {
@@ -1487,18 +1513,8 @@ dialog.m-sheet-backdrop .m-sheet-close:active {
   opacity: 0.45;
 }
 
-/* 排序当前项与常规确认项保持灰白中性，对齐桌面端菜单选中态。 */
-.m-sheet-action.is-accent {
-  color: var(--hb-ink);
-  font-weight: 550;
-}
-
 .m-sheet-action.is-danger {
   color: var(--hb-danger);
-}
-
-.m-sheet-action.is-cancel {
-  color: var(--hb-muted);
 }
 
 .m-sheet-icon {
@@ -2212,8 +2228,7 @@ button.m-settings-row:active,
   .m-nav-row,
   .m-nav-row-icon,
   .m-input-box,
-  .m-ack-row,
-  .m-sheet-close {
+  .m-ack-row {
     transition: none;
   }
 }

@@ -1,25 +1,31 @@
 import { Emitter } from '@hamsterbase/foundation/event';
 
-/** 独立的存储键，值为 off 表示关闭；未设置时默认开启。Electron 各窗口共用同一来源的 localStorage。 */
+/** 独立的存储键，未设置时使用宿主默认值。Electron 各窗口共用同一来源的 localStorage。 */
 export const ANALYTICS_STORAGE_KEY = 'hamsterbase.analytics';
 
 const changed = new Emitter<void>();
 export const onDidChangeAnalyticsPreference = changed.event;
 /** localStorage 不可用时，开关只在本次会话内生效。 */
 let sessionValue: boolean | undefined;
+let defaultEnabled = true;
+
+export function setAnalyticsDefault(enabled: boolean): void {
+  defaultEnabled = enabled;
+}
 
 export function isAnalyticsEnabled(): boolean {
   try {
-    return window.localStorage.getItem(ANALYTICS_STORAGE_KEY) !== 'off';
+    const value = window.localStorage.getItem(ANALYTICS_STORAGE_KEY);
+    return value === 'on' || (value !== 'off' && defaultEnabled);
   } catch {
-    return sessionValue ?? true;
+    return sessionValue ?? defaultEnabled;
   }
 }
 
 export function setAnalyticsEnabled(enabled: boolean): void {
   try {
-    if (enabled) window.localStorage.removeItem(ANALYTICS_STORAGE_KEY);
-    else window.localStorage.setItem(ANALYTICS_STORAGE_KEY, 'off');
+    if (enabled && defaultEnabled) window.localStorage.removeItem(ANALYTICS_STORAGE_KEY);
+    else window.localStorage.setItem(ANALYTICS_STORAGE_KEY, enabled ? 'on' : 'off');
   } catch {
     sessionValue = enabled;
   }
