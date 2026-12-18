@@ -1,0 +1,16 @@
+{
+  "name": "@hamsterbase/library",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.2.0",
+    "@scure/bip39": "^2.2.0",
+    "zod": "4.4.3"
+  }
+}

@@ -16,6 +16,8 @@ export function SearchPanel({ label, zIndex, onClose, children, ...props }: Sear
       className={searchStyles.Layer}
       style={{ zIndex }}
       onMouseDown={(event) => {
+        // 遮罩的默认聚焦会覆盖关闭时恢复的焦点。
+        if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
         if (event.button === 0 && event.target === event.currentTarget) onClose();
       }}
     >
@@ -25,10 +27,6 @@ export function SearchPanel({ label, zIndex, onClose, children, ...props }: Sear
         aria-modal="true"
         aria-label={label}
         className={searchStyles.Panel}
-        // 面板内只有输入框可聚焦，点击其他区域时保持输入焦点。
-        onMouseDown={(event) => {
-          if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
-        }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           if (event.key === 'Escape') {

@@ -1,0 +1,238 @@
+.m-book-search [role='status'],
+.m-book-hit small {
+  font-size: 13px;
+  color: var(--hb-muted);
+}
+.m-book-search [role='status'] {
+  padding: 14px 4px;
+}
+.m-book-hit {
+  padding: 12px 4px;
+  border: 0;
+  border-top: 0.5px solid var(--hb-divider);
+  background: transparent;
+  color: var(--hb-body);
+  font-size: 15px;
+  text-align: start;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.m-book-hit[aria-current='true'],
+.m-book-hit:active {
+  background: var(--hb-soft);
+}
+.m-book-hit small {
+  display: block;
+  margin-bottom: 4px;
+}
+/* 与网页批注高亮同一算法，深色主题下浅黄底配浅色字会看不清。 */
+.m-book-hit mark {
+  padding: 1px 2px;
+  border-radius: 2px;
+  background: var(--hb-annotation-yellow);
+  background: color-mix(
+    in srgb,
+    var(--hb-annotation-yellow) var(--hb-annotation-tint),
+    var(--hb-surface)
+  );
+  color: var(--hb-ink);
+}
+
+dialog.m-book-search-layer {
+  padding: 0;
+}
+
+.m-book-search-layer .m-book-search-panel {
+  height: 100%;
+  max-width: none;
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.m-book-search-panel > div {
+  height: 100%;
+}
+
+.m-book-search {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: calc(var(--m-safe-top) + 8px) calc(var(--m-safe-right) + 16px) var(--hbm-inset-bottom)
+    calc(var(--m-safe-left) + 16px);
+}
+
+/* 与首页底栏搜索同一套胶囊输入框、清除圆点和圆形关闭按钮。 */
+.m-book-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m-book-search-field .m-input-box {
+  flex: 1;
+  min-width: 0;
+  height: var(--m-tabbar);
+  padding: 0 6px 0 15px;
+  border-radius: var(--m-tabbar-radius);
+  color: var(--hb-muted);
+}
+
+.m-book-search-field .m-input-box:focus-within {
+  border-color: transparent;
+  background: var(--hb-soft);
+}
+
+.m-book-search-field input {
+  color: var(--hb-ink);
+}
+
+.m-book-search-field input::placeholder {
+  color: var(--hb-faint);
+}
+
+.m-book-search-close {
+  width: var(--m-tabbar);
+  height: var(--m-tabbar);
+  border: 0;
+  background: var(--hb-soft);
+  color: var(--hb-ink);
+}
+
+.m-book-search-close:active {
+  background: var(--hb-selected);
+}
+
+.m-book-hits {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+.m-book-hit {
+  display: block;
+  width: 100%;
+}
+
+.m-book-match-layer {
+  position: absolute;
+  inset: calc(var(--m-safe-top) + 6px) calc(var(--m-safe-right) + 14px) var(--m-tabbar-bottom)
+    calc(var(--m-safe-left) + 14px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+/* 搜索时替代阅读工具栏，沿用同一套胶囊表面。 */
+.m-book-match-bar {
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  flex: none;
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--m-tabbar);
+  padding: 4px;
+  border: 0.5px solid var(--hb-line);
+  border-radius: var(--m-tabbar-radius);
+  background: rgba(var(--hb-surface-rgb), 0.92);
+  color: var(--hb-ink);
+  box-shadow: var(--m-float-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+:root[data-theme='eink'] .m-book-match-bar {
+  border: 1px solid #000000;
+  background: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.m-book-match-bar button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 42px;
+  min-width: 0;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--hb-ink);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  border-radius: 9999px;
+  touch-action: manipulation;
+}
+
+.m-book-match-bar button:disabled {
+  opacity: 0.4;
+}
+.m-book-match-bar button:active:not(:disabled) {
+  background: var(--hb-selected);
+}
+
+.m-book-match-header {
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  text-align: center;
+}
+
+.m-book-match-header q,
+.m-book-match-header small {
+  display: flex;
+  justify-content: center;
+}
+
+.m-book-match-header strong,
+.m-book-match-header small span:first-child,
+.m-book-match-footer span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.m-book-match-header q {
+  font-size: 14px;
+  font-weight: 600;
+  quotes: '“' '”';
+}
+
+.m-book-match-header q:lang(ja) {
+  quotes: '「' '」';
+}
+
+.m-book-match-header q:lang(de) {
+  quotes: '„' '“';
+}
+
+.m-book-match-header strong {
+  font-weight: inherit;
+}
+
+.m-book-match-header small {
+  font-size: 12px;
+  color: var(--hb-muted);
+}
+
+.m-book-match-header small span + span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.m-book-match-header small span + span::before {
+  content: '·';
+  margin: 0 5px;
+}
+
+.m-book-match-footer {
+  grid-template-columns: 1.25fr 1fr 1.5fr;
+}

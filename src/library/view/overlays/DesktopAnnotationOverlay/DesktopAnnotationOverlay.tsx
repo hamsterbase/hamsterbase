@@ -1,4 +1,4 @@
-import { Divider, IconButton } from '@hamsterbase/ui';
+import { Divider, IconButton } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { Copy, Pencil, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -6,7 +6,7 @@ import { useService } from '@/base/react/useService';
 import { annotationStyles } from '@/library/view/shared/styles/annotationStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { DesktopAnnotationColorPicker } from '@/library/view/shared/components/DesktopAnnotationColorPicker/DesktopAnnotationColorPicker';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import {
   DESKTOP_ANNOTATION_ID,

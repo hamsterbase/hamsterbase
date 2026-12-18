@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { rename } from 'node:fs/promises';
 import { z } from 'zod';
-import type { FolderLibraryInfo, FolderSyncProvider } from '@/core/folderLibrary';
-import { missing, readJson, writeJson } from './folderFiles';
+import type { FolderLibraryInfo, FolderSyncProvider } from '@hamsterbase/library';
+import { missing, readJson, writeJson } from '@hamsterbase/library/node';
 
 const entry = z.object({
   name: z.string(),

@@ -1,9 +1,9 @@
+import { parseHttpUrl, type WebpageId } from '@hamsterbase/domain';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import { parseHttpUrl } from '@/core/webpageUrl';
+import { errorMessage } from '@hamsterbase/base';
 import { desktopWebpagePath } from '@/library/services/desktop-routes/desktopRoutes';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
-import { INavigationService } from '@/library/workbench/navigation/navigationService';
+import { INavigationService } from '@hamsterbase/workbench';
 import { IMobileRouterService } from '@/mobile/services/router/mobileRouterService';
 import { mobileReaderPath } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
@@ -18,8 +18,6 @@ import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { ILibraryService } from '@/services/library/common/libraryService';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
-import type { WebpageId } from '@/core/domainTypes';
-
 /** 只在正常资料库完成挂载后启动。依次确认每个文件，失败时保留当前及后续项目。 */
 export function startSharedImports(
   services: IInstantiationService,

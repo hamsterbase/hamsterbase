@@ -1,12 +1,15 @@
-import { Button, StepIndicator } from '@hamsterbase/ui';
+import { Button, StepIndicator } from '@hamsterbase-modules/ui';
 import { Cloud, KeyRound, ShieldCheck } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { RecoveryPhraseCard } from '@/base/react/RecoveryPhraseCard/RecoveryPhraseCard';
 import { useService } from '@/base/react/useService';
-import { GoogleOAuthCancelledError, type GoogleDriveTokens } from '@/core/googleDrive';
-import { generateGoogleDriveRootId } from '@/core/googleDriveFormSchema';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
+import {
+  GoogleOAuthCancelledError,
+  type GoogleDriveTokens,
+  generateGoogleDriveRootId,
+  type S3ConnectionConfig,
+} from '@hamsterbase/library';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
 import { S3Fields } from '@/initialization/view/shared/components/S3Fields/S3Fields';
 import { SetupContainer } from '@/initialization/view/shared/components/SetupContainer/SetupContainer';

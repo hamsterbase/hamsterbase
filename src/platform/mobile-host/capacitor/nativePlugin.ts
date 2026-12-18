@@ -35,11 +35,14 @@ export interface NativePlugin extends MobileNativeBridge {
     isIPad?: boolean;
     hideTranslationEntries?: boolean;
     systemBarInsets?: SystemBarInsets;
+    privateFileToken?: string;
   }>;
   fetchUpdateManifest(): Promise<{ version: string; url: string }>;
+  readBatteryLevel(): Promise<{ percent?: number }>;
   setSystemBarsAppearance(options: {
     lightBackground: boolean;
     themePreference?: NativeThemePreference;
+    hideStatusBar: boolean;
   }): Promise<void>;
   setVolumeKeyPaging(options: { enabled: boolean }): Promise<void>;
   exportFile(options: { id: string; fileName: string }): Promise<{ saved: boolean }>;

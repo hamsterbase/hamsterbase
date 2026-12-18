@@ -1,4 +1,5 @@
-import { type ActionSheetItem } from '@hamsterbase/ui/mobile';
+import { SMART_VIEW_SCHEMA_VERSION } from '@hamsterbase/domain';
+import { type ActionSheetItem } from '@hamsterbase-modules/ui-mobile';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -6,7 +7,6 @@ import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { SMART_VIEW_SCHEMA_VERSION } from '@/core/smartViewModels';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import {
@@ -26,7 +26,7 @@ import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptySta
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 import { MobileSortControl } from '@/mobile/view/shared/components/MobileSortControl/MobileSortControl';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
+import { MobileWebpageList } from '@/mobile/view/shared/components/MobileWebpageList/MobileWebpageList';
 
 const EMPTY_TITLES = {
   ok: 'view.noMatches',
@@ -176,16 +176,11 @@ export function ViewPage() {
         />
       ) : (
         <section className="m-section m-section-list m-section-articles">
-          <ul className="m-list m-article-list" data-testid="mobile-webpage-list">
-            {webpages.map((webpage) => (
-              <MobileWebpageRow
-                key={webpage.id}
-                webpage={webpage}
-                dateFormatter={dateFormatter}
-                readerState={readerState}
-              />
-            ))}
-          </ul>
+          <MobileWebpageList
+            items={webpages}
+            dateFormatter={dateFormatter}
+            readerState={readerState}
+          />
         </section>
       )}
 

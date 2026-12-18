@@ -1,5 +1,5 @@
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { IViewsService, type ViewId } from '@/library/workbench/views/viewsService';
+import { IViewsService, type ViewId } from '@hamsterbase/workbench';
 import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
 import { useService } from '@/base/react/useService';
 

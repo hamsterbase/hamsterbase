@@ -1,4 +1,4 @@
-import { ActionSheet, Select } from '@hamsterbase/ui/mobile';
+import { ActionSheet, Select } from '@hamsterbase-modules/ui-mobile';
 import {
   Archive,
   BookOpen,
@@ -19,8 +19,8 @@ import { languageOptions } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
-import { formatStorageProviderLabel } from '@/core/storageConnection';
+import { errorMessage } from '@hamsterbase/base';
+import { formatStorageProviderLabel } from '@hamsterbase/library';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { ILibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import {

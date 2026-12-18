@@ -1,5 +1,5 @@
 import { localize } from '@/base/locales/nls';
-import { StepIndicator } from '@hamsterbase/ui';
+import { StepIndicator } from '@hamsterbase-modules/ui';
 
 export type SetupStep = 'storage' | 'credentials' | 'recovery';
 

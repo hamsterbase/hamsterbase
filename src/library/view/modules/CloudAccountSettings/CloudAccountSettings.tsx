@@ -1,19 +1,26 @@
+import type { MessageKey } from '@/base/locales/common/messages';
 import { useId, useState } from 'react';
-import { Button, IconButton, SettingsGroup, Stack, type SettingsItem } from '@hamsterbase/ui';
+import {
+  Button,
+  IconButton,
+  SettingsGroup,
+  Stack,
+  type SettingsItem,
+} from '@hamsterbase-modules/ui';
 import { ArrowUpRight, Check, Copy, RefreshCw } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
-import { localize, type MessageKey } from '@/base/locales/nls';
+import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { utilityStyles } from '@/library/view/shared/styles/utilityStyles';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
-import { IAccountService } from '@/services/account/common/accountService';
-import { FREE_WEBPAGE_LIMIT } from '@/services/webpage/common/webpageService';
+import { IAccountService } from '@hamsterbase/account';
+import { FREE_LIBRARY_LIMIT } from '@/services/library/common/freeLibraryLimit';
 import { AccountCredentialsForm } from './components/AccountCredentialsForm/AccountCredentialsForm';
 import { accountSettingsStyles as styles } from './styles/accountSettingsStyles';
 
@@ -63,10 +70,10 @@ export function CloudAccountSettings() {
     {
       id: 'access',
       type: 'custom',
-      title: localize('account.webpageStorage'),
+      title: localize('account.libraryStorage'),
       description: unlocked
         ? localize('account.unlimited')
-        : localize('account.limitDescription', { limit: FREE_WEBPAGE_LIMIT }),
+        : localize('account.limitDescription', { limit: FREE_LIBRARY_LIMIT }),
       control: unlocked ? (
         <span className={styles.StatusPillUnlocked}>
           <Check aria-hidden size={13} strokeWidth={2} />

@@ -1,12 +1,10 @@
-import { Button } from '@hamsterbase/ui';
+import { snapshotFormat, webpageDomain, type CatalogEntry } from '@hamsterbase/domain';
+import { Button } from '@hamsterbase-modules/ui';
 import { Camera, ExternalLink } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { BookmarkCard } from '@/base/react/webpage-import/BookmarkCard/BookmarkCard';
 import { useBookmarkCapture } from '@/base/react/webpage-import/BookmarkCard/useBookmarkCapture';
-import type { CatalogEntry } from '@/core/documentModels';
-import { webpageDomain } from '@/core/filter/webpageRules';
-import { snapshotFormat } from '@/core/snapshotFileName';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';

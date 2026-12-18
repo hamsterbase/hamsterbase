@@ -1,4 +1,4 @@
-import { Switch } from '@hamsterbase/ui/mobile';
+import { Switch } from '@hamsterbase-modules/ui-mobile';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { localize } from '@/base/locales/nls';

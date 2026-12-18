@@ -1,12 +1,10 @@
+import type { DocumentChangeScope } from '@hamsterbase/domain';
 import { createHash } from 'node:crypto';
 import { mkdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
-import { folderReplicaStorage } from '@/services/synapse/common/folderReplicaStorage';
-import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
-import { inspectFolder } from './folderConfig';
+import { FolderLibrary, folderReplicaStorage } from '@hamsterbase/library';
+import { inspectFolder, folderFiles, missing } from '@hamsterbase/library/node';
 import { runLocalSearch } from './localSearch';
-import { folderFiles, missing } from './folderFiles';
 
 export async function openDesktopFolderLibrary(
   source: Awaited<ReturnType<typeof inspectFolder>>,
@@ -29,12 +27,9 @@ export async function openDesktopFolderLibrary(
       }
     }),
     changed,
-    (callback) => {
-      const timer = setInterval(callback, 60_000);
-      timer.unref();
-      return () => clearInterval(timer);
-    },
+    { sync: { concurrency: 6, interval: 60_000 }, cache: { maxBytes: Infinity } },
     undefined,
     (request) => runLocalSearch(directory, request),
+    true,
   );
 }

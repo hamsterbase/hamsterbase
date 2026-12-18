@@ -13,6 +13,8 @@ export const desktopTestIds = {
   annotationsItemTools: 'desktop-annotations-item-tools',
   annotationsModeToggle: 'desktop-annotations-mode-toggle',
   annotationsNotesOnly: 'desktop-annotations-notes-only',
+  ebookListPanel: 'desktop-ebook-list-panel',
+  ebookDetails: 'desktop-ebook-details',
   library: 'desktop-library',
   librarySwitch: 'desktop-library-switch',
   librarySync: 'desktop-library-sync',

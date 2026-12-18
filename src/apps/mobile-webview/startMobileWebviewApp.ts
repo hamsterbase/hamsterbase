@@ -1,8 +1,10 @@
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktopRoutes';
+import { handleMobileDialogBack } from '@/mobile/services/routes/mobileDialogBack';
 import {
   MOBILE_COLLECTION_ROUTE,
   MOBILE_READER_ROUTE,
+  MOBILE_EBOOK_ROUTE,
   MOBILE_VIEW_EDIT_ROUTE,
   MOBILE_VIEW_ROUTE,
 } from '@/mobile/services/routes/mobileRoutes';
@@ -12,7 +14,7 @@ import { BrowserAnalytics } from '@/platform/analytics/browser/BrowserAnalytics'
 import { BrowserMobileAppUpdateService } from '@/platform/app-update/browser/BrowserMobileAppUpdateService';
 import { IndexedDbLocalCacheService } from '@/platform/local-cache/browser/IndexedDbLocalCacheService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
-import { setFreeWebpageLimit } from '@/services/webpage/common/webpageService';
+import { setFreeLibraryLimit } from '@/services/library/common/freeLibraryLimit';
 import { MobileWebviewLibraryRegistry } from './services/MobileWebviewLibraryRegistry';
 import { registerMobileWebviewLibraryServices } from './library/registerMobileWebviewLibraryServices';
 import { registerMobileWebviewInitializationServices } from './initialization/registerMobileWebviewInitializationServices';
@@ -22,12 +24,13 @@ import { mountMobileLibraryApp } from '@/mobile/mountMobileLibraryApp';
 export async function startMobileWebviewApp(element: HTMLElement, host: MobileHost) {
   let handleSetupBack: (() => boolean) | undefined;
   setAnalyticsDefault(host.platform !== 'ios');
-  if (host.platform === 'ios') setFreeWebpageLimit(99_999);
+  if (host.platform === 'ios') setFreeLibraryLimit(99_999);
   if (!host.debug && (host.platform === 'android' || host.platform === 'ios'))
     new BrowserAnalytics(
       host.platform,
       [
         MOBILE_READER_ROUTE,
+        MOBILE_EBOOK_ROUTE,
         MOBILE_COLLECTION_ROUTE,
         MOBILE_VIEW_ROUTE,
         MOBILE_VIEW_EDIT_ROUTE,
@@ -38,15 +41,8 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
   if (host.platform === 'android') await import('./styles/androidWindow.css');
   host.onBack(() => {
     if (element.inert) return;
-    const openDialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
-    const dialog =
-      document.activeElement?.closest<HTMLDialogElement>('dialog[open]') ??
-      openDialogs[openDialogs.length - 1];
-    if (dialog) {
-      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
-    } else if (handleSetupBack?.()) {
-      return;
-    } else if (window.history.state?.idx > 0) window.history.back();
+    if (handleMobileDialogBack() || handleSetupBack?.()) return;
+    if (window.history.state?.idx > 0) window.history.back();
     else void host.minimize?.();
   });
   const appUpdate = new BrowserMobileAppUpdateService(host.appUpdate);
@@ -64,7 +60,7 @@ export async function startMobileWebviewApp(element: HTMLElement, host: MobileHo
       );
       if (host.isIPad) {
         const { mountIPadLibraryApp } = await import('./library/mountIPadLibraryApp');
-        await mountIPadLibraryApp(element, services, storage, host.onActiveChange);
+        await mountIPadLibraryApp(element, services, storage, host);
       } else {
         await mountMobileLibraryApp(element, services);
       }

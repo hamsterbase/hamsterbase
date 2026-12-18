@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { hasOwn } from '@/base/utils/hasOwn';
 import {
   GoogleAuthRevokedError,
+  GoogleOAuthCancelledError,
   type GoogleDriveTokenProvider,
   type GoogleDriveTokens,
-} from '@/core/googleDrive';
-import { refreshGoogleDriveTokens } from '@/services/synapse/common/googleDriveOAuth';
+  refreshGoogleDriveTokens,
+} from '@hamsterbase/library';
 
 /**
  * 独立存储键：保存网页版 Google Drive OAuth 凭据，不侵入既有 `hamsterbase.configuration.v1` 结构。
@@ -61,14 +62,27 @@ export function deleteGoogleDriveTokens(libraryScope: string): void {
   writeAll(current);
 }
 
+function sameCredentials(current: GoogleDriveTokens, original: GoogleDriveTokens) {
+  return (
+    current.accessToken === original.accessToken &&
+    current.refreshToken === original.refreshToken &&
+    current.expiresAt === original.expiresAt &&
+    current.email === original.email
+  );
+}
+
 export function createBrowserGoogleDriveTokenProvider(
   libraryScope: string,
-  options: { readonly fetch?: typeof fetch } = {},
+  options: { readonly fetch?: typeof fetch; readonly signal?: () => AbortSignal } = {},
 ): GoogleDriveTokenProvider {
-  let inflight: Promise<string> | undefined;
+  let inflight:
+    | { signal?: AbortSignal; tokens: GoogleDriveTokens; promise: Promise<string> }
+    | undefined;
 
   return {
     async getAccessToken(requestOptions) {
+      const signal = options.signal?.();
+      if (signal?.aborted) throw new GoogleOAuthCancelledError();
       const stored = readGoogleDriveTokens(libraryScope);
       if (!stored?.refreshToken) {
         throw new GoogleAuthRevokedError();
@@ -77,16 +91,22 @@ export function createBrowserGoogleDriveTokenProvider(
       if (!force && stored.accessToken && stored.expiresAt - Date.now() > REFRESH_BUFFER_MS) {
         return stored.accessToken;
       }
-      if (inflight) return inflight;
-      inflight = (async () => {
-        const latest = readGoogleDriveTokens(libraryScope) ?? stored;
-        const refreshed = await refreshGoogleDriveTokens(latest, { fetch: options.fetch });
-        writeGoogleDriveTokens(libraryScope, refreshed);
-        return refreshed.accessToken;
-      })().finally(() => {
-        inflight = undefined;
-      });
-      return inflight;
+      if (inflight && inflight.signal === signal && sameCredentials(stored, inflight.tokens))
+        return inflight.promise;
+      const promise = refreshGoogleDriveTokens(stored, { fetch: options.fetch, signal })
+        .then((refreshed) => {
+          // 删除、重连或重新授权后，迟到的响应不能写回旧凭据。
+          const current = readGoogleDriveTokens(libraryScope);
+          if (signal?.aborted || !current || !sameCredentials(current, stored))
+            throw new GoogleOAuthCancelledError();
+          writeGoogleDriveTokens(libraryScope, refreshed);
+          return refreshed.accessToken;
+        })
+        .finally(() => {
+          if (inflight?.promise === promise) inflight = undefined;
+        });
+      inflight = { signal, tokens: stored, promise };
+      return promise;
     },
   };
 }

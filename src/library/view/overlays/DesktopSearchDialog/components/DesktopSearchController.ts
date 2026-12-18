@@ -9,12 +9,12 @@ import {
   IWebpageInteractionService,
   type WebpageInteractionService,
 } from '@/library/services/webpage-interaction/webpageInteractionService';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
 import {
+  DesktopOverlayController,
   IDesktopOverlayService,
   type DesktopOverlayInitOptions,
   type DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+} from '@hamsterbase/workbench';
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
 
 export const DESKTOP_SEARCH_DIALOG_ID = 'desktop-search-dialog';

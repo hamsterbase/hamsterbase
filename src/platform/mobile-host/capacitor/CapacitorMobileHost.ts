@@ -4,7 +4,7 @@ import {
   onDidChangeBrowserTheme,
   type BrowserTheme,
 } from '@/base/browser/browserPreferences';
-import { randomUuid } from '@/base/utils/randomUuid';
+import { randomUuid } from '@hamsterbase/base';
 import { captureMobileWebpage } from '../common/captureMobileWebpage';
 import { registerPlugin } from '@capacitor/core';
 import { Emitter } from '@hamsterbase/foundation/event';
@@ -22,7 +22,6 @@ function applySystemBarInsets(insets: SystemBarInsets): void {
 
 export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Promise<MobileHost> {
   const plugin = registerPlugin<NativePlugin>('HamsterBaseHost');
-  const files = new MobileBridgeFiles(plugin);
   const active = new Emitter<boolean>();
   const clipboardFocus = new Emitter<void>();
   const back = new Emitter<void>();
@@ -36,15 +35,16 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     });
   };
   let surfaceTheme: BrowserTheme | undefined;
+  let hideStatusBar = false;
   let lastKey = '';
   const syncAppearance = () => {
     const lightBackground = (surfaceTheme ?? currentBrowserTheme()) !== 'dark';
     const themePreference = getNativeThemePreference();
-    const key = `${lightBackground}:${themePreference ?? ''}`;
+    const key = `${lightBackground}:${themePreference ?? ''}:${hideStatusBar}`;
     if (key === lastKey) return Promise.resolve();
     lastKey = key;
     return plugin
-      .setSystemBarsAppearance({ lightBackground, themePreference })
+      .setSystemBarsAppearance({ lightBackground, themePreference, hideStatusBar })
       .catch((error: unknown) => {
         lastKey = '';
         console.warn('同步原生外观失败', error);
@@ -62,13 +62,23 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
       if (direction === 'up' || direction === 'down') volumeKey.fire(direction);
     });
   }
-  const [{ debug, version, canCheckUpdates, isIPad, hideTranslationEntries, systemBarInsets }] =
-    await Promise.all([
-      plugin.info(),
-      plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
-      plugin.addListener('back', () => back.fire()),
-      syncAppearance(),
-    ]);
+  const [
+    {
+      debug,
+      version,
+      canCheckUpdates,
+      isIPad,
+      hideTranslationEntries,
+      systemBarInsets,
+      privateFileToken,
+    },
+  ] = await Promise.all([
+    plugin.info(),
+    plugin.addListener('activeChange', ({ active: value }) => active.fire(value)),
+    plugin.addListener('back', () => back.fire()),
+    syncAppearance(),
+  ]);
+  const files = new MobileBridgeFiles(plugin, privateFileToken);
   if (!receivedInsetsChange && systemBarInsets) applySystemBarInsets(systemBarInsets);
   return {
     platform,
@@ -85,6 +95,7 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
           }
         : undefined,
     files,
+    readBatteryLevel: async () => (await plugin.readBatteryLevel()).percent,
     async searchIndex(libraryId, request) {
       const { rows } = await plugin.searchIndex({
         libraryId,
@@ -145,8 +156,9 @@ export async function createCapacitorMobileHost(platform: 'android' | 'ios'): Pr
     onBack: back.event,
     onClipboardFocus: platform === 'android' ? clipboardFocus.event : undefined,
     openExternal: (url) => plugin.openExternal({ url }),
-    setSurfaceTheme: (theme) => {
+    setSurfaceTheme: (theme, hidden = false) => {
       surfaceTheme = theme;
+      hideStatusBar = hidden;
       void syncAppearance();
     },
     volumeKey:

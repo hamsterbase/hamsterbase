@@ -4,7 +4,7 @@ import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import type { MobileAnnotationBounds } from '@/mobile/services/reader/MobileReaderAnnotations';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
-import { MobileAnnotationColors } from '../MobileAnnotationColors/MobileAnnotationColors';
+import { MobileAnnotationColors } from '@/mobile/view/shared/components/MobileAnnotationColors/MobileAnnotationColors';
 import './mobileSelectionBar.css';
 
 const BAR_HEIGHT = 46;

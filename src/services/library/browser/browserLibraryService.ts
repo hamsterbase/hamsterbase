@@ -1,8 +1,7 @@
+import { libraryId } from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { localize } from '@/base/locales/nls';
-import type { StorageConnection } from '@/core/storageConnection';
-import { libraryId } from '@/core/domainTypes';
-import { parseRecoveryPhrase } from '@/core/recoveryPhrase';
+import { type StorageConnection, parseRecoveryPhrase } from '@hamsterbase/library';
 import { ISynapseService, type SynapseService } from '@/services/synapse/common/synapseService';
 import type {
   CreateLibraryRequest,
@@ -22,6 +21,8 @@ export class BrowserLibraryService implements LibraryService {
   private state: LibraryState = initialState();
   private session: LibrarySession | undefined;
   private operationInProgress = false;
+  private documentsSync: LibrarySyncStateUpdate = { status: 'idle' };
+  private viewError?: string;
 
   constructor(@ISynapseService private readonly synapseService: SynapseService) {}
 
@@ -82,9 +83,20 @@ export class BrowserLibraryService implements LibraryService {
     });
   }
 
-  updateSyncState(update: LibrarySyncStateUpdate): void {
+  updateSyncState(
+    update: LibrarySyncStateUpdate,
+    source: 'documents' | 'smart-view' = 'documents',
+  ): void {
     if (this.state.phase !== 'ready' || !this.state.current) return;
-    Object.assign(this.state, { syncStatus: update.status, error: update.error });
+    if (source === 'smart-view') this.viewError = update.error;
+    else this.documentsSync = update;
+    // 局部读取恢复时不能把仍存在的库同步错误一并清除。
+    const active =
+      this.documentsSync.status === 'error' || !this.viewError
+        ? this.documentsSync
+        : { status: 'error', error: this.viewError };
+    if (this.state.syncStatus === active.status && this.state.error === active.error) return;
+    Object.assign(this.state, { syncStatus: active.status, error: active.error });
     this.changeEmitter.fire();
   }
 
@@ -108,6 +120,8 @@ export class BrowserLibraryService implements LibraryService {
   }
 
   private activate(summary: LibrarySummary, recoveryPhrase?: string): LibrarySession {
+    this.documentsSync = { status: 'idle' };
+    this.viewError = undefined;
     const session: LibrarySession = {
       libraryId: summary.id,
       summary,

@@ -1,40 +1,50 @@
-import { parseHttpUrl } from '@/core/webpageUrl';
-import { FREE_WEBPAGE_LIMIT, type WebpageSnapshotExport } from '../common/webpageService';
+import type { WebpageSnapshotBytesInput, WebpageSnapshotBytesResult } from '@hamsterbase/importers';
+import {
+  buildWebpageAnnotation,
+  catalogEntry,
+  checkWebpageSnapshotDuplicate,
+  collectAssetOwners,
+  contentHash,
+  failedSummaryIds,
+  getExistingWebpageSnapshotAssetIds,
+  importWebpageSnapshotBytes,
+  mediaTypeForExtension,
+  OperationQueue,
+  sameReadingProgress,
+  saveWebpageCapture,
+  saveWebpageUrlWithDedup,
+  snapshotFormat,
+  webpageId,
+  type CatalogEntry,
+  type DocumentChangeScope,
+  type ReadingProgress,
+  type SavedWebpage,
+  type StoredSnapshot,
+  type SyncTrigger,
+  type WebpageAnnotation,
+  type WebpageAnnotationChanges,
+  type WebpageAnnotationCollection,
+  type WebpageAnnotationInput,
+  type WebpageEdit,
+  type WebpageId,
+  type WebpageInput,
+  type WebpageUrlInput,
+} from '@hamsterbase/domain';
+import type { WebpageSnapshotExport } from '../common/webpageService';
 import { Emitter } from '@hamsterbase/foundation/event';
 import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
 import { localize } from '@/base/locales/nls';
-import { randomUuid } from '@/base/utils/randomUuid';
-import { observeCaughtRuntimeError } from '@/base/utils/error';
-import type { WebpageAnnotationCollection } from '@/core/annotationSort';
-import { contentHash } from '@hamsterbase-vendor/synapse/internal/crypto/hash';
-import {
-  catalogEntry,
-  type DocumentChangeScope,
-  type LibraryDocuments,
-  type WebpageEdit,
-  type SavedWebpage,
-  type StoredSnapshot,
-} from '@/services/synapse/common/libraryDocuments';
-import type {
-  CatalogEntry,
-  ReadingProgress,
-  WebpageAnnotation,
-  WebpageAnnotationChanges,
-  WebpageAnnotationInput,
-  WebpageInput,
-  WebpageUrlInput,
-} from '@/core/documentModels';
-import { sameReadingProgress } from '@/base/webpage-reader/readingProgress';
-import { webpageId, type WebpageId } from '@/core/domainTypes';
+import { randomUuid } from '@hamsterbase/base';
+import { type LibraryDocuments, toSyncError } from '@hamsterbase/library';
 import { ILibraryService, type LibraryService } from '@/services/library/common/libraryService';
-import { IAccountService, type AccountService } from '@/services/account/common/accountService';
+import { ensureLibraryCapacity } from '@/services/library/common/freeLibraryLimit';
+import { IAccountService, type AccountService } from '@hamsterbase/account';
 import { ISynapseService, type SynapseService } from '@/services/synapse/common/synapseService';
 import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
 import {
   ANALYTICS_EVENTS,
   type FreeLimitSource,
 } from '@/platform/analytics/common/analyticsEvents';
-import { UnsupportedFormatError } from '@hamsterbase-vendor/synapse';
 import type {
   WebpageDraftInput,
   WebpageImportCheck,
@@ -44,20 +54,28 @@ import type {
   WebpageService,
   WebpageServiceState,
   WebpageSnapshot,
-  WebpageSnapshotBytesInput,
-  WebpageSnapshotBytesResult,
 } from '../common/webpageService';
 import {
   SnapshotDocument,
   type SnapshotFormat,
   type SnapshotMetadata,
-} from '@hamsterbase-vendor/snapshot-to-html';
-import { renderSnapshotPreview } from '@/base/webpage-reader/snapshotPreview';
-import { collectAssetOwners } from '../common/collectAssetOwners';
-import { mediaTypeForExtension, snapshotFormat } from '@/core/snapshotFileName';
-import { WebpageSyncCoordinator, type WebpageSyncHost } from './webpageSyncCoordinator';
+} from '@hamsterbase-modules/snapshot-parser';
+import {
+  renderSnapshotPreview,
+  type SnapshotPreviewResult,
+} from '@/base/webpage-reader/snapshotPreview';
 
 import { LibrarySearch } from './librarySearch';
+
+const MAX_SNAPSHOT_PREVIEW_CACHE = 4;
+const MIN_CACHED_HTML_SNAPSHOT_BYTES = 256 * 1024;
+const MAX_SNAPSHOT_PREVIEW_ENTRY_BYTES = 8 * 1024 * 1024;
+const MAX_SNAPSHOT_PREVIEW_TOTAL_BYTES = 12 * 1024 * 1024;
+
+interface CachedSnapshotPreview {
+  readonly preview: SnapshotPreviewResult;
+  readonly bytes: number;
+}
 
 export class BrowserWebpageService implements WebpageService {
   readonly _serviceBrand = undefined;
@@ -72,16 +90,12 @@ export class BrowserWebpageService implements WebpageService {
   // 初始化成功后，资料库与当前页面或窗口同生命周期。
   private namespace: LibraryDocuments | undefined;
   private initializing: Promise<void> | undefined;
-  private initialSync: Promise<void> | undefined;
-  private operationTail: Promise<void> = Promise.resolve();
+  private readonly operations = new OperationQueue();
   private readonly importContentIds = new WeakMap<File, string>();
-  private readonly syncCoordinator: WebpageSyncCoordinator;
-  private syncSuspendCount = 0;
-  private syncPendingOnResume = false;
-  private syncPauseGeneration = 0;
-  private syncPauseChain: Promise<void> = Promise.resolve();
   private readonly syncEmitter = new Emitter<void>();
   readonly onDidSync = this.syncEmitter.event;
+  private readonly readingProgressEmitter = new Emitter<void>();
+  readonly onWillFlushReadingProgress = this.readingProgressEmitter.event;
   private readonly selectionEmitter = new Emitter<void>();
   readonly onDidChangeSelection = this.selectionEmitter.event;
   get selectedId(): WebpageId | undefined {
@@ -90,8 +104,14 @@ export class BrowserWebpageService implements WebpageService {
 
   private selectionVersion = 0;
   private readRevision = 0;
+  private pendingRefreshes = 0;
+  private syncStatus: 'idle' | 'syncing' | 'error' = 'idle';
   private openIntent?: { id: WebpageId; source: WebpageOpenSource };
+  private selectedPersistedOpenedId: WebpageId | undefined;
   private readonly locallyDeletedIds = new Set<WebpageId>();
+  private readonly snapshotPreviewCache = new Map<string, CachedSnapshotPreview>();
+  private snapshotPreviewCacheBytes = 0;
+  private readonly webpageAssetIds = new Map<WebpageId, string>();
   private draftSession:
     | {
         readonly id: WebpageId;
@@ -111,7 +131,6 @@ export class BrowserWebpageService implements WebpageService {
     @IAccountService private readonly accountService: AccountService,
     @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
-    this.syncCoordinator = new WebpageSyncCoordinator(this.createSyncHost());
     this.libraryService.onDidChange(() => {
       if (this.libraryService.getState().phase === 'ready') this.startInitialization();
     });
@@ -130,6 +149,8 @@ export class BrowserWebpageService implements WebpageService {
     const hadDraft = Boolean(this.draftSession);
     if (hadDraft) this.draftSession = undefined;
     const version = ++this.selectionVersion;
+    this.readRevision++;
+    this.selectedPersistedOpenedId = undefined;
     if (!targetId) {
       this.updateState({
         selectedId: undefined,
@@ -154,7 +175,7 @@ export class BrowserWebpageService implements WebpageService {
       namespace = await this.requireNamespace();
     } catch (error) {
       if (this.isCurrentSelection(version, targetId)) {
-        const message = toError(error).message;
+        const message = toSyncError(error).message;
         this.updateState({
           info: errorResource(message),
           webpage: errorResource(message),
@@ -163,12 +184,9 @@ export class BrowserWebpageService implements WebpageService {
       throw error;
     }
 
-    if (!this.isCurrentSelection(version, targetId)) return;
-    await this.refreshSelected(namespace, targetId);
-    void namespace
-      .fixSummary(targetId)
-      .then(() => this.enqueue(() => this.refreshItems(namespace, targetId)))
-      .catch((error) => this.setSyncState('error', toError(error).message));
+    // 冷读本身也可能触发同步通知。合并读取期间的通知，过期结果不写入详情。
+    while (this.isCurrentSelection(version, targetId) && this.state.webpage.phase === 'loading')
+      await this.refreshSelected(namespace, targetId);
   }
 
   updateTitle(title: string, id?: WebpageId): Promise<void> {
@@ -199,7 +217,7 @@ export class BrowserWebpageService implements WebpageService {
     if (this.selectedId !== id || this.state.info.phase === 'error') {
       void this.select(id).catch(() => undefined);
     } else if (source === 'user' && this.state.info.phase === 'ready') {
-      this.saveOpened(id);
+      this.finishOpenIntent(id, this.selectedPersistedOpenedId === id);
     }
   }
 
@@ -210,17 +228,36 @@ export class BrowserWebpageService implements WebpageService {
       this.state.info.phase === 'ready' &&
       this.state.info.value?.metadata.id === id
     ) {
-      this.saveOpened(id);
+      if (this.selectedPersistedOpenedId === id) this.openIntent = undefined;
+      else this.saveOpened(id);
     }
   }
 
   private saveOpened(id: WebpageId): void {
     this.openIntent = undefined;
-    void this.enqueue(async () => {
-      const namespace = await this.requireNamespace();
-      await namespace.edit(id, { kind: 'opened' });
-      await this.refreshItems(namespace, id);
-    }).catch(() => undefined);
+    void this.operations
+      .enqueue(async () => {
+        const namespace = await this.requireNamespace();
+        await namespace.edit(id, { kind: 'opened' });
+        if (this.selectedId === id) {
+          this.selectedPersistedOpenedId = id;
+          const currentInfo = this.state.info;
+          if (
+            currentInfo.phase === 'ready' &&
+            currentInfo.value?.metadata.id === id &&
+            !currentInfo.value.metadata.isOpened
+          ) {
+            this.updateState({
+              info: readyResource({
+                ...currentInfo.value,
+                metadata: { ...currentInfo.value.metadata, isOpened: true },
+              }),
+            });
+          }
+        }
+        await this.refreshItems(namespace, id);
+      })
+      .catch(() => undefined);
   }
 
   updateFavorite(isFavorite: boolean, id = this.selectedId): Promise<void> {
@@ -229,17 +266,7 @@ export class BrowserWebpageService implements WebpageService {
 
   async createAnnotation(id: WebpageId, input: WebpageAnnotationInput): Promise<WebpageAnnotation> {
     const targetId = await this.resolveWritableId(id);
-    const now = Date.now();
-    const annotation: WebpageAnnotation = {
-      id: randomUuid(),
-      before: input.before,
-      text: input.text,
-      after: input.after,
-      color: input.color ?? 'yellow',
-      note: input.note ?? '',
-      createdAt: now,
-      updatedAt: now,
-    };
+    const annotation = buildWebpageAnnotation(input, { generateId: randomUuid, now: Date.now });
     await this.updateWebpage(targetId, { kind: 'addAnnotation', annotation });
     this.analytics.track(ANALYTICS_EVENTS.ANNOTATION_CREATED, {
       has_note: Boolean(annotation.note.trim()),
@@ -259,7 +286,7 @@ export class BrowserWebpageService implements WebpageService {
   async exportSnapshot(id: WebpageId): Promise<WebpageSnapshotExport> {
     if (this.draftSession && id === this.draftSession.id) {
       const { file } = this.draftSession;
-      const extension = snapshotFormat(file.name);
+      const extension = snapshotFormat(file.name, localize);
       return {
         bytes: new Uint8Array(await file.arrayBuffer()),
         fileName: file.name,
@@ -274,12 +301,13 @@ export class BrowserWebpageService implements WebpageService {
       this.discardDraft();
       return () => Promise.resolve();
     }
-    await this.enqueue(async () => {
+    await this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
       this.locallyDeletedIds.add(id);
+      this.webpageAssetIds.delete(id);
       try {
         await namespace.edit(id, { kind: 'deleted', value: true });
-        await this.publishAndRefresh(namespace, id);
+        await this.refreshAfterEdit(namespace, id);
       } finally {
         this.locallyDeletedIds.delete(id);
       }
@@ -287,11 +315,14 @@ export class BrowserWebpageService implements WebpageService {
     return () => this.restoreWebpage(id);
   }
   restoreWebpage(id: WebpageId): Promise<void> {
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
-      await this.ensureCapacity(namespace, id);
+      await ensureLibraryCapacity(this.synapseService, this.accountService, this.analytics, {
+        restore: 'webpages',
+        id,
+      });
       await namespace.edit(id, { kind: 'deleted', value: false });
-      await this.publishAndRefresh(namespace, id);
+      await this.refreshAfterEdit(namespace, id);
     });
   }
   async deleteAnnotation(
@@ -315,7 +346,7 @@ export class BrowserWebpageService implements WebpageService {
 
   updateReadingProgress(id: WebpageId, progress: ReadingProgress): Promise<void> {
     if (this.draftSession && id === this.draftSession.id) return Promise.resolve();
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
       const currentInfo =
         this.state.selectedId === id && this.state.info.value?.metadata.id === id
@@ -339,62 +370,40 @@ export class BrowserWebpageService implements WebpageService {
 
   async checkImportFile(file: File): Promise<WebpageImportCheck> {
     const namespace = await this.requireNamespace();
-    const [contentId, owners] = await Promise.all([
-      this.importContentId(file),
-      namespace.entries().then(collectAssetOwners),
-    ]);
-    const owner = owners.get(contentId);
-    if (owner?.summary.isDeleted === 1) {
-      const { title, url } = owner.summary;
-      return { contentId, duplicate: false, restore: { title, url } };
+    const contentId = await this.importContentId(file);
+    const check = await checkWebpageSnapshotDuplicate(namespace, contentId, {
+      translate: localize,
+      waitReady: false,
+    });
+    if (check.restore) {
+      return {
+        contentId: check.contentId,
+        duplicate: false,
+        restore: { title: check.restore.title, url: check.restore.url },
+      };
     }
-    return { contentId, duplicate: Boolean(owner) };
-  }
-
-  private async findUrl(namespace: LibraryDocuments, url: string) {
-    const matches = (await namespace.entries()).filter(
-      ({ summary }) => typeof summary.url === 'string' && parseHttpUrl(summary.url) === url,
-    );
-    return (
-      matches.find(({ summary }) => summary.isDeleted !== 1) ??
-      matches.find(({ summary }) => summary.fileType === 'url')
-    );
+    return { contentId: check.contentId, duplicate: check.duplicate };
   }
 
   importUrl(input: WebpageUrlInput, limitSource: 'url_import' | 'share' = 'url_import') {
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
-      const url = parseHttpUrl(input.url);
-      if (!url) throw new Error(localize('import.invalidUrl'));
-      const existing = await this.findUrl(namespace, url);
-      if (existing && existing.summary.isDeleted !== 1)
-        return { id: catalogEntry(existing).id, duplicate: true };
-      await this.ensureImportCapacity(namespace, limitSource);
-      const saved = existing
-        ? await namespace.edit(catalogEntry(existing).id, { kind: 'deleted', value: false })
-        : await namespace.importUrl({
-            ...input,
-            url,
-            title: input.title.trim() || new URL(url).hostname,
-          });
-      await this.publishAndRefresh(namespace, saved.id);
-      return { id: saved.id, duplicate: false };
+      const result = await saveWebpageUrlWithDedup(namespace, input, {
+        ensureCapacity: () => this.ensureImportCapacity(limitSource),
+        translate: localize,
+        waitReady: false,
+      });
+      if (!result.duplicate) await this.refreshAfterEdit(namespace, result.id);
+      return { id: result.id, duplicate: result.duplicate };
     });
   }
 
-  private async ensureImportCapacity(namespace: LibraryDocuments, source: FreeLimitSource) {
-    if (
-      !this.accountService.account?.allProductsUnlocked &&
-      (await namespace.entries()).filter(({ summary }) => summary.isDeleted !== 1).length >=
-        FREE_WEBPAGE_LIMIT
-    ) {
-      this.analytics.track(ANALYTICS_EVENTS.FREE_LIMIT_REACHED, { source });
-      throw new Error(localize('account.limitReached', { limit: FREE_WEBPAGE_LIMIT }));
-    }
+  private ensureImportCapacity(source: FreeLimitSource) {
+    return ensureLibraryCapacity(this.synapseService, this.accountService, this.analytics, source);
   }
 
   private async capturedFile(file: File) {
-    const format = snapshotFormat(file.name);
+    const format = snapshotFormat(file.name, localize);
     return {
       format,
       fileName: file.name,
@@ -419,42 +428,25 @@ export class BrowserWebpageService implements WebpageService {
   }
 
   upgradeBookmarkSnapshot(id: WebpageId, file: File) {
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
       await namespace.replaceSnapshot(id, await this.capturedFile(file));
-      await this.publishAndRefresh(namespace, id);
+      await this.refreshAfterEdit(namespace, id);
     });
   }
 
   importCapture(input: WebpageUrlInput, file: File) {
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
-      const url = parseHttpUrl(input.url);
-      if (!url) throw new Error(localize('import.invalidUrl'));
-      const existing = await this.findUrl(namespace, url);
-      if (existing && existing.summary.isDeleted !== 1 && existing.summary.fileType !== 'url')
-        throw new Error(localize('import.alreadySnapshot'));
-      const snapshot = await this.capturedFile(file);
-      let saved: SavedWebpage;
-      if (existing) {
-        const restore = existing.summary.isDeleted === 1;
-        if (restore) await this.ensureImportCapacity(namespace, 'capture');
-        saved = await namespace.replaceSnapshot(catalogEntry(existing).id, snapshot, restore);
-      } else {
-        const contentId = await contentHash(snapshot.bytes);
-        const owner = collectAssetOwners(await namespace.entries()).get(contentId);
-        if (owner && owner.summary.isDeleted !== 1) return owner.id;
-        await this.ensureImportCapacity(namespace, 'capture');
-        saved = owner
-          ? await namespace.edit(owner.id, { kind: 'deleted', value: false })
-          : await this.storeSnapshot(
-              namespace,
-              { ...input, url, title: input.title.trim() || new URL(url).hostname, file },
-              snapshot,
-            );
-      }
-      await this.publishAndRefresh(namespace, saved.id);
-      return saved.id;
+      const result = await saveWebpageCapture(namespace, input, () => this.capturedFile(file), {
+        ensureCapacity: () => this.ensureImportCapacity('capture'),
+        storeNew: (normalized, snapshot) =>
+          this.storeSnapshot(namespace, { ...input, ...normalized, file }, snapshot),
+        clock: { now: Date.now, translate: localize },
+        waitReady: false,
+      });
+      if (result.status !== 'duplicate') await this.refreshAfterEdit(namespace, result.id);
+      return result.id;
     });
   }
 
@@ -463,148 +455,110 @@ export class BrowserWebpageService implements WebpageService {
     enforceCapacity = false,
   ): Promise<readonly WebpageImportItem[]> {
     if (inputs.length === 0) return [];
-    return this.enqueue(async () => {
-      const namespace = await this.requireNamespace();
-      const assetOwners = await namespace.entries().then(collectAssetOwners);
-      const results: WebpageImportItem[] = [];
+    const session = this.synapseService.getSession();
+    if (!session) throw new Error(localize('error.synapseLibraryNotOpen'));
+    return session.lifecycle.batch(() =>
+      this.operations.enqueue(async () => {
+        const namespace = await this.requireNamespace();
+        const assetOwners = await namespace
+          .entries()
+          .then((entries) => collectAssetOwners(entries, localize));
+        const results: WebpageImportItem[] = [];
 
-      for (const input of inputs) {
-        const { file } = input;
-        try {
-          const contentId = await this.importContentId(file);
-          const owner = assetOwners.get(contentId);
-          if (owner && owner.summary.isDeleted !== 1) {
+        for (const input of inputs) {
+          const { file } = input;
+          try {
+            const contentId = await this.importContentId(file);
+            const owner = assetOwners.get(contentId);
+            if (owner && owner.summary.isDeleted !== 1) {
+              results.push({
+                fileName: file.name,
+                status: 'ignored',
+                reason: 'duplicate-asset',
+                duplicateWebpageId: owner.id,
+              });
+              continue;
+            }
+            if (enforceCapacity) await this.ensureImportCapacity('file');
+            let saved: SavedWebpage;
+            if (owner) {
+              saved = await namespace.edit(owner.id, { kind: 'deleted', value: false });
+            } else {
+              saved = await this.storeSnapshot(namespace, input, await this.capturedFile(file));
+            }
+            assetOwners.set(contentId, saved);
             results.push({
               fileName: file.name,
-              status: 'ignored',
-              reason: 'duplicate-asset',
-              duplicateWebpageId: owner.id,
+              status: 'done',
+              webpageId: saved.id,
             });
-            continue;
+          } catch (error) {
+            results.push({
+              fileName: file.name,
+              status: 'error',
+              error: toSyncError(error).message,
+            });
           }
-          if (enforceCapacity) await this.ensureImportCapacity(namespace, 'file');
-          let saved: SavedWebpage;
-          if (owner) {
-            saved = await namespace.edit(owner.id, { kind: 'deleted', value: false });
-          } else {
-            saved = await this.storeSnapshot(namespace, input, await this.capturedFile(file));
-          }
-          assetOwners.set(contentId, saved);
-          results.push({
-            fileName: file.name,
-            status: 'done',
-            webpageId: saved.id,
-          });
-        } catch (error) {
-          results.push({
-            fileName: file.name,
-            status: 'error',
-            error: toError(error).message,
-          });
         }
-      }
 
-      const savedIds = results.flatMap((item) =>
-        item.status === 'done' && item.webpageId ? [item.webpageId] : [],
-      );
-      if (savedIds.length) await this.refreshItems(namespace, savedIds);
-      if (!this.isSyncPaused) {
-        for (const id of savedIds) this.syncCoordinator.publishItem(namespace, id);
-      }
-      return results;
-    });
+        const savedIds = results.flatMap((item) =>
+          item.status === 'done' && item.webpageId ? [item.webpageId] : [],
+        );
+        if (savedIds.length) await this.refreshItems(namespace, savedIds);
+        return results;
+      }),
+    );
   }
 
   async getExistingSnapshotAssetIds(): Promise<Set<string>> {
     const namespace = await this.requireNamespace();
-    if (!this.state.catalogReady && this.initialSync) {
-      await this.initialSync.catch(() => undefined);
-    }
-    const entries = await namespace.entries();
-    const ids = new Set<string>();
-    for (const { summary } of entries) {
-      if (summary.isDeleted === 1) continue;
-      if (typeof summary.snapshotAssetId === 'string') ids.add(summary.snapshotAssetId);
-      if (typeof summary.importContentId === 'string') ids.add(summary.importContentId);
-    }
-    return ids;
+    return getExistingWebpageSnapshotAssetIds(namespace, { waitReady: !this.state.catalogReady });
   }
 
   async importSnapshotBytes(
     input: WebpageSnapshotBytesInput,
     existingAssetIds: Set<string>,
   ): Promise<WebpageSnapshotBytesResult> {
-    throwIfAborted(input.signal);
-    const contentId = await contentHash(input.bytes);
-    throwIfAborted(input.signal);
-    if (
-      input.expectedContentId &&
-      contentId.toLowerCase() !== input.expectedContentId.toLowerCase()
-    ) {
-      throw new Error(localize('hamsterbaseImport.contentMismatch'));
-    }
-    if (existingAssetIds.has(contentId)) {
-      return { status: 'ignored', reason: 'duplicate-asset' };
-    }
-    return this.enqueue(async () => {
-      throwIfAborted(input.signal);
-      if (existingAssetIds.has(contentId)) {
-        return { status: 'ignored', reason: 'duplicate-asset' };
-      }
-      const namespace = await this.requireNamespace();
-      throwIfAborted(input.signal);
-
-      let saved: SavedWebpage;
-      if (input.legacyBookmarkUrl) {
-        const parsedBookmarkUrl = parseHttpUrl(input.legacyBookmarkUrl);
-        if (!parsedBookmarkUrl) {
-          throw new Error(localize('import.invalidUrl'));
+    let resolvedNamespace: LibraryDocuments | undefined;
+    const repo = {
+      ready: async () => (resolvedNamespace ??= await this.requireNamespace()).ready(),
+      entries: async () => (resolvedNamespace ??= await this.requireNamespace()).entries(),
+      importUrl: async (urlInput: WebpageUrlInput) =>
+        (resolvedNamespace ??= await this.requireNamespace()).importUrl(urlInput),
+      importWebpage: async (
+        webpageData: WebpageInput,
+        bytes: Uint8Array,
+        fileName: string,
+        mediaType: string,
+      ) =>
+        (resolvedNamespace ??= await this.requireNamespace()).importWebpage(
+          webpageData,
+          bytes,
+          fileName,
+          mediaType,
+        ),
+    };
+    return importWebpageSnapshotBytes(repo, input, existingAssetIds, {
+      translate: localize,
+      enqueue: (run) => this.operations.enqueue(run),
+      onSaved: async (saved) => {
+        if (!input.deferRefresh) {
+          const namespace = resolvedNamespace ?? (await this.requireNamespace());
+          await this.refreshItems(namespace, saved.id);
         }
-        saved = await namespace.importUrl({
-          url: parsedBookmarkUrl,
-          title: input.title.trim() || new URL(parsedBookmarkUrl).hostname,
-          createdAt: input.createdAt,
-          isFavorite: input.isFavorite,
-          isRead: input.isRead,
-          tags: input.tags,
-          annotations: input.annotations,
-          importContentId: contentId,
-        });
-      } else {
-        saved = await namespace.importWebpage(
-          {
-            title: input.title,
-            url: input.url,
-            createdAt: input.createdAt,
-            fileType: input.format,
-            size: input.bytes.byteLength,
-            isFavorite: input.isFavorite,
-            isRead: input.isRead,
-            tags: input.tags,
-            annotations: input.annotations,
-          },
-          input.bytes,
-          input.fileName,
-          input.mediaType,
-        );
-      }
-
-      existingAssetIds.add(contentId);
-      if (!input.deferRefresh) await this.refreshItems(namespace, saved.id);
-      if (!this.isSyncPaused) this.syncCoordinator.publishItem(namespace, saved.id);
-      return { status: 'done', webpageId: saved.id };
+      },
     });
   }
 
   async refreshCatalog(): Promise<void> {
-    await this.enqueue(async () => {
+    await this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
       await this.refreshItems(namespace);
     });
   }
 
   async openDraft(input: WebpageDraftInput): Promise<WebpageId> {
-    const extension = snapshotFormat(input.file.name);
+    const extension = snapshotFormat(input.file.name, localize);
     const [bytes, metadata] = await Promise.all([
       input.file.arrayBuffer().then((buffer) => new Uint8Array(buffer)),
       SnapshotDocument.parseMetadata(input.file).catch(() => undefined),
@@ -613,7 +567,7 @@ export class BrowserWebpageService implements WebpageService {
     const preview = await renderSnapshotPreview(bytes, extension);
     if (!preview) throw new Error(localize('library.webpageLoadFailed'));
     const now = Date.now();
-    const id = webpageId(randomUuid());
+    const id = webpageId(randomUuid(), localize);
     const title = input.title.trim() || metadata?.title?.trim() || input.file.name;
     const url = input.url.trim() || metadata?.link?.trim() || '';
     const entry: CatalogEntry = {
@@ -638,6 +592,7 @@ export class BrowserWebpageService implements WebpageService {
     };
     this.selectionVersion += 1;
     this.readRevision += 1;
+    this.selectedPersistedOpenedId = undefined;
     this.draftSession = { id, file: input.file, title, url, entry, snapshot };
     this.updateState({
       selectedId: id,
@@ -678,7 +633,7 @@ export class BrowserWebpageService implements WebpageService {
       if (result?.status === 'done') {
         this.analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
           source: 'extension',
-          format: snapshotFormat(current.file.name),
+          format: snapshotFormat(current.file.name, localize),
           count_bucket: '1',
         });
       }
@@ -699,6 +654,7 @@ export class BrowserWebpageService implements WebpageService {
     if (!current) return;
     this.draftSession = undefined;
     if (this.state.selectedId === current.id) {
+      this.selectedPersistedOpenedId = undefined;
       this.updateState({
         selectedId: undefined,
         draft: undefined,
@@ -711,91 +667,34 @@ export class BrowserWebpageService implements WebpageService {
   }
 
   get isSyncPaused(): boolean {
-    return this.syncSuspendCount > 0;
+    return this.synapseService.getSession()?.lifecycle.suspension.paused ?? false;
   }
 
   suspendSync(options?: { readonly syncOnResume?: boolean }): IDisposable {
-    let disposed = false;
-    const wasPaused = this.syncSuspendCount > 0;
-    this.syncSuspendCount += 1;
-    if (options?.syncOnResume) {
-      this.syncPendingOnResume = true;
-    }
-    if (!wasPaused) {
-      this.syncPauseGeneration += 1;
-      this.syncCoordinator.setPaused(true);
-      this.queueExternalSyncPause(true, this.syncPauseGeneration);
-    }
-    return {
-      dispose: () => {
-        if (disposed) return;
-        disposed = true;
-        this.syncSuspendCount = Math.max(0, this.syncSuspendCount - 1);
-        if (this.syncSuspendCount === 0) {
-          const shouldSync = this.syncPendingOnResume;
-          this.syncPendingOnResume = false;
-          const generation = ++this.syncPauseGeneration;
-          this.syncCoordinator.setPaused(false);
-          this.queueExternalSyncPause(false, generation, shouldSync);
-        }
-      },
-    };
+    const session = this.synapseService.getSession();
+    if (!session) throw new Error(localize('error.synapseLibraryNotOpen'));
+    return session.lifecycle.suspension.suspend(options);
   }
 
-  async whenSyncPaused(): Promise<void> {
-    await this.syncPauseChain;
+  whenSyncPaused(): Promise<void> {
+    return this.synapseService.getSession()?.lifecycle.suspension.settled() ?? Promise.resolve();
   }
 
   async sync(): Promise<void> {
     if (this.isSyncPaused) return;
-    const namespace = await this.requireNamespace();
+    await this.requireNamespace();
     if (this.isSyncPaused) return;
-    await this.syncCoordinator.syncAfterCurrent(namespace);
+    const session = this.synapseService.getSession();
+    if (!session) throw new Error(localize('error.synapseLibraryNotOpen'));
+    try {
+      await session.lifecycle.sync();
+    } catch (error) {
+      throw toSyncError(error);
+    }
   }
 
-  requestSync(_reason: 'foreground' | 'network-online'): void {
-    if (this.isSyncPaused) return;
-    void this.requireNamespace()
-      .then((namespace) => {
-        if (!this.isSyncPaused) return this.syncCoordinator.sync(namespace);
-      })
-      .catch(() => undefined);
-  }
-
-  private queueExternalSyncPause(
-    paused: boolean,
-    generation: number,
-    triggerFullSync = false,
-  ): void {
-    // 暂停/恢复状态切换保持轻量，不与耗时全量同步共享同一串行链，避免快速重开弹窗被旧同步阻塞。
-    this.syncPauseChain = this.syncPauseChain
-      .catch(() => undefined)
-      .then(async () => {
-        if (generation !== this.syncPauseGeneration) return;
-        if (paused) {
-          await this.synapseService.setSyncPaused?.(true);
-          return;
-        }
-        await this.whenLocalWritesFinish().catch(() => undefined);
-        if (generation !== this.syncPauseGeneration || this.syncSuspendCount > 0) return;
-        await this.synapseService.setSyncPaused?.(false);
-        if (
-          !triggerFullSync ||
-          generation !== this.syncPauseGeneration ||
-          this.syncSuspendCount > 0
-        ) {
-          return;
-        }
-        void this.runResumeFullSync(generation);
-      })
-      .catch(() => undefined);
-  }
-
-  private async runResumeFullSync(generation: number): Promise<void> {
-    if (generation !== this.syncPauseGeneration || this.syncSuspendCount > 0) return;
-    await this.sync().catch(() => undefined);
-    if (generation !== this.syncPauseGeneration || this.syncSuspendCount > 0) return;
-    await this.synapseService.syncExternal?.().catch(() => undefined);
+  requestSync(reason: SyncTrigger): void {
+    this.synapseService.getSession()?.requestSync(reason);
   }
 
   private startInitialization(): void {
@@ -808,28 +707,58 @@ export class BrowserWebpageService implements WebpageService {
 
   private async initialize(): Promise<void> {
     try {
-      const namespace = this.synapseService.getSession()?.webpages;
+      const session = this.synapseService.getSession();
+      const namespace = session?.webpages;
       if (!namespace) throw new Error(localize('error.synapseLibraryNotOpen'));
       this.namespace = namespace;
       await this.refreshItems(namespace);
       this.setSyncState('idle');
-      if (!this.isSyncPaused) {
-        const initial = this.syncCoordinator
-          .sync(namespace)
-          .catch(() => undefined)
-          .finally(() => {
-            if (this.initialSync === initial) this.initialSync = undefined;
-            if (!this.state.catalogReady) this.updateState({ catalogReady: true });
-          });
-        this.initialSync = initial;
-      }
+      session.lifecycle.register({
+        flush: () => {
+          // 阅读器收到通知后会同步入队，等待队列时就能包含当前滚动位置。
+          this.readingProgressEmitter.fire();
+          return this.operations.flush();
+        },
+        afterSync: () => this.refreshDocuments({ kind: 'full' }),
+      });
+      // 订阅可能晚于首次扫描。仅在遗漏全量通知时补刷，并沿用已知的坏摘要列表。
+      let initializing = true;
+      let initialRefresh: Promise<void> | undefined;
+      let failedIds: WebpageId[] | undefined;
+      session.onSyncStateChange?.(({ activity, error, failedWebpageIds }) => {
+        if (initializing && !initialRefresh)
+          failedIds = (failedWebpageIds ?? failedSummaryIds(error)).map((raw) =>
+            webpageId(raw, localize),
+          );
+        this.setSyncState(activity, error instanceof Error ? toSyncError(error).message : error);
+      });
+      session.onDocumentsChanged?.((scope) => {
+        const refresh = this.refreshDocuments(scope).catch((error) =>
+          this.setSyncState('error', toSyncError(error).message),
+        );
+        // 待读页在目录就绪时锁定列表。首次扫描通知返回时，异步刷新可能尚未读到条目。
+        if (initializing && scope.kind === 'full') initialRefresh = refresh;
+      });
+      void namespace
+        .ready()
+        .then(
+          () => initialRefresh ?? this.refreshDocuments({ kind: 'full', failedIds }),
+          () => initialRefresh,
+        )
+        .catch(() => undefined)
+        .finally(() => {
+          initializing = false;
+          initialRefresh = undefined;
+          failedIds = undefined;
+          if (!this.state.catalogReady) this.updateState({ catalogReady: true });
+        });
     } catch (error) {
       this.namespace = undefined;
       this.updateState({
         ...initialState(),
         selectedId: undefined,
         phase: 'error',
-        error: toError(error).message,
+        error: toSyncError(error).message,
       });
       throw error;
     }
@@ -856,15 +785,14 @@ export class BrowserWebpageService implements WebpageService {
   }
 
   private updateWebpage(id: WebpageId, change: WebpageEdit): Promise<void> {
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       const namespace = await this.requireNamespace();
       await namespace.edit(id, change);
-      await this.publishAndRefresh(namespace, id);
+      await this.refreshAfterEdit(namespace, id);
     });
   }
 
-  private async publishAndRefresh(namespace: LibraryDocuments, id: WebpageId): Promise<void> {
-    if (!this.isSyncPaused) this.syncCoordinator.publishItem(namespace, id);
+  private async refreshAfterEdit(namespace: LibraryDocuments, id: WebpageId): Promise<void> {
     await Promise.all([
       this.refreshItems(namespace, id),
       !this.locallyDeletedIds.has(id) &&
@@ -887,8 +815,22 @@ export class BrowserWebpageService implements WebpageService {
         )
       : await namespace.entries();
     const items = ids ? this.state.items.filter((entry) => !ids.has(entry.id)) : [];
+    const activeIds = new Set<WebpageId>();
     for (const entry of entries) {
-      if (entry.summary.isDeleted !== 1) items.push(catalogEntry(entry));
+      if (entry.summary.isDeleted !== 1) {
+        const item = catalogEntry(entry, localize);
+        items.push(item);
+        activeIds.add(item.id);
+      }
+    }
+    if (ids) {
+      for (const id of ids) {
+        if (!activeIds.has(id)) this.webpageAssetIds.delete(id);
+      }
+    } else {
+      for (const id of this.webpageAssetIds.keys()) {
+        if (!activeIds.has(id)) this.webpageAssetIds.delete(id);
+      }
     }
     // oxlint-disable-next-line unicorn/no-array-sort -- Array#toSorted 不在当前 ES2022 lib 中。
     items.sort(
@@ -912,7 +854,7 @@ export class BrowserWebpageService implements WebpageService {
           this.state.webpage.value?.webpageId === selectedId ||
           this.state.items.some((item) => item.id === selectedId);
         if (wasOpen) {
-          deletedSelected = catalogEntry(removed);
+          deletedSelected = catalogEntry(removed, localize);
         }
       }
     }
@@ -924,49 +866,47 @@ export class BrowserWebpageService implements WebpageService {
     });
   }
 
-  private createSyncHost(): WebpageSyncHost {
-    return {
-      setSyncState: (status, error) => this.setSyncState(status, error),
-      completeFullSync: async (namespace) => {
-        const failedIds = await namespace.fixSummary();
-        await this.refreshItems(namespace);
-        if (!this.state.catalogReady) this.updateState({ catalogReady: true });
-        const id = this.state.selectedId;
-        if (id && id !== this.draftSession?.id && !failedIds.includes(id))
-          await this.refreshSelected(namespace, id);
-        this.syncEmitter.fire();
-        return failedIds.length;
-      },
-      reportSummaryFailures: (count) =>
-        this.updateState({
-          error: localize('library.summaryUnavailable', { count }),
-        }),
-      // 排在编辑队列里刷新界面，避免覆盖更新的编辑结果。
-      refreshAfterPublish: async (namespace, id) => {
-        await namespace.fixSummary(id);
-        await this.enqueue(() => this.refreshItems(namespace, id));
-        if (this.state.selectedId === id) await this.refreshSelected(namespace, id);
-      },
-      errorMessage: (error) => toError(error).message,
-    };
+  private async refreshSelectionFromSync(namespace: LibraryDocuments, id: WebpageId) {
+    // 调度器只跟踪传输。已选网页尚有回读时保留忙碌状态，调度器报告的错误优先。
+    this.pendingRefreshes++;
+    if (this.pendingRefreshes === 1 && this.syncStatus === 'idle') this.displaySyncState('syncing');
+    try {
+      await this.refreshSelected(namespace, id);
+    } finally {
+      this.pendingRefreshes--;
+      if (!this.pendingRefreshes && this.syncStatus === 'idle') this.displaySyncState('idle');
+    }
   }
 
   async refreshDocuments(scope: DocumentChangeScope): Promise<void> {
+    // 全量扫描跳过坏摘要时不会发起新的读取，也要让此前那次后台刷新失效。
+    if (
+      scope.kind === 'full' &&
+      this.selectedId &&
+      scope.failedIds?.includes(this.selectedId) &&
+      this.state.webpage.phase !== 'loading'
+    )
+      this.readRevision++;
     const namespace = await this.requireNamespace();
     if (scope.kind !== 'global') {
-      await this.enqueue(() =>
-        this.refreshItems(namespace, scope.kind === 'item' ? scope.id : undefined),
-      );
+      const changed =
+        scope.kind === 'item' ? scope.id : scope.kind === 'items' ? scope.ids : undefined;
+      await this.operations.enqueue(() => this.refreshItems(namespace, changed));
       const id = this.selectedId;
       if (
         id &&
         id !== this.draftSession?.id &&
-        (scope.kind === 'full' || scope.id === id) &&
-        this.state.webpage.phase !== 'loading'
-      )
-        await this.refreshSelected(namespace, id);
+        (scope.kind === 'full'
+          ? !scope.failedIds?.includes(id)
+          : scope.kind === 'items'
+            ? scope.ids.includes(id)
+            : scope.id === id)
+      ) {
+        if (this.state.webpage.phase === 'loading') this.readRevision++;
+        else await this.refreshSelectionFromSync(namespace, id);
+      }
     }
-    if (scope.kind !== 'item') this.syncEmitter.fire();
+    if (scope.kind === 'full' || scope.kind === 'global') this.syncEmitter.fire();
   }
 
   private async refreshSelected(namespace: LibraryDocuments, id: WebpageId) {
@@ -974,50 +914,168 @@ export class BrowserWebpageService implements WebpageService {
     const current = () => this.selectedId === id && revision === this.readRevision;
     try {
       const rendered = this.state.webpage.value;
-      if (this.state.webpage.phase === 'ready' && rendered?.webpageId === id) {
-        const info = await namespace.readWebpageInfo(id);
+      const knownAssetId = this.webpageAssetIds.get(id);
+      if (
+        rendered?.webpageId === id ||
+        (knownAssetId !== undefined && this.snapshotPreviewCache.has(knownAssetId))
+      ) {
+        const info = await namespace.readWebpageInfo(id).catch(() => undefined);
         if (!current()) return;
-        if (info.summary.snapshotAssetId === rendered.assetId) {
+        const assetId = info?.summary.snapshotAssetId;
+        if (info && assetId && rendered?.webpageId === id && assetId === rendered.assetId) {
+          if (this.snapshotPreviewCache.has(assetId)) {
+            this.getCachedSnapshotPreview(assetId);
+            this.webpageAssetIds.set(id, assetId);
+          }
+          const persistedOpened =
+            info.summary.isOpened === 1 || this.selectedPersistedOpenedId === id;
+          const metadata = catalogEntry(info, localize);
           this.updateState({
             info: readyResource({
               annotations: info.annotations,
-              metadata: catalogEntry(info),
+              metadata:
+                persistedOpened && !metadata.isOpened ? { ...metadata, isOpened: true } : metadata,
               readingProgress: info.readingProgress,
             }),
+            webpage: readyResource(rendered),
           });
+          this.recordPersistedOpened(id, persistedOpened);
+          this.finishOpenIntent(id, persistedOpened);
+          return;
+        }
+        const cachedPreview = assetId ? this.getCachedSnapshotPreview(assetId) : undefined;
+        if (info && assetId && cachedPreview) {
+          this.webpageAssetIds.set(id, assetId);
+          const persistedOpened =
+            info.summary.isOpened === 1 || this.selectedPersistedOpenedId === id;
+          const metadata = catalogEntry(info, localize);
+          this.updateState({
+            info: readyResource({
+              annotations: info.annotations,
+              metadata:
+                persistedOpened && !metadata.isOpened ? { ...metadata, isOpened: true } : metadata,
+              readingProgress: info.readingProgress,
+            }),
+            webpage: readyResource({
+              webpageId: id,
+              assetId,
+              safePreviewHtml: cachedPreview.safePreviewHtml,
+              inlinePayloads: cachedPreview.inlinePayloads,
+            }),
+          });
+          this.recordPersistedOpened(id, persistedOpened);
+          this.finishOpenIntent(id, persistedOpened);
           return;
         }
       }
       const doc = await namespace.readWebpage(id);
       if (!current()) return;
       if (doc.status === 'not-downloaded') throw new Error(localize('error.webpageNotDownloaded'));
-      const preview = doc.snapshot
-        ? await renderSnapshotPreview(doc.snapshot.bytes, doc.snapshot.format, current)
-        : undefined;
+      const assetId = doc.summary.snapshotAssetId;
+      // 须在调用 renderSnapshotPreview 前读取长度：Worker 路径会 transfer 原始缓冲区导致 byteLength 归零。
+      // 仅缓存复合快照与大 HTML（与 Worker 拆分阈值一致），避免小页面挤占槽位并保持轻快照直读。
+      const shouldCachePreview = Boolean(
+        doc.snapshot &&
+        (doc.snapshot.format !== 'html' ||
+          doc.snapshot.bytes.byteLength >= MIN_CACHED_HTML_SNAPSHOT_BYTES),
+      );
+      const preview =
+        doc.snapshot && assetId
+          ? (this.getCachedSnapshotPreview(assetId) ??
+            (await renderSnapshotPreview(doc.snapshot.bytes, doc.snapshot.format, current)))
+          : doc.snapshot
+            ? await renderSnapshotPreview(doc.snapshot.bytes, doc.snapshot.format, current)
+            : undefined;
       if (!current()) return;
+      if (
+        preview &&
+        assetId &&
+        shouldCachePreview &&
+        this.setCachedSnapshotPreview(assetId, preview)
+      ) {
+        this.webpageAssetIds.set(id, assetId);
+      } else {
+        this.webpageAssetIds.delete(id);
+      }
+      const persistedOpened = doc.summary.isOpened === 1 || this.selectedPersistedOpenedId === id;
+      const metadata = catalogEntry(doc, localize);
       this.updateState({
         info: readyResource({
           annotations: doc.annotations,
-          metadata: catalogEntry(doc),
+          metadata:
+            persistedOpened && !metadata.isOpened ? { ...metadata, isOpened: true } : metadata,
           readingProgress: doc.readingProgress,
         }),
         webpage:
-          preview && doc.summary.snapshotAssetId
+          preview && assetId
             ? readyResource({
                 webpageId: id,
-                assetId: doc.summary.snapshotAssetId,
+                assetId,
                 safePreviewHtml: preview.safePreviewHtml,
                 inlinePayloads: preview.inlinePayloads,
               })
             : { phase: 'ready' },
       });
-      if (this.openIntent?.id === id && this.openIntent.source === 'user') this.saveOpened(id);
+      this.recordPersistedOpened(id, persistedOpened);
+      this.finishOpenIntent(id, persistedOpened);
     } catch (error) {
-      if (current()) {
-        const message = toError(error).message;
-        this.updateState({ info: errorResource(message), webpage: errorResource(message) });
-      }
+      if (!current()) return;
+      const message = toSyncError(error).message;
+      this.updateState({ info: errorResource(message), webpage: errorResource(message) });
       throw error;
+    }
+  }
+
+  private recordPersistedOpened(id: WebpageId, alreadyOpened: boolean): void {
+    this.selectedPersistedOpenedId = alreadyOpened ? id : undefined;
+  }
+
+  private finishOpenIntent(id: WebpageId, alreadyOpened: boolean): void {
+    if (this.openIntent?.id !== id) return;
+    if (alreadyOpened) {
+      this.openIntent = undefined;
+      return;
+    }
+    if (this.openIntent.source === 'user') this.saveOpened(id);
+  }
+
+  private getCachedSnapshotPreview(assetId: string): SnapshotPreviewResult | undefined {
+    const cached = this.snapshotPreviewCache.get(assetId);
+    if (!cached) return undefined;
+    this.snapshotPreviewCache.delete(assetId);
+    this.snapshotPreviewCache.set(assetId, cached);
+    return cached.preview;
+  }
+
+  private setCachedSnapshotPreview(assetId: string, preview: SnapshotPreviewResult): boolean {
+    const existing = this.snapshotPreviewCache.get(assetId);
+    if (existing) {
+      this.snapshotPreviewCache.delete(assetId);
+      this.snapshotPreviewCacheBytes -= existing.bytes;
+    }
+    const bytes = snapshotPreviewBytes(preview);
+    if (bytes > MAX_SNAPSHOT_PREVIEW_ENTRY_BYTES) {
+      this.deleteWebpageAssetsFor(assetId);
+      return false;
+    }
+    this.snapshotPreviewCache.set(assetId, { preview, bytes });
+    this.snapshotPreviewCacheBytes += bytes;
+    while (
+      this.snapshotPreviewCache.size > MAX_SNAPSHOT_PREVIEW_CACHE ||
+      this.snapshotPreviewCacheBytes > MAX_SNAPSHOT_PREVIEW_TOTAL_BYTES
+    ) {
+      const oldest = this.snapshotPreviewCache.entries().next().value;
+      if (!oldest) break;
+      this.snapshotPreviewCache.delete(oldest[0]);
+      this.snapshotPreviewCacheBytes -= oldest[1].bytes;
+      this.deleteWebpageAssetsFor(oldest[0]);
+    }
+    return true;
+  }
+
+  private deleteWebpageAssetsFor(assetId: string): void {
+    for (const [id, cachedAssetId] of this.webpageAssetIds) {
+      if (cachedAssetId === assetId) this.webpageAssetIds.delete(id);
     }
   }
 
@@ -1029,22 +1087,16 @@ export class BrowserWebpageService implements WebpageService {
     return id;
   }
 
-  private async ensureCapacity(namespace: LibraryDocuments, restoreId?: WebpageId): Promise<void> {
-    if (this.accountService.account?.allProductsUnlocked === true) return;
-    const active = (await namespace.entries()).filter(({ summary }) => summary.isDeleted !== 1);
-    if (
-      active.length <= FREE_WEBPAGE_LIMIT ||
-      (restoreId && active.some(({ id }) => id === restoreId))
-    )
-      return;
-    throw new Error(localize('account.limitReached', { limit: FREE_WEBPAGE_LIMIT }));
-  }
-
   private isCurrentSelection(version: number, id: WebpageId): boolean {
     return this.selectionVersion === version && this.state.selectedId === id;
   }
 
   private setSyncState(status: 'idle' | 'syncing' | 'error', error?: string): void {
+    this.syncStatus = status;
+    this.displaySyncState(status === 'idle' && this.pendingRefreshes ? 'syncing' : status, error);
+  }
+
+  private displaySyncState(status: 'idle' | 'syncing' | 'error', error?: string): void {
     this.updateState({
       phase: status === 'syncing' ? 'syncing' : 'ready',
       error,
@@ -1055,25 +1107,22 @@ export class BrowserWebpageService implements WebpageService {
     });
   }
 
-  whenLocalWritesFinish() {
-    return this.operationTail;
-  }
-
-  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const run = this.operationTail.then(operation);
-    this.operationTail = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run;
-  }
-
   private updateState(change: Partial<WebpageServiceState>): void {
     const previousId = this.selectedId;
     Object.assign(this.state, change);
     if (previousId !== this.selectedId) this.selectionEmitter.fire();
     this.changeEmitter.fire();
   }
+}
+
+function snapshotPreviewBytes(preview: SnapshotPreviewResult): number {
+  let bytes = preview.safePreviewHtml.length * 2;
+  if (preview.inlinePayloads) {
+    for (const payload of preview.inlinePayloads.payloads.values()) {
+      bytes += payload.byteLength;
+    }
+  }
+  return bytes;
 }
 
 function webpageInput(
@@ -1119,19 +1168,4 @@ function errorResource<T>(error: string): {
   readonly error: string;
 } {
   return { phase: 'error', error };
-}
-
-function throwIfAborted(signal?: AbortSignal): void {
-  if (!signal?.aborted) return;
-  throw new DOMException('Aborted', 'AbortError');
-}
-
-function toError(value: unknown): Error {
-  observeCaughtRuntimeError(value);
-  if (value instanceof UnsupportedFormatError) {
-    return new Error(localize('error.upgradeRequired'), { cause: value });
-  }
-  return value instanceof Error
-    ? value
-    : new Error(localize('error.unknown', { reason: String(value) }));
 }

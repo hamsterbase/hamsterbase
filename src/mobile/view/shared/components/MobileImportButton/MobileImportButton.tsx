@@ -7,7 +7,7 @@ export function MobileImportButton({ onClick }: { onClick(): void }) {
     <button
       className="m-glass m-top-action"
       type="button"
-      aria-label={localize('import.heading')}
+      aria-label={localize('import.section')}
       data-testid="mobile-import-open"
       onClick={onClick}
     >

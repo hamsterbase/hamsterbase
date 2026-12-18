@@ -4,9 +4,11 @@
 }
 
 .m-library-sync-status {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .m-library-sync-section [role='group'] > div > div:first-child > span:last-child {
-  flex-shrink: 0;
+  min-width: 0;
 }

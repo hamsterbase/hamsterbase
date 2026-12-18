@@ -2,7 +2,7 @@ import { localize } from '@/base/locales/nls';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import { DESKTOP_SETTINGS_THEME_PATH } from '@/library/services/desktop-routes/desktopRoutes';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
-import { IMenuService, type MenuService } from '@/library/workbench/actions/menuService';
+import { IMenuService, type MenuService } from '@hamsterbase/workbench';
 
 export class LibraryMenuContribution {
   constructor(@IMenuService menuService: MenuService) {

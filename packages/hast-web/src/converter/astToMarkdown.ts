@@ -1,19 +1,18 @@
 import yaml from 'js-yaml';
-import type { RichTextDocument, WebpageDocument } from '@hamsterbase-vendor/hast/index.mjs';
 import type {
   Author,
   Discussion,
-  Post,
-} from '@hamsterbase-vendor/hast/types/parser/swast/swast.js';
-import type {
   ImageElement,
   ListElement,
   LivePhotoElement,
+  Post,
   RastBlockElement,
   RastElement,
   RastInlineElement,
+  RichTextDocument,
   TableElement,
-} from '@hamsterbase-vendor/hast/types/parser/rast/types.js';
+  WebpageDocument,
+} from '@hamsterbase-modules/hast';
 
 function escapeMarkdownText(text: string): string {
   return text.replace(/([\\`*_{}[\]()#+\-.!|])/g, (match, _p1, offset, full: string) => {
@@ -32,24 +31,27 @@ function escapeInlineCode(code: string): string {
   return `${fence}${padded}${fence}`;
 }
 
-function renderImage(image: ImageElement): string {
+export type ImageUrlMapper = (url: string) => string;
+
+function renderImage(image: ImageElement, mapImageUrl?: ImageUrlMapper): string {
   const alt = (image.alt ?? '').replace(/[\r\n]+/g, ' ').replace(/\]/g, '\\]');
   const title = image.title ? ` "${image.title.replace(/"/g, '\\"')}"` : '';
-  return `![${alt}](${image.url}${title})`;
+  const url = image.url && mapImageUrl ? mapImageUrl(image.url) : image.url;
+  return `![${alt}](${url}${title})`;
 }
 
-function renderLivePhoto(element: LivePhotoElement): string {
-  return renderImage(element.image);
+function renderLivePhoto(element: LivePhotoElement, mapImageUrl?: ImageUrlMapper): string {
+  return renderImage(element.image, mapImageUrl);
 }
 
-function renderInline(nodes: readonly RastInlineElement[]): string {
+function renderInline(nodes: readonly RastInlineElement[], mapImageUrl?: ImageUrlMapper): string {
   return nodes
     .map((node) => {
       switch (node.type) {
         case 'BreakElement':
           return '  \n';
         case 'ImageElement':
-          return renderImage(node);
+          return renderImage(node, mapImageUrl);
         case 'MathInlineElement':
           return node.latex ? `$${node.latex}$` : '';
         case 'TextElement': {
@@ -76,12 +78,12 @@ function indentBlock(text: string, prefix: string): string {
     .join('\n');
 }
 
-function renderList(list: ListElement, depth = 0): string {
+function renderList(list: ListElement, depth = 0, mapImageUrl?: ImageUrlMapper): string {
   const indent = '  '.repeat(depth);
   return list.content
     .map((item, index) => {
       const marker = list.ordered ? `${index + 1}. ` : '- ';
-      const blocks = renderElementSequence(item.content, depth + 1);
+      const blocks = renderElementSequence(item.content, depth + 1, mapImageUrl);
       const lines = blocks.split('\n');
       const first = lines[0] ?? '';
       const rest = lines
@@ -93,12 +95,12 @@ function renderList(list: ListElement, depth = 0): string {
     .join('\n');
 }
 
-function renderTable(table: TableElement): string {
+function renderTable(table: TableElement, mapImageUrl?: ImageUrlMapper): string {
   if (table.content.length === 0) return '';
   const rows = table.content.map((row) =>
     row.content.map((cell) =>
       cell.content
-        .map((block) => renderBlock(block, 0))
+        .map((block) => renderBlock(block, 0, mapImageUrl))
         .join(' ')
         .replace(/\n+/g, '<br>')
         .replace(/\|/g, '\\|')
@@ -114,34 +116,34 @@ function renderTable(table: TableElement): string {
   return [header, separator, ...body].join('\n');
 }
 
-function renderBlock(block: RastBlockElement, depth = 0): string {
+function renderBlock(block: RastBlockElement, depth = 0, mapImageUrl?: ImageUrlMapper): string {
   switch (block.type) {
     case 'HeadingElement':
-      return `${'#'.repeat(block.level)} ${renderInline(block.content).trim()}`;
+      return `${'#'.repeat(block.level)} ${renderInline(block.content, mapImageUrl).trim()}`;
     case 'ParagraphElement':
-      return renderInline(block.content).trim();
+      return renderInline(block.content, mapImageUrl).trim();
     case 'CodeBlockElement': {
       const lang = block.language?.trim() ?? '';
       const fence = block.code.includes('```') ? '~~~~' : '```';
       return `${fence}${lang}\n${block.code.replace(/\n$/, '')}\n${fence}`;
     }
     case 'BlockquoteElement': {
-      const inner = renderElementSequence(block.content, depth);
+      const inner = renderElementSequence(block.content, depth, mapImageUrl);
       return indentBlock(inner, '> ');
     }
     case 'AdmonitionElement': {
       const kindMap = { info: 'NOTE', tip: 'TIP', warning: 'WARNING', danger: 'CAUTION' } as const;
-      const title = block.title ? renderInline(block.title).trim() : '';
+      const title = block.title ? renderInline(block.title, mapImageUrl).trim() : '';
       const body = block.content
-        .map((child) => renderBlock(child, depth))
+        .map((child) => renderBlock(child, depth, mapImageUrl))
         .filter(Boolean)
         .join('\n\n');
       const header = title ? `[!${kindMap[block.kind]}] ${title}` : `[!${kindMap[block.kind]}]`;
       return indentBlock(body ? `${header}\n${body}` : header, '> ');
     }
     case 'ReferenceCardElement': {
-      const title = block.title ? renderInline(block.title).trim() : block.url;
-      const desc = block.description ? renderInline(block.description).trim() : '';
+      const title = block.title ? renderInline(block.title, mapImageUrl).trim() : block.url;
+      const desc = block.description ? renderInline(block.description, mapImageUrl).trim() : '';
       const lines = [`[${title}](${block.url})`];
       if (desc) lines.push(desc);
       return indentBlock(lines.join('\n'), '> ');
@@ -149,15 +151,17 @@ function renderBlock(block: RastBlockElement, depth = 0): string {
     case 'MathBlockElement':
       return block.latex ? `$$\n${block.latex.trim()}\n$$` : '';
     case 'ListElement':
-      return renderList(block, depth);
+      return renderList(block, depth, mapImageUrl);
     case 'TableElement':
-      return renderTable(block);
+      return renderTable(block, mapImageUrl);
     case 'LivePhotoElement':
-      return renderLivePhoto(block);
+      return renderLivePhoto(block, mapImageUrl);
     case 'ImageGalleryElement':
       return block.content
         .map((item) =>
-          item.type === 'LivePhotoElement' ? renderLivePhoto(item) : renderImage(item),
+          item.type === 'LivePhotoElement'
+            ? renderLivePhoto(item, mapImageUrl)
+            : renderImage(item, mapImageUrl),
         )
         .join('\n\n');
     case 'VideoElement': {
@@ -168,13 +172,17 @@ function renderBlock(block: RastBlockElement, depth = 0): string {
   }
 }
 
-function renderElementSequence(elements: readonly RastElement[], depth = 0): string {
+function renderElementSequence(
+  elements: readonly RastElement[],
+  depth = 0,
+  mapImageUrl?: ImageUrlMapper,
+): string {
   const parts: string[] = [];
   let inlineBuffer: RastInlineElement[] = [];
 
   const flushInline = () => {
     if (inlineBuffer.length === 0) return;
-    const text = renderInline(inlineBuffer).trim();
+    const text = renderInline(inlineBuffer, mapImageUrl).trim();
     if (text) parts.push(text);
     inlineBuffer = [];
   };
@@ -197,16 +205,16 @@ function renderElementSequence(elements: readonly RastElement[], depth = 0): str
     ) {
       continue;
     }
-    const rendered = renderBlock(element, depth);
+    const rendered = renderBlock(element, depth, mapImageUrl);
     if (rendered) parts.push(rendered);
   }
   flushInline();
   return parts.join('\n\n');
 }
 
-function renderRichText(doc: RichTextDocument): string {
+function renderRichText(doc: RichTextDocument, mapImageUrl?: ImageUrlMapper): string {
   return doc.body
-    .map((block) => renderBlock(block, 0))
+    .map((block) => renderBlock(block, 0, mapImageUrl))
     .filter(Boolean)
     .join('\n\n');
 }
@@ -218,15 +226,19 @@ function formatAuthors(author?: Author | Author[]): string | undefined {
   return names.length > 0 ? names.join(', ') : undefined;
 }
 
-function renderPost(post: Post<RichTextDocument>, depth: number): string {
+function renderPost(
+  post: Post<RichTextDocument>,
+  depth: number,
+  mapImageUrl?: ImageUrlMapper,
+): string {
   const metaParts: string[] = [];
   if (post.author?.name) metaParts.push(`**${post.author.name}**`);
   if (post.date?.timeString) metaParts.push(post.date.timeString);
-  const body = renderRichText(post.content);
+  const body = renderRichText(post.content, mapImageUrl);
   const block = [metaParts.join(' · '), body].filter(Boolean).join('\n\n');
   const current = depth > 0 ? indentBlock(block, '> '.repeat(Math.min(depth, 4))) : block;
   const replies = (post.children ?? [])
-    .map((child) => renderPost(child, depth + 1))
+    .map((child) => renderPost(child, depth + 1, mapImageUrl))
     .filter(Boolean);
   return [current, ...replies].join('\n\n');
 }
@@ -234,6 +246,7 @@ function renderPost(post: Post<RichTextDocument>, depth: number): string {
 function renderDiscussion(
   discussion: Discussion<RichTextDocument>,
   hasMainHeading: boolean,
+  mapImageUrl?: ImageUrlMapper,
 ): string {
   const sections: string[] = [];
   if (discussion.title && !hasMainHeading) {
@@ -241,7 +254,7 @@ function renderDiscussion(
   } else if (hasMainHeading && discussion.posts.length > 0) {
     sections.push('---');
   }
-  const posts = discussion.posts.map((post) => renderPost(post, 0)).filter(Boolean);
+  const posts = discussion.posts.map((post) => renderPost(post, 0, mapImageUrl)).filter(Boolean);
   if (posts.length > 0) {
     sections.push(posts.join('\n\n---\n\n'));
   }
@@ -250,8 +263,9 @@ function renderDiscussion(
 
 export function astToMarkdown(
   document: WebpageDocument<RichTextDocument>,
-  options: { sourceUrl?: string } = {},
+  options: { sourceUrl?: string; mapImageUrl?: ImageUrlMapper } = {},
 ): string {
+  const { mapImageUrl } = options;
   const sections: string[] = [];
   let hasMainHeading = false;
 
@@ -268,14 +282,17 @@ export function astToMarkdown(
     const pageUrl = article.pageUrl || options.sourceUrl;
     if (pageUrl) meta.push(`<${pageUrl}>`);
     if (meta.length > 0) sections.push(`> ${meta.join(' · ')}`);
-    if (article.headerImage) sections.push(`![](${article.headerImage})`);
-    const body = renderRichText(article.content);
+    if (article.headerImage) {
+      const headerImage = mapImageUrl ? mapImageUrl(article.headerImage) : article.headerImage;
+      sections.push(`![](${headerImage})`);
+    }
+    const body = renderRichText(article.content, mapImageUrl);
     if (body) sections.push(body);
     for (const supplement of article.supplements ?? []) {
       const supParts: string[] = [];
       if (supplement.title) supParts.push(`## ${supplement.title.trim()}`);
       if (supplement.date?.timeString) supParts.push(`*${supplement.date.timeString}*`);
-      const supBody = renderRichText(supplement.content);
+      const supBody = renderRichText(supplement.content, mapImageUrl);
       if (supBody) supParts.push(supBody);
       if (supParts.length > 0) sections.push(supParts.join('\n\n'));
     }
@@ -290,30 +307,34 @@ export function astToMarkdown(
       sections.push(`# ${video.title.trim()}`);
       hasMainHeading = true;
     }
-    if (video.posterUrl) sections.push(`![](${video.posterUrl})`);
+    if (video.posterUrl) {
+      const posterUrl = mapImageUrl ? mapImageUrl(video.posterUrl) : video.posterUrl;
+      sections.push(`![](${posterUrl})`);
+    }
     if (video.pageUrl) sections.push(`[${video.title || video.pageUrl}](${video.pageUrl})`);
     if (video.description) {
-      const desc = renderRichText(video.description);
+      const desc = renderRichText(video.description, mapImageUrl);
       if (desc) sections.push(desc);
     }
   }
 
   if (document.discussion) {
-    const rendered = renderDiscussion(document.discussion, hasMainHeading);
+    const rendered = renderDiscussion(document.discussion, hasMainHeading, mapImageUrl);
     if (rendered) sections.push(rendered);
   }
 
   return `${sections.filter(Boolean).join('\n\n').trim()}\n`;
 }
 
-function serializeHtmlInline(node: Node): string {
+function serializeHtmlInline(node: Node, mapImageUrl?: ImageUrlMapper): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return (node.textContent ?? '').replace(/\s+/g, ' ');
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
   const el = node as HTMLElement;
   const tag = el.tagName.toLowerCase();
-  const children = () => [...el.childNodes].map(serializeHtmlInline).join('');
+  const children = () =>
+    [...el.childNodes].map((child) => serializeHtmlInline(child, mapImageUrl)).join('');
   switch (tag) {
     case 'br':
       return '  \n';
@@ -341,8 +362,9 @@ function serializeHtmlInline(node: Node): string {
       return href ? `[${label}](${href})` : label;
     }
     case 'img': {
-      const src = el.getAttribute('src')?.trim();
-      if (!src) return '';
+      const rawSrc = el.getAttribute('src')?.trim();
+      if (!rawSrc) return '';
+      const src = mapImageUrl ? mapImageUrl(rawSrc) : rawSrc;
       const alt = (el.getAttribute('alt') ?? '').replace(/[\r\n]+/g, ' ');
       return `![${alt}](${src})`;
     }
@@ -351,12 +373,12 @@ function serializeHtmlInline(node: Node): string {
   }
 }
 
-function serializeHtmlTable(table: HTMLElement): string {
+function serializeHtmlTable(table: HTMLElement, mapImageUrl?: ImageUrlMapper): string {
   const rowEls = [...table.querySelectorAll('tr')];
   if (rowEls.length === 0) return '';
   const rows = rowEls.map((row) =>
     [...row.querySelectorAll('th, td')].map((cell) =>
-      serializeHtmlInline(cell).replace(/\n+/g, '<br>').replace(/\|/g, '\\|').trim(),
+      serializeHtmlInline(cell, mapImageUrl).replace(/\n+/g, '<br>').replace(/\|/g, '\\|').trim(),
     ),
   );
   const colCount = Math.max(...rows.map((row) => row.length), 1);
@@ -369,7 +391,7 @@ function serializeHtmlTable(table: HTMLElement): string {
   ].join('\n');
 }
 
-function serializeHtmlBlock(node: Node, listDepth = 0): string {
+function serializeHtmlBlock(node: Node, listDepth = 0, mapImageUrl?: ImageUrlMapper): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return (node.textContent ?? '').trim();
   }
@@ -379,13 +401,13 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
 
   if (/^h[1-6]$/.test(tag)) {
     const level = Number(tag[1]);
-    const text = serializeHtmlInline(el).trim();
+    const text = serializeHtmlInline(el, mapImageUrl).trim();
     return text ? `${'#'.repeat(level)} ${text}` : '';
   }
 
   switch (tag) {
     case 'p':
-      return serializeHtmlInline(el).trim();
+      return serializeHtmlInline(el, mapImageUrl).trim();
     case 'hr':
       return '---';
     case 'pre': {
@@ -398,7 +420,7 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
     }
     case 'blockquote': {
       const inner = [...el.childNodes]
-        .map((child) => serializeHtmlBlock(child, listDepth))
+        .map((child) => serializeHtmlBlock(child, listDepth, mapImageUrl))
         .filter(Boolean)
         .join('\n\n');
       return inner ? indentBlock(inner, '> ') : '';
@@ -417,9 +439,9 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
                 child.nodeType === Node.ELEMENT_NODE &&
                 ['ul', 'ol'].includes((child as HTMLElement).tagName.toLowerCase())
               ) {
-                return `\n${serializeHtmlBlock(child, listDepth + 1)}`;
+                return `\n${serializeHtmlBlock(child, listDepth + 1, mapImageUrl)}`;
               }
-              return serializeHtmlInline(child);
+              return serializeHtmlInline(child, mapImageUrl);
             })
             .join('')
             .trim();
@@ -428,17 +450,17 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
         .join('\n');
     }
     case 'table':
-      return serializeHtmlTable(el);
+      return serializeHtmlTable(el, mapImageUrl);
     case 'figure': {
       const img = el.querySelector('img');
       const caption = el.querySelector('figcaption')?.textContent?.trim();
       const parts: string[] = [];
       if (img) {
-        const mdImg = serializeHtmlInline(img);
+        const mdImg = serializeHtmlInline(img, mapImageUrl);
         if (mdImg) parts.push(mdImg);
       } else {
         const inner = [...el.childNodes]
-          .map((child) => serializeHtmlBlock(child, listDepth))
+          .map((child) => serializeHtmlBlock(child, listDepth, mapImageUrl))
           .filter(Boolean)
           .join('\n\n');
         if (inner) parts.push(inner);
@@ -447,7 +469,7 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
       return parts.join('\n\n');
     }
     case 'img':
-      return serializeHtmlInline(el);
+      return serializeHtmlInline(el, mapImageUrl);
     case 'script':
     case 'style':
       return '';
@@ -474,9 +496,9 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
           'h6',
         ].includes(child.tagName.toLowerCase()),
       );
-      if (!hasBlockChild) return serializeHtmlInline(el).trim();
+      if (!hasBlockChild) return serializeHtmlInline(el, mapImageUrl).trim();
       return [...el.childNodes]
-        .map((child) => serializeHtmlBlock(child, listDepth))
+        .map((child) => serializeHtmlBlock(child, listDepth, mapImageUrl))
         .filter(Boolean)
         .join('\n\n');
     }
@@ -485,7 +507,13 @@ function serializeHtmlBlock(node: Node, listDepth = 0): string {
 
 export function htmlToMarkdown(
   contentRoot: HTMLElement,
-  meta: { title?: string; byline?: string; date?: string; sourceUrl?: string } = {},
+  meta: {
+    title?: string;
+    byline?: string;
+    date?: string;
+    sourceUrl?: string;
+    mapImageUrl?: ImageUrlMapper;
+  } = {},
 ): string {
   const sections: string[] = [];
   if (meta.title?.trim()) sections.push(`# ${meta.title.trim()}`);
@@ -496,7 +524,7 @@ export function htmlToMarkdown(
   ].filter(Boolean);
   if (metaParts.length > 0) sections.push(`> ${metaParts.join(' · ')}`);
   const body = [...contentRoot.childNodes]
-    .map((child) => serializeHtmlBlock(child, 0))
+    .map((child) => serializeHtmlBlock(child, 0, meta.mapImageUrl))
     .filter(Boolean)
     .join('\n\n');
   if (body) sections.push(body);

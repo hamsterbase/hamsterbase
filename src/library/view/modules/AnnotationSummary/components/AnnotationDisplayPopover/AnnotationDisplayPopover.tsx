@@ -1,13 +1,13 @@
-import { IconButton, Popover, Switch } from '@hamsterbase/ui';
+import {
+  webpageAnnotationColors,
+  type AnnotationSort,
+  type WebpageAnnotationColor,
+} from '@hamsterbase/domain';
+import { IconButton, Popover, Switch } from '@hamsterbase-modules/ui';
 import { Check, Settings2, StickyNote } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { cx } from '@/base/styles/cx';
-import {
-  webpageAnnotationColors,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
-import type { AnnotationSort } from '@/core/annotationSort';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { annotationStyles } from '@/library/view/shared/styles/annotationStyles';
 import { annotationSummaryStyles } from '../../styles/annotationSummaryStyles';

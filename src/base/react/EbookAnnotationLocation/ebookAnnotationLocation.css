@@ -1,0 +1,36 @@
+.hb-ebook-annotation-location {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: -2px;
+  padding: 0 2px;
+  color: var(--hb-muted);
+  font-family: var(--hb-font-ui);
+  font-size: var(--text-label);
+  line-height: 16px;
+}
+
+/* 章节标题与上一张卡片拉开距离，与下方卡片收紧，读起来是分组标题。 */
+.hb-ebook-annotation-location:not(:first-child) {
+  margin-top: 10px;
+}
+
+.hb-ebook-annotation-chapter {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hb-body);
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.hb-ebook-annotation-meta {
+  flex: none;
+  margin-left: auto;
+  color: var(--hb-faint);
+  font-size: var(--text-detail);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,12 +1,12 @@
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { useCallback, useState } from 'react';
-import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { formatBytes } from '@/base/utils/formatBytes';
 import { folderSyncLabel } from '@/core/folderSyncLabel';
 import { OPEN_CONFIRM_DIALOG_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
@@ -62,17 +62,30 @@ export function IPadStorageSettings({ storage }: { storage: MobileLibraryStorage
     },
   ];
   if (storage.synced) {
-    items.push({
-      id: 'background-download',
-      type: 'switch',
-      title: localize('folder.backgroundDownload'),
-      description: localize('folder.backgroundDownloadHint'),
-      checked: storage.backgroundDownload,
-      onChange: (value) =>
-        void storage
-          .setBackgroundDownload(value)
-          .catch((cause) => toast({ message: errorMessage(cause), variant: 'error' })),
-    });
+    items.push(
+      {
+        id: 'background-download',
+        type: 'switch',
+        title: localize('folder.backgroundDownload'),
+        description: localize('folder.backgroundDownloadHint'),
+        checked: storage.backgroundDownload.webpages,
+        onChange: (value) =>
+          void storage
+            .setBackgroundDownload('webpages', value)
+            .catch((cause) => toast({ message: errorMessage(cause), variant: 'error' })),
+      },
+      {
+        id: 'ebook-background-download',
+        type: 'switch',
+        title: localize('folder.ebookBackgroundDownload'),
+        description: localize('folder.ebookBackgroundDownloadHint'),
+        checked: storage.backgroundDownload.ebooks,
+        onChange: (value) =>
+          void storage
+            .setBackgroundDownload('ebooks', value)
+            .catch((cause) => toast({ message: errorMessage(cause), variant: 'error' })),
+      },
+    );
   }
   if (storage.connectionExport) {
     const connectionExport = storage.connectionExport;

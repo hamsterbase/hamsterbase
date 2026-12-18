@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconButton, Select, ToastStore, Toaster } from '@hamsterbase/ui';
+import { IconButton, Select, ToastStore, Toaster } from '@hamsterbase-modules/ui';
 import { Moon, ShieldCheck, Sun } from 'lucide-react';
 import { trackEvent } from './analytics';
 import logoUrl from './assets/hamsterbase-logo.png';
@@ -9,7 +9,12 @@ import { InputPanel } from './components/InputPanel';
 import { OutputStage, type OutputViewMode } from './components/OutputStage';
 import { ReportIssueDialog, type IssueReportDraft } from './components/ReportIssueDialog';
 import { formatMarkdownWithFrontmatter } from './converter/astToMarkdown';
-import { downloadMarkdownFile, exportReaderPdf, exportReaderPng } from './converter/exportFiles';
+import {
+  downloadMarkdownFile,
+  exportMarkdownZip,
+  exportReaderPdf,
+  exportReaderPng,
+} from './converter/exportFiles';
 import {
   convertHtmlSnapshot,
   detectSnapshotFormat,
@@ -70,6 +75,7 @@ export function App() {
   const [currentInput, setCurrentInput] = useState<SnapshotInputData | null>(null);
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [parsing, setParsing] = useState(true);
+  const [exportingZip, setExportingZip] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [conversionError, setConversionError] = useState<ConversionError | null>(null);
@@ -258,6 +264,34 @@ export function App() {
     toastStore.show({ message: t('toast.markdownDownloaded'), variant: 'success' });
   };
 
+  const handleExportZip = async () => {
+    if (!result || exportingZip) return;
+    setExportingZip(true);
+    try {
+      const exported = await exportMarkdownZip({ result, includeFrontmatter });
+      trackEvent('download-zip', {
+        frontmatter: includeFrontmatter,
+        images: exported.imageCount,
+      });
+      const message =
+        exported.imageCount === 0
+          ? t('toast.zipDownloadedNoImages')
+          : exported.imageCount === 1
+            ? t('toast.zipDownloadedOne')
+            : t('toast.zipDownloaded', { count: exported.imageCount });
+      toastStore.show({ message, variant: 'success' });
+    } catch (error) {
+      toastStore.show({
+        message: t('error.zipExportFailed', {
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+        variant: 'error',
+      });
+    } finally {
+      setExportingZip(false);
+    }
+  };
+
   const handleExportPng = async () => {
     if (!result || exportingPng) return;
     trackEvent('export-png', { paper: paperTheme, width: exportWidthPx, credit: includeCredit });
@@ -428,6 +462,7 @@ export function App() {
           markdown={formattedMarkdown}
           result={result}
           parsing={parsing}
+          exportingZip={exportingZip}
           exportingPng={exportingPng}
           exportingPdf={exportingPdf}
           paperTheme={paperTheme}
@@ -436,6 +471,7 @@ export function App() {
           onViewModeChange={handleViewModeChange}
           onCopyMarkdown={() => void handleCopyMarkdown()}
           onDownloadMarkdown={handleDownloadMarkdown}
+          onExportZip={() => void handleExportZip()}
           onExportPng={() => void handleExportPng()}
           onExportPdf={() => void handleExportPdf()}
           onLoadDefaultSample={() => handleUserSelectSample(SAMPLE_SNAPSHOTS[0]!)}

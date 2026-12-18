@@ -2,7 +2,13 @@ import { Emitter } from '@hamsterbase/foundation/event';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { formatBytes } from '@/base/utils/formatBytes';
-import type { S3StorageConnection } from '@/core/storageConnection';
+import {
+  type S3StorageConnection,
+  type GoogleDriveTokens,
+  authorizeGoogleDrive,
+  listGoogleDriveFolderLibraries,
+  prepareS3Folder,
+} from '@hamsterbase/library';
 import type {
   MobileCreateLibraryInput,
   MobileGoogleDriveLibraryInput,
@@ -15,12 +21,6 @@ import type { MobileToastService } from '@/mobile/services/toast/mobileToastServ
 import type { AnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
-import type { GoogleDriveTokens } from '@/core/googleDrive';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
-import {
-  listGoogleDriveFolderLibraries,
-  prepareS3Folder,
-} from '@/services/synapse/common/folderLibraryConfig';
 import { mobileS3Transport } from '@/services/synapse/common/mobileS3Transport';
 import type { PrivateLibraryRegistry } from './privateLibraryRegistry';
 import type { ChangeLibrary } from './privateLibraryRegistry';

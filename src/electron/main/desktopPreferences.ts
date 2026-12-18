@@ -3,7 +3,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { DesktopPreferencesState } from '@/core/desktopPreferences';
 import { localize } from '@/base/locales/nls';
-import { missing, readJson, writeJson } from './folderFiles';
+import { missing, readJson, writeJson } from '@hamsterbase/library/node';
 
 const LOGIN_LAUNCH_ARGUMENT = '--at-login';
 const HIDDEN_LAUNCH_ARGUMENT = '--hidden';

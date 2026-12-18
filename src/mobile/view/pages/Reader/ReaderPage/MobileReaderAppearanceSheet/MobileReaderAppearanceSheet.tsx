@@ -1,4 +1,4 @@
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { localize } from '@/base/locales/nls';
 import { ReaderAppearanceControls } from '@/base/react/ReaderAppearanceControls/ReaderAppearanceControls';
 import { useService } from '@/base/react/useService';

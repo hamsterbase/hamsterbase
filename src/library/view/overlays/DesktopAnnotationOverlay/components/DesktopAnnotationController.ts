@@ -1,44 +1,22 @@
+import { displayAnnotationColor, type WebpageAnnotationColor } from '@hamsterbase/domain';
 import {
   IClipboardService,
   type ClipboardService,
 } from '@/platform/clipboard/common/clipboardService';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
-import {
-  displayAnnotationColor,
-  type FrameSelection,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations.ts';
-import type {
-  WebpageAnnotation,
-  WebpageAnnotationChanges,
-  WebpageAnnotationInput,
-} from '@/core/documentModels';
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
 import {
+  DesktopOverlayController,
   IDesktopOverlayService,
   type DesktopOverlayService,
   type DesktopOverlayInitOptions,
-} from '@/library/workbench/overlay/desktopOverlayService';
+} from '@hamsterbase/workbench';
+import type { DesktopAnnotationOptions } from '../openDesktopAnnotationOverlay';
 
 export const DESKTOP_ANNOTATION_ID = 'desktop-annotation';
-export interface DesktopAnnotationOptions {
-  readonly selection: FrameSelection;
-  readonly annotation?: WebpageAnnotation;
-  readonly container: HTMLElement;
-  readonly frame: HTMLIFrameElement;
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly color: WebpageAnnotationColor;
-  readonly onColor: (color: WebpageAnnotationColor) => void;
-  readonly onAnnotationClick: (id: string) => void;
-  readonly onCreateAnnotation: (input: WebpageAnnotationInput) => Promise<WebpageAnnotation>;
-  readonly onUpdateAnnotation: (id: string, changes: WebpageAnnotationChanges) => Promise<void>;
-}
 
 export class DesktopAnnotationController extends DesktopOverlayController {
   static create(

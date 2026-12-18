@@ -1,9 +1,9 @@
-import { parseSnapshot } from '@hamsterbase-vendor/snapshot-to-html/parse';
+import { parseSnapshot } from '@hamsterbase-modules/snapshot-parser/parse';
 import type {
   ParsedSnapshot,
   SnapshotFormat,
   SnapshotResource,
-} from '@hamsterbase-vendor/snapshot-to-html';
+} from '@hamsterbase-modules/snapshot-parser';
 
 const INLINE_THRESHOLD = 4096;
 const TEXT_SCAN_THRESHOLD = 64 * 1024;

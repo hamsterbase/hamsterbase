@@ -1,0 +1,50 @@
+@import './tokens.css';
+@import './internal-tokens.css';
+
+@keyframes hbm-fade-in {
+  from { opacity: 0; }
+}
+@keyframes hbm-overlay-in {
+  from { background-color: transparent; }
+}
+@keyframes hbm-rise {
+  from { transform: translateY(100%); }
+}
+@keyframes hbm-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* hidden 仍允许 showModal 聚焦时滚动遮罩，旧版 WebView 无法裁剪时禁用位移动画。 */
+.hbm-sheet-layer {
+  overflow: hidden;
+  overflow: clip;
+}
+
+@supports not (overflow: clip) {
+  .hbm-sheet-layer[data-hbm-placement="bottom"] {
+    --hbm-duration-enter: 0ms;
+  }
+}
+
+.hbm-sheet-layer[data-hbm-exit] {
+  display: flex;
+  pointer-events: none;
+  z-index: 2147483647;
+  animation: hbm-sheet-out var(--hbm-duration-fast) ease-in forwards;
+}
+
+.hbm-sheet-layer[data-hbm-exit] > div {
+  animation: none;
+}
+
+.hbm-sheet-layer[data-hbm-exit][data-hbm-placement="bottom"] > div {
+  animation: hbm-drop var(--hbm-duration-fast) ease-in forwards;
+}
+
+@keyframes hbm-drop {
+  to { transform: translateY(100%); }
+}
+
+@keyframes hbm-sheet-out {
+  to { opacity: 0; }
+}

@@ -1,7 +1,12 @@
+import type {
+  BuiltinWebpageSorts,
+  SmartView,
+  SmartViewInput,
+  WebpageListScope,
+  WebpageSort,
+} from '@hamsterbase/domain';
 import type { Event } from '@hamsterbase/foundation/event';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
-import type { SmartView, SmartViewInput } from '@/core/smartViewModels';
-import type { BuiltinWebpageSorts, WebpageListScope, WebpageSort } from '@/core/webpageSort';
 export interface SmartViewState {
   readonly ready: boolean;
   readonly syncing?: boolean;
@@ -10,7 +15,6 @@ export interface SmartViewState {
   readonly error?: string;
 }
 export interface SmartViewService {
-  whenLocalWritesFinish(): Promise<void>;
   readonly _serviceBrand: undefined;
   readonly onDidChange: Event<void>;
   getState(): SmartViewState;

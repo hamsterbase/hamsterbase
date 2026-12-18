@@ -1,9 +1,9 @@
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
 import { GoogleDriveStorageSettings } from '@/library/view/shared/components/GoogleDriveStorageSettings/GoogleDriveStorageSettings';
 import { S3StorageSettings } from '@/library/view/shared/components/S3StorageSettings/S3StorageSettings';
-import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { Button, SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { useService } from '@/base/react/useService';
 import { IRecentFolderActions } from '@/apps/electron-renderer/services/folder-selection/folderSelectionService';
@@ -66,8 +66,16 @@ export function FolderStorageSettings() {
       type: 'switch',
       title: localize('folder.backgroundDownload'),
       description: localize('folder.backgroundDownloadHint'),
-      checked: folder.info.backgroundDownload,
-      onChange: (enabled) => action(() => folder.setBackgroundDownload(enabled)),
+      checked: folder.info.backgroundDownload.webpages,
+      onChange: (enabled) => action(() => folder.setBackgroundDownload('webpages', enabled)),
+    },
+    {
+      id: 'folder-ebook-background-download',
+      type: 'switch',
+      title: localize('folder.ebookBackgroundDownload'),
+      description: localize('folder.ebookBackgroundDownloadHint'),
+      checked: folder.info.backgroundDownload.ebooks,
+      onChange: (enabled) => action(() => folder.setBackgroundDownload('ebooks', enabled)),
     },
     syncStatusItem,
   ];

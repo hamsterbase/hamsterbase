@@ -1,15 +1,15 @@
-import { Eye, EyeOff } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { localize } from '@/base/locales/nls';
-import { useService } from '@/base/react/useService';
-import { useTranslationSettingsDraft } from '@/base/react/useTranslationSettingsDraft';
-import { errorMessage } from '@/base/utils/error';
 import {
   normalizeConnection,
   type TranslationConfig,
   type TranslationConnection,
   type TranslationSettingsUpdate,
-} from '@/base/webpage-translation/translationConfig';
+} from '@hamsterbase/domain';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { localize } from '@/base/locales/nls';
+import { useService } from '@/base/react/useService';
+import { useTranslationSettingsDraft } from '@/base/react/useTranslationSettingsDraft';
+import { errorMessage } from '@hamsterbase/base';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 
 interface MobileTranslationConnectionActions {
@@ -47,7 +47,9 @@ export function MobileTranslationConnectionForm({
     setSaving(true);
     setSaveError(undefined);
     try {
-      await actions.save({ connection: normalizeConnection(draft.connection) });
+      await actions.save({
+        connection: normalizeConnection(draft.connection, { translate: localize }),
+      });
     } catch (error) {
       setSaveError(errorMessage(error));
       setSaving(false);

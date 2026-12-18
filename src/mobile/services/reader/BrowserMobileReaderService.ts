@@ -1,21 +1,30 @@
+import {
+  sameReadingProgress,
+  shouldRestoreReadingProgress,
+  configuredTranslationConnection,
+  parseHttpUrl,
+  webpageId as toWebpageId,
+  type WebpageId,
+} from '@hamsterbase/domain';
 import { Emitter, Event } from '@hamsterbase/foundation/event';
 import { Disposable, MutableDisposable, toDisposable } from '@hamsterbase/foundation/lifecycle';
 import { IMobileHostService, type MobileHostService } from '../host/mobileHostService';
 import type { MobileVolumeKeyDirection } from '@/platform/mobile-host/common/mobileHost';
+import type { EbookReaderSession } from '@/services/ebook/common/EbookReaderSession';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { resolveReaderPaperTheme } from '@/base/webpage-reader/readerAppearance';
 import { bindReaderDocument, createReaderDocument } from '@/base/webpage-reader/readerDocument';
-import { createReaderFrameUrl } from '@/base/webpage-reader/readerFrame';
-import { measureReadingScroll } from '@hamsterbase-vendor/reading-position';
-import { ReadingProgressController } from '@/base/webpage-reader/readingProgressController';
-import { configuredTranslationConnection } from '@/base/webpage-translation/translationConfig';
+import { measureReadingScroll } from '@hamsterbase-modules/reading-position';
+import {
+  openWebpageReader,
+  type WebpageReader,
+  type ReaderDocumentStatus,
+} from '@hamsterbase-modules/webpage-reader';
 import {
   ITranslationService,
   type TranslationService,
 } from '@/services/translation/common/translationService';
-import { webpageId as toWebpageId, type WebpageId } from '@/core/domainTypes';
-import { parseHttpUrl } from '@/core/webpageUrl';
 import {
   IClipboardService,
   type ClipboardService,
@@ -36,6 +45,7 @@ import {
   type WebpageSnapshot,
 } from '@/services/webpage/common/webpageService';
 import {
+  MOBILE_EBOOKS_PATH,
   MOBILE_TRANSLATION_CONNECTION_PATH,
   MOBILE_TRANSLATION_PATH,
   parseMobileReaderWebpageId,
@@ -66,7 +76,9 @@ const MOBILE_READER_CSS = `
     @media (width < 768px) {
       body > * { max-width: 100%; }
     }
-    h1 {
+    h1,
+    body > div > .discussion:first-child > h2:first-child {
+      margin-top: 0 !important;
       font-size: 1.55em !important;
       letter-spacing: -0.02em;
       margin-bottom: 0.55em !important;
@@ -75,7 +87,8 @@ const MOBILE_READER_CSS = `
       font-size: 1.24em !important;
       margin-top: 1.6em !important;
     }
-    html[data-hb-translate-mode='translated-only'] h1 + hb-translation {
+    html[data-hb-translate-mode='translated-only'] h1 + hb-translation,
+    html[data-hb-translate-mode='translated-only'] body > div > .discussion:first-child > h2:first-child + hb-translation {
       font-size: 1.55em;
       letter-spacing: -0.02em;
     }
@@ -150,16 +163,13 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
   private readonly changeEmitter = this._register(new Emitter<void>());
   readonly onDidChange = this.changeEmitter.event;
   private readonly frameListeners = this._register(new MutableDisposable());
-  private readonly progress: ReadingProgressController;
+  private readonly reader: WebpageReader<WebpageSnapshot>;
+  private get progress() {
+    return this.reader.progress;
+  }
   readonly translation;
   readonly annotations: MobileReaderAnnotations;
   private frameWindow: Window | undefined;
-  private snapshot: WebpageSnapshot | undefined;
-  private snapshotUrl: string | undefined;
-  private originalUrl = '';
-  private readerHtml: string | undefined;
-  private readerUrl: string | undefined;
-  private readerVersion = 0;
   private routeWebpageId: WebpageId | undefined;
   private loadingKey: string | undefined;
   private loadingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -174,6 +184,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
   private scrollCompensation = 0;
   private scrollProgressValue = 0;
   private chromeHiddenValue = false;
+  private ebook?: EbookReaderSession;
 
   constructor(
     @ITranslationService private readonly translations: TranslationService,
@@ -187,8 +198,18 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     @IAnalyticsService private readonly analytics: AnalyticsService,
   ) {
     super();
-    this.progress = this._register(
-      new ReadingProgressController({
+    this.reader = this._register(
+      openWebpageReader<WebpageSnapshot>({
+        sameProgress: sameReadingProgress,
+        shouldRestore: shouldRestoreReadingProgress,
+        render: (snapshot, url) =>
+          createReaderDocument(snapshot.safePreviewHtml, url, this.preferencesService, 'mobile', {
+            cacheKey: snapshot.assetId,
+            inlinePayloadsPrefix: snapshot.inlinePayloads?.prefix,
+            css: MOBILE_READER_CSS,
+            variables: { '--m-reader-top-inset': `${readSafeAreaTop()}px` },
+          }),
+        onStatus: (status) => this.handleDocumentStatus(status),
         clientId: clientIdService.clientId,
         onUserScroll: (id) => this.webpageService.onReaderScroll(toWebpageId(id)),
         onSave: (id, progress) => {
@@ -202,20 +223,29 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this._register(this.annotations.onDidChange(() => this.changeEmitter.fire()));
     this.translation = this._register(translations.createReader(() => this.changeEmitter.fire()));
     this._register(translations.onDidChange(() => this.translation.configChanged()));
-    this._register(routerService.onDidChangeLocation(() => this.syncRoute()));
+    this._register(
+      routerService.onDidChangeLocation(() => {
+        this.syncRoute();
+        this.syncVolumeKeyPaging();
+      }),
+    );
     this._register(webpageService.onDidChange(() => this.syncFromWebpageService()));
+    this._register(webpageService.onWillFlushReadingProgress(() => this.flushReadingProgress()));
     const syncSurfaceTheme = () => {
+      const readingEbook = this.readingEbook;
       this.host.setSurfaceTheme?.(
-        this.routeWebpageId && this.resolveDisplayMode() === 'reader'
+        readingEbook || (this.routeWebpageId && this.resolveDisplayMode() === 'reader')
           ? resolveReaderPaperTheme(
               this.preferencesService.readerAppearance.paperTheme,
               this.preferencesService.theme,
             )
           : undefined,
+        readingEbook,
       );
     };
     this._register(
       Event.any(
+        routerService.onDidChangeLocation,
         this.onDidChange,
         this.preferencesService.onDidChangeReaderAppearance,
         this.preferencesService.onDidChangeTheme,
@@ -356,7 +386,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     documentUrl: string,
     noteIcon: SVGSVGElement | null,
   ): (() => void) | undefined {
-    const webpageId = this.snapshot?.webpageId;
+    const webpageId = this.reader.snapshot?.webpageId;
     if (!webpageId || documentUrl !== this.documentUrlValue || this.routeWebpageId !== webpageId)
       return;
     this.frameListeners.clear();
@@ -509,9 +539,15 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       inset += Math.max(0, Math.ceil(bannerBottom + DELETED_BANNER_GAP - padding - safeTop));
     }
     const reservedHeight = padding + inset;
+    const rootStyle = view.document.documentElement.style;
+    const nextValue = `${inset}px`;
+    if (rootStyle.getPropertyValue('--m-reader-top-inset') === nextValue) return reservedHeight;
+    if (!compensate || view.scrollY <= 0) {
+      rootStyle.setProperty('--m-reader-top-inset', nextValue);
+      return reservedHeight;
+    }
     const before = Number.parseFloat(view.getComputedStyle(body).paddingTop) || 0;
-    view.document.documentElement.style.setProperty('--m-reader-top-inset', `${inset}px`);
-    if (!compensate || view.scrollY <= 0) return reservedHeight;
+    rootStyle.setProperty('--m-reader-top-inset', nextValue);
     const shift = (Number.parseFloat(view.getComputedStyle(body).paddingTop) || 0) - before;
     if (shift === 0) return reservedHeight;
     const scrollY = view.scrollY;
@@ -531,7 +567,7 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     }
     if (
       url.hash &&
-      (isSameDocument(url, view.document.baseURI) || isSameDocument(url, this.originalUrl))
+      (isSameDocument(url, view.document.baseURI) || isSameDocument(url, this.reader.originalUrl))
     ) {
       this.scrollToFragment(view, decodeFragment(url.hash));
       return;
@@ -577,13 +613,15 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     const doc = this.frameWindow.document;
     if (!doc.head) return;
     const mode = this.resolveDisplayMode();
+    const css = mode === 'reader' ? MOBILE_READER_CSS : MOBILE_SNAPSHOT_CSS;
     let styleEl = doc.querySelector<HTMLStyleElement>('style[data-mobile-reader-style]');
+    if (styleEl && styleEl.textContent === css) return;
     if (!styleEl) {
       styleEl = doc.createElement('style');
       styleEl.dataset.mobileReaderStyle = 'true';
       doc.head.append(styleEl);
     }
-    styleEl.textContent = mode === 'reader' ? MOBILE_READER_CSS : MOBILE_SNAPSHOT_CSS;
+    styleEl.textContent = css;
   }
 
   private resolveDisplayMode(): MobileReaderMode {
@@ -647,110 +685,44 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       wpState.webpage.value?.webpageId === this.routeWebpageId ? wpState.webpage.value : undefined;
     const nextUrl =
       metadata?.id === this.routeWebpageId ? metadata.url : (listed?.url ?? undefined);
-    this.setSnapshot(snapshot, nextUrl);
+    this.reader.setSnapshot(snapshot, nextUrl);
     this.annotations.refresh();
     this.updateLoading(wpState.webpage.phase === 'loading', this.routeWebpageId);
     this.changeEmitter.fire();
   }
 
-  private setSnapshot(snapshot: WebpageSnapshot | undefined, originalUrl?: string): void {
-    const snapshotChanged =
-      snapshot?.webpageId !== this.snapshot?.webpageId ||
-      snapshot?.assetId !== this.snapshot?.assetId ||
-      snapshot?.safePreviewHtml !== this.snapshot?.safePreviewHtml ||
-      snapshot?.inlinePayloads !== this.snapshot?.inlinePayloads;
-    const resolvedUrl =
-      originalUrl !== undefined ? originalUrl : snapshotChanged ? '' : this.originalUrl;
-    if (!snapshotChanged && resolvedUrl === this.originalUrl) return;
-    if (snapshotChanged) {
-      this.progress.flush();
-    }
-    this.snapshot = snapshot;
-    this.originalUrl = resolvedUrl;
-    this.fadeInValue = false;
-    if (snapshotChanged) {
-      if (this.snapshotUrl) URL.revokeObjectURL(this.snapshotUrl);
-      this.snapshotUrl = snapshot
-        ? createReaderFrameUrl(snapshot.safePreviewHtml, snapshot.inlinePayloads)
-        : undefined;
-      this.readerHtml = undefined;
-      this.setReaderUrl(undefined);
-      this.readerStatusValue = snapshot ? 'parsing' : 'idle';
-      this.updateDocument();
-    }
-    const version = ++this.readerVersion;
-    if (snapshot) void this.parseReader(snapshot, resolvedUrl, version);
-  }
-
   private clearSnapshot(): void {
     this.progress.flush();
-    this.readerVersion += 1;
-    this.snapshot = undefined;
-    this.originalUrl = '';
-    if (this.snapshotUrl) {
-      URL.revokeObjectURL(this.snapshotUrl);
-      this.snapshotUrl = undefined;
-    }
-    this.readerHtml = undefined;
-    this.setReaderUrl(undefined);
+    this.reader.setSnapshot(undefined);
     this.readerStatusValue = 'idle';
     this.detachFrame();
     this.setFrameWindow(undefined);
     this.documentUrlValue = undefined;
   }
 
-  private async parseReader(
-    snapshot: WebpageSnapshot,
-    url: string,
-    version: number,
-  ): Promise<void> {
-    let html: string | undefined;
-    try {
-      html = await createReaderDocument(
-        snapshot.safePreviewHtml,
-        url,
-        this.preferencesService,
-        'mobile',
-      );
-    } catch {
-      html = undefined;
-    }
-    if (version !== this.readerVersion) return;
-    if (html !== undefined && html === this.readerHtml && this.readerUrl) {
-      this.readerStatusValue = 'ready';
+  private handleDocumentStatus(status: ReaderDocumentStatus): void {
+    const previous = this.resolveDisplayMode();
+    this.readerStatusValue = status;
+    if (status === 'parsing' || status === 'idle') {
+      this.fadeInValue = false;
       this.updateDocument();
-      this.changeEmitter.fire();
       return;
     }
-    const prevDisplay = this.resolveDisplayMode();
-    const prevDocUrl = this.documentUrlValue;
-    const nextStatus: MobileReaderDocumentStatus = html ? 'ready' : 'unavailable';
-    const nextDisplay: MobileReaderMode =
-      this.preferredModeValue === 'reader' && nextStatus !== 'unavailable' ? 'reader' : 'snapshot';
-    const nextReaderUrl = html ? createReaderFrameUrl(html, snapshot.inlinePayloads) : undefined;
-    const nextDocUrl = nextDisplay === 'reader' ? nextReaderUrl : this.snapshotUrl;
+    const next = this.resolveDisplayMode();
+    const url = next === 'reader' ? this.reader.readerUrl : this.reader.snapshotUrl;
     if (
       this.frameWindow &&
-      nextDocUrl !== prevDocUrl &&
-      (prevDisplay === 'reader' || nextDisplay === 'reader')
-    ) {
+      url !== this.documentUrlValue &&
+      (previous === 'reader' || next === 'reader')
+    )
       this.progress.prepareModeSwitch();
-    }
-    this.readerHtml = html;
-    this.setReaderUrl(nextReaderUrl);
-    this.readerStatusValue = nextStatus;
     this.updateDocument();
     this.changeEmitter.fire();
   }
 
-  private setReaderUrl(url: string | undefined): void {
-    if (this.readerUrl) URL.revokeObjectURL(this.readerUrl);
-    this.readerUrl = url;
-  }
-
   private updateDocument(): void {
     const displayMode = this.resolveDisplayMode();
-    const nextUrl = displayMode === 'reader' ? this.readerUrl : this.snapshotUrl;
+    const nextUrl = displayMode === 'reader' ? this.reader.readerUrl : this.reader.snapshotUrl;
     if (nextUrl === this.documentUrlValue) return;
     this.detachFrame();
     this.setFrameWindow(undefined);
@@ -762,22 +734,42 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
     this.syncVolumeKeyPaging();
   }
 
+  private get readingEbook() {
+    return this.routerService.location.pathname.startsWith(MOBILE_EBOOKS_PATH + '/');
+  }
+
+  attachEbookPaging(session: EbookReaderSession) {
+    this.ebook = session;
+    const subscription = session.onDidChange(() => this.syncVolumeKeyPaging());
+    this.syncVolumeKeyPaging();
+    return () => {
+      subscription.dispose();
+      if (this.ebook === session) this.ebook = undefined;
+      this.syncVolumeKeyPaging();
+    };
+  }
+
+  private canPageByVolumeKey(): boolean {
+    if (!this.preferencesService.volumeKeyPaging || document.querySelector('dialog[open]'))
+      return false;
+    if (this.readingEbook) {
+      const state = this.ebook?.state;
+      return (
+        state?.status === 'ready' &&
+        !state.selection &&
+        !state.activeAnnotation &&
+        !state.selectedImage
+      );
+    }
+    return !!this.frameWindow && this.resolveDisplayMode() === 'reader';
+  }
+
   private syncVolumeKeyPaging(): void {
-    this.host.volumeKey?.setEnabled(
-      Boolean(
-        this.frameWindow &&
-        this.resolveDisplayMode() === 'reader' &&
-        this.preferencesService.volumeKeyPaging &&
-        !document.querySelector('dialog[open]'),
-      ),
-    );
+    this.host.volumeKey?.setEnabled(this.canPageByVolumeKey());
   }
 
   private pageByVolumeKey(direction: MobileVolumeKeyDirection): void {
-    if (!this.preferencesService.volumeKeyPaging || this.resolveDisplayMode() !== 'reader') return;
-    const view = this.frameWindow;
-    if (!view || !view.frameElement?.isConnected) return;
-    if (document.querySelector('dialog[open]')) return;
+    if (!this.canPageByVolumeKey()) return;
     const active = document.activeElement;
     if (
       active instanceof HTMLInputElement ||
@@ -787,6 +779,12 @@ export class BrowserMobileReaderService extends Disposable implements MobileRead
       return;
     }
 
+    if (this.readingEbook) {
+      this.ebook?.turnPage(direction === 'down' ? 'next' : 'previous');
+      return;
+    }
+    const view = this.frameWindow;
+    if (!view?.frameElement?.isConnected) return;
     const metrics = measureReadingScroll(view);
     if (metrics.maxScroll <= 0) return;
 

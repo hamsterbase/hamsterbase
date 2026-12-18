@@ -1,6 +1,7 @@
+import type { MessageKey } from '@/base/locales/common/messages';
 import { desktopTestIds } from './view/shared/desktopTestIds';
-import { localize, type MessageKey } from '@/base/locales/nls';
-import type { MenuService } from '@/library/workbench/actions/menuService';
+import { localize } from '@/base/locales/nls';
+import type { MenuService } from '@hamsterbase/workbench';
 import { desktopMenus } from './services/desktop-menus/desktopMenus';
 
 export function registerLibrarySwitchAction(

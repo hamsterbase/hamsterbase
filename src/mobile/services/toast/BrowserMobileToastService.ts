@@ -1,6 +1,6 @@
 import { Emitter } from '@hamsterbase/foundation/event';
 import { Disposable, toDisposable } from '@hamsterbase/foundation/lifecycle';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import type { MobileToastItem, MobileToastOptions, MobileToastService } from './mobileToastService';
 
 const DEFAULT_DURATION_MS = 3200;

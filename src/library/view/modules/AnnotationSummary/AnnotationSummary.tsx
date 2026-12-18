@@ -1,11 +1,11 @@
+import { webpageDomain } from '@hamsterbase/domain';
 import './styles/annotationSummary.css';
-import { Button, EmptyState, Spinner } from '@hamsterbase/ui';
+import { Button, EmptyState, Spinner } from '@hamsterbase-modules/ui';
 import { CircleAlert, Highlighter, RefreshCw } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { webpageDomain } from '@/core/filter/webpageRules';
 import {
   annotationEntryKey,
   IAnnotationSummaryService,

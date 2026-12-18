@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Button, Form, Segmented } from '@hamsterbase/ui';
+import { Button, Form, Segmented } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { utilityStyles } from '@/library/view/shared/styles/utilityStyles';
-import type { AccountAction } from '@/services/account/common/accountService';
+import type { AccountAction } from '@hamsterbase/account';
 import { accountSettingsStyles as styles } from '../../styles/accountSettingsStyles';
 
 export function AccountCredentialsForm({

@@ -1,9 +1,9 @@
+import type { SmartView } from '@hamsterbase/domain';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { ChevronRight, GripVertical, Layers2 } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { localize } from '@/base/locales/nls';
-import type { SmartView } from '@/core/smartViewModels';
 import { mobileViewEditPath } from '@/mobile/services/routes/mobileRoutes';
 
 export interface MobileSortableViewItemProps {

@@ -1,11 +1,11 @@
+import { displayAnnotationColor } from '@hamsterbase/domain';
 import { ClipboardList, Copy, Pencil, Trash2 } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { displayAnnotationColor } from '@/base/webpage-annotations/webpageAnnotations';
 import type { MobileAnnotationPopoverTarget } from '@/mobile/services/reader/MobileReaderAnnotations';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
-import { MobileAnnotationColors } from '../MobileAnnotationColors/MobileAnnotationColors';
+import { MobileAnnotationColors } from '@/mobile/view/shared/components/MobileAnnotationColors/MobileAnnotationColors';
 import './mobileAnnotationPopover.css';
 
 const TOP_CLEARANCE = 60;

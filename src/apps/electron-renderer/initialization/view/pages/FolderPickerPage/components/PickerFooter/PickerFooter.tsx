@@ -1,4 +1,4 @@
-import { Button } from '@hamsterbase/ui';
+import { Button } from '@hamsterbase-modules/ui';
 import { Plus } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { libraryManagementStyles } from '@/initialization/view/shared/styles/libraryManagementStyles';

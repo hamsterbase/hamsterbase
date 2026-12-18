@@ -1,13 +1,12 @@
-import { IconButton, Select, type SelectOption } from '@hamsterbase/ui';
-import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react';
-import { localize } from '@/base/locales/nls';
 import {
   ANNOTATION_SORT_FIELDS,
   isAnnotationSortField,
   type AnnotationSort,
   type AnnotationSortField,
-} from '@/core/annotationSort';
-
+} from '@hamsterbase/domain';
+import { IconButton, Select, type SelectOption } from '@hamsterbase-modules/ui';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react';
+import { localize } from '@/base/locales/nls';
 const SORT_FIELD_LABELS = {
   createdAt: 'annotations.sortCreatedAt',
   updatedAt: 'annotations.sortUpdatedAt',

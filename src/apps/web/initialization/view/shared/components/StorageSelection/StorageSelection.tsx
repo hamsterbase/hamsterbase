@@ -1,4 +1,4 @@
-import { SettingsGroup } from '@hamsterbase/ui';
+import { SettingsGroup } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { Cloud, Database } from 'lucide-react';
 import { TitleDescription } from '@/initialization/view/shared/components/TitleDescription/TitleDescription';

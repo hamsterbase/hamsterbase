@@ -1,7 +1,10 @@
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
-import type { FolderCreation } from '@/core/folderLibrary';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
+import type {
+  FolderCreation,
+  GoogleDriveRemoteLibrarySummary,
+  GoogleDriveTokens,
+  S3ConnectionConfig,
+} from '@hamsterbase/library';
 
 export interface FolderCreationService {
   locationNote(folder: string): string | undefined;

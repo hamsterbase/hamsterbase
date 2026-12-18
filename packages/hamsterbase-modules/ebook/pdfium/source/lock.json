@@ -1,0 +1,88 @@
+{
+  "bindings": {
+    "url": "https://github.com/embedpdf/embed-pdf-viewer.git",
+    "revision": "4db40e21c91d7767fc0cce21802b83ccd68e48e2"
+  },
+  "emscripten": "emscripten/emsdk:3.1.70",
+  "repositories": {
+    ".": {
+      "url": "https://github.com/embedpdf/pdfium.git",
+      "revision": "73a041a5c1aaffa09ebb64f1981ff501cb91a41c"
+    },
+    "build": {
+      "url": "https://chromium.googlesource.com/chromium/src/build.git",
+      "revision": "06d247cb917bb5fac3103b1b7dccb75368a553ce"
+    },
+    "buildtools": {
+      "url": "https://chromium.googlesource.com/chromium/src/buildtools.git",
+      "revision": "6a18683f555b4ac8b05ac8395c29c84483ac9588"
+    },
+    "third_party/abseil-cpp": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp.git",
+      "revision": "675d3d37ecbec78fd51378c6774c45715b1e4382"
+    },
+    "third_party/fast_float/src": {
+      "url": "https://chromium.googlesource.com/external/github.com/fastfloat/fast_float.git",
+      "revision": "cb1d42aaa1e14b09e1452cfdef373d051b8c02a4"
+    },
+    "third_party/freetype/src": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git",
+      "revision": "b91f75bd02db43b06d634591eb286d3eb0ce3b65"
+    },
+    "third_party/googletest/src": {
+      "url": "https://chromium.googlesource.com/external/github.com/google/googletest.git",
+      "revision": "4fe3307fb2d9f86d19777c7eb0e4809e9694dde7"
+    },
+    "third_party/icu": {
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git",
+      "revision": "a86a32e67b8d1384b33f8fa48c83a6079b86f8cd",
+      "paths": [
+        "BUILD.gn",
+        "config.gni",
+        "sources.gni",
+        "version.gni",
+        "source/common",
+        "source/stubdata",
+        "README.chromium",
+        "LICENSE",
+        "license.html",
+        "flutter/icudtl.dat"
+      ]
+    },
+    "third_party/libjpeg_turbo": {
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git",
+      "revision": "6bb85251a8382b5e07f635a981ac685cc5ab5053"
+    },
+    "third_party/libpng": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/libpng.git",
+      "revision": "172f83835c98264e6eefdbe8ae82dc08be337ad0"
+    },
+    "third_party/simdutf": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/simdutf",
+      "revision": "f7356eed293f8208c40b3c1b344a50bd70971983"
+    },
+    "third_party/zlib": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib.git",
+      "revision": "980253c1cc835c893c57b5cfc10c5b942e10bc46"
+    },
+    "tools/clang": {
+      "url": "https://chromium.googlesource.com/chromium/src/tools/clang",
+      "revision": "a1542f2952bcc47640d5cfbc39bb8f6926a1bf6a"
+    },
+    "third_party/test_fonts": {
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/test_fonts.git",
+      "revision": "7f51783942943e965cd56facf786544ccfc07713"
+    }
+  },
+  "tools": {
+    "buildtools/linux64/gn": "f1a4546385818b08c8c792ce5cb5c46bfd5f46d663e8b2734c7307c4a5c6da7e",
+    "third_party/ninja/ninja": "09f0e5a8a2cf762b24b4d3ed464ffb2529e650d2efc36bab31da36aa93791efc",
+    "third_party/ninja/COPYING": "eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea",
+    "third_party/ninja/README.chromium": "1fe89ec10494f9bc4be9ff5279f73bf9879d1971080748a8e1be57423654866e"
+  },
+  "zlibPort": {
+    "url": "https://github.com/madler/zlib/archive/refs/tags/v1.2.13.tar.gz",
+    "sha512": "44b834fbfb50cca229209b8dbe1f96b258f19a49f5df23b80970b716371d856a4adf525edb4c6e0e645b180ea949cb90f5365a1d896160f297f56794dd888659"
+  },
+  "archiveSha256": "953db15d077a0dc8550752b793fc694bce79be8b115b305a4ef7c6df1e78f857"
+}

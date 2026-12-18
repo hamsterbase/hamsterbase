@@ -3,7 +3,7 @@ import { useDesktopHamsterbaseImportDialog } from '@/library/view/overlays/Deskt
 import { useDesktopLegacyFolderImportDialog } from '@/library/view/overlays/DesktopLegacyFolderImportDialog/useDesktopLegacyFolderImportDialog';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
-import { Button, SettingsGroup, Stack, type SettingsItem } from '@hamsterbase/ui';
+import { Button, SettingsGroup, Stack, type SettingsItem } from '@hamsterbase-modules/ui';
 import type { ReactNode } from 'react';
 
 export function ImportPage({

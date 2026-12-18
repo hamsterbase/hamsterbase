@@ -1,14 +1,15 @@
+import {
+  displayAnnotationColor,
+  webpageAnnotationColors,
+  type WebpageAnnotation,
+  type WebpageAnnotationColor,
+  type WebpageId,
+} from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { Disposable, MutableDisposable, toDisposable } from '@hamsterbase/foundation/lifecycle';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import {
-  WebpageAnnotationFrame,
-  type TextQuoteAnchor,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
-import type { WebpageAnnotation } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
+import { errorMessage } from '@hamsterbase/base';
+import { WebpageAnnotationFrame, type TextQuoteAnchor } from '@hamsterbase-modules/webpage-reader';
 import type { ClipboardService } from '@/platform/clipboard/common/clipboardService';
 import type { WebpageService } from '@/services/webpage/common/webpageService';
 import type { MobileToastService } from '../toast/mobileToastService';
@@ -141,6 +142,8 @@ export class MobileReaderAnnotations extends Disposable {
     this.detach();
     // 高亮组件在手机上以 touchstart 触发点击，滑动经过高亮也会误触；点按由阅读器的 click 统一处理。
     this.frame.value = new WebpageAnnotationFrame(contentWindow, {
+      displayColor: displayAnnotationColor,
+      colors: webpageAnnotationColors,
       noteIconUrl: noteIcon
         ? `data:image/svg+xml,${encodeURIComponent(noteIcon.outerHTML)}`
         : undefined,

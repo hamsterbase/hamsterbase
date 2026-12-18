@@ -1,3 +1,4 @@
+import { modulePackageAliases, sourcePackageAliases } from './sourcePackages';
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -6,10 +7,8 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@', replacement: path.resolve('src') },
-      {
-        find: /^@hamsterbase-vendor\/([^/]+)/,
-        replacement: path.resolve('packages/hamsterbase-vendor/$1/src'),
-      },
+      ...sourcePackageAliases,
+      ...modulePackageAliases,
     ],
   },
   plugins: [

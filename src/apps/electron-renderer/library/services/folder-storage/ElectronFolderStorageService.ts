@@ -1,8 +1,12 @@
+import type { DocumentChangeScope, SyncLifecycle } from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
-import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
-import type { FolderLibraryInfo, FolderSyncState } from '@/core/folderLibrary';
+import {
+  type BackgroundDownloadKind,
+  type FolderLibraryInfo,
+  type FolderSyncState,
+  authorizeGoogleDrive,
+} from '@hamsterbase/library';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 import type { FolderStorageService } from './folderStorageService';
 
 export class ElectronFolderStorageService implements FolderStorageService {
@@ -16,11 +20,13 @@ export class ElectronFolderStorageService implements FolderStorageService {
   constructor(
     private readonly bridge: ElectronBridge,
     public info: FolderLibraryInfo,
+    private readonly lifecycle: SyncLifecycle,
   ) {
     bridge.onChange((change) => {
-      if (typeof change === 'object') this.documentsChanged.fire(change.documents);
-      if (typeof change === 'object' || change === 'sync')
-        void this.refresh().catch(() => undefined);
+      if (typeof change === 'object' && 'documents' in change)
+        this.documentsChanged.fire(change.documents);
+      else if (change !== 'sync') return;
+      void this.refresh().catch(() => undefined);
     });
   }
   async refresh() {
@@ -35,10 +41,10 @@ export class ElectronFolderStorageService implements FolderStorageService {
     this.changed.fire();
   }
   sync() {
-    return this.bridge.folders.sync();
+    return this.lifecycle.sync();
   }
-  setBackgroundDownload(enabled: boolean) {
-    return this.bridge.folders.setBackgroundDownload(enabled);
+  setBackgroundDownload(kind: BackgroundDownloadKind, enabled: boolean) {
+    return this.bridge.folders.setBackgroundDownload(kind, enabled);
   }
   async rename(name: string) {
     await this.bridge.folders.rename(name);

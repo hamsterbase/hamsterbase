@@ -1,8 +1,8 @@
-import { ConfirmDialog } from '@hamsterbase/ui';
+import { ConfirmDialog } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { useService } from '@/base/react/useService';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { OPEN_CONFIRM_DIALOG_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import type { DesktopConfirmController } from './components/DesktopConfirmController';
 

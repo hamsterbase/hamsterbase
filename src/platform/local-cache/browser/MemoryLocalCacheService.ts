@@ -1,4 +1,4 @@
-import { MemoryLocalCache } from '@hamsterbase-vendor/local-cache';
+import { MemoryLocalCache } from '@hamsterbase-modules/local-cache';
 import type { LocalCacheService } from '../common/localCacheService';
 
 export class MemoryLocalCacheService extends MemoryLocalCache implements LocalCacheService {

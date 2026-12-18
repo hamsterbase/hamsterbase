@@ -13,9 +13,41 @@ function encode(bytes: Uint8Array) {
 }
 
 export class MobileBridgeFiles implements MobileFiles {
-  constructor(private readonly plugin: MobileNativeBridge) {}
+  constructor(
+    private readonly plugin: MobileNativeBridge,
+    private readonly privateFileToken?: string,
+  ) {}
 
   async readFile(path: string) {
+    if (!this.privateFileToken) return this.readFileViaBridge(path);
+    let response: Response;
+    try {
+      response = await fetch(`/_hb_private_file?path=${encodeURIComponent(path)}`, {
+        headers: { 'X-HB-File-Token': this.privateFileToken },
+        cache: 'no-store',
+      });
+    } catch {
+      return this.readFileViaBridge(path);
+    }
+    if (!response.ok) throw new Error(localize('mobile.incompleteRead'));
+    if (response.headers.get('X-HB-File-Missing') === '1') return undefined;
+
+    const type = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+    const size = response.headers.get('X-HB-File-Size');
+    if (type !== 'application/octet-stream' || size === null || !/^\d+$/.test(size)) {
+      return this.readFileViaBridge(path);
+    }
+    let buffer: ArrayBuffer;
+    try {
+      buffer = await response.arrayBuffer();
+    } catch {
+      return this.readFileViaBridge(path);
+    }
+    if (buffer.byteLength !== Number(size)) throw new Error(localize('mobile.incompleteRead'));
+    return new Uint8Array(buffer);
+  }
+
+  private async readFileViaBridge(path: string) {
     let part = await this.plugin.readFile({ path });
     if (part.size === undefined) return undefined;
     let handle = part.handle;

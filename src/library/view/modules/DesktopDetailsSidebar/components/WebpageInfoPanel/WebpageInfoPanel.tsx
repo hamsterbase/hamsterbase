@@ -1,8 +1,8 @@
-import { Spinner } from '@hamsterbase/ui';
+import type { CatalogEntry } from '@hamsterbase/domain';
+import { Spinner } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import type { WebpageResourcePhase } from '@/services/webpage/common/webpageService';
 import { CircleAlert } from 'lucide-react';
-import type { CatalogEntry } from '@/core/documentModels';
 import { webpageInfoStyles } from '@/library/view/modules/DesktopDetailsSidebar/styles/webpageInfoStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 

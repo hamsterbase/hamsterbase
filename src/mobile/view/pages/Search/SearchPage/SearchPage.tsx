@@ -17,7 +17,7 @@ import { IMobileScrollRestorationService } from '@/mobile/services/scroll/mobile
 import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptyState/MobileEmptyState';
 import { searchHighlightTerms } from '@/mobile/view/shared/components/MobileSearchHighlight/searchHighlight';
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
-import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
+import { MobileWebpageList } from '@/mobile/view/shared/components/MobileWebpageList/MobileWebpageList';
 
 /**
  * 移动端搜索页：搜索框位于底栏，关键词写入 URL。页面按 URL 中的关键词显示目录和本地正文的匹配结果，
@@ -119,22 +119,16 @@ export function SearchPage() {
         <>
           {results.length > 0 ? (
             <section className="m-section m-section-list m-section-articles">
-              <ul
-                className="m-list m-article-list m-search-results"
-                data-testid="mobile-search-results"
-              >
-                {results.map((webpage) => (
-                  <MobileWebpageRow
-                    key={webpage.id}
-                    webpage={webpage}
-                    snippet={webpage.snippet}
-                    dateFormatter={dateFormatter}
-                    readerState={readerState}
-                    highlightTerms={highlightTerms}
-                    onOpen={reportSearchOpen}
-                  />
-                ))}
-              </ul>
+              <MobileWebpageList
+                items={results}
+                dateFormatter={dateFormatter}
+                readerState={readerState}
+                highlightTerms={highlightTerms}
+                variant="search"
+                testId="mobile-search-results"
+                className="m-search-results"
+                onOpen={reportSearchOpen}
+              />
             </section>
           ) : null}
           {/* 标题命中先显示，本地正文仍在搜索时在结果下方提示；尚无结果时提示位于顶部，避免结果出现后页面跳动。 */}

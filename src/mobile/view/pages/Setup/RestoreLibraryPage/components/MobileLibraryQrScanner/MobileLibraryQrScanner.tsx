@@ -1,10 +1,10 @@
 import './mobileLibraryQrScanner.css';
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { CameraOff, LoaderCircle } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import { parseLibraryConnectionQr, type LibraryConnection } from '@/core/libraryConnectionQr';
+import { parseLibraryConnectionQr, type LibraryConnection } from '@hamsterbase/pairing';
 import { IQrCameraService } from '@/platform/qr-camera/common/qrCameraService';
 
 /** 扫描电脑端展示的资料库连接二维码。 */

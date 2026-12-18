@@ -1,9 +1,9 @@
+import { SMART_VIEW_SCHEMA_VERSION, type SmartView } from '@hamsterbase/domain';
 import { useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { SMART_VIEW_SCHEMA_VERSION, type SmartView } from '@/core/smartViewModels';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import {

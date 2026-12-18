@@ -14,7 +14,8 @@ import {
 } from '@/platform/analytics/common/analyticsEvents';
 import { ElectronRecentFolderActions } from '../services/folder-selection/ElectronRecentFolderActions';
 import { ServiceCollection } from '@hamsterbase/foundation/instantiation';
-import type { FolderWindowTarget } from '@/core/folderLibrary';
+import { SyncLifecycle } from '@hamsterbase/domain';
+import type { FolderWindowTarget } from '@hamsterbase/library';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import { registerLibraryServices } from '@/library/registerLibraryServices';
 import { IRecentFolderActions } from '../services/folder-selection/folderSelectionService';
@@ -31,9 +32,13 @@ export async function registerElectronLibraryServices(
 ) {
   const info = target.library;
   const clipboard = new ElectronClipboardService(bridge);
-  const synapse = new ElectronRendererSynapseService(bridge, info.scope);
   const services = new ServiceCollection();
-  const storage = new ElectronFolderStorageService(bridge, info);
+  const lifecycle = new SyncLifecycle({
+    sync: () => bridge.folders.sync(),
+    setPaused: (paused, syncOnResume) => bridge.folders.setSyncPaused(paused, syncOnResume),
+  });
+  const storage = new ElectronFolderStorageService(bridge, info, lifecycle);
+  const synapse = new ElectronRendererSynapseService(bridge, storage, lifecycle);
   services.set(IRecentFolderActions, new ElectronRecentFolderActions(bridge, windows));
   services.set(IFolderStorageService, storage);
   services.set(IFolderWindowService, windows);
@@ -54,6 +59,8 @@ export async function registerElectronLibraryServices(
     },
   } as const;
   const instantiation = registerLibraryServices(launch, synapse, windows, clipboard, services);
+  const disposeBeforeQuit = bridge.window.onBeforeQuit(() => synapse.lifecycle.flush());
+  window.addEventListener('pagehide', disposeBeforeQuit, { once: true });
   const analytics = instantiation.invokeFunction((accessor) => accessor.get(IAnalyticsService));
   const disposeSavedListener = bridge.onWebpageSaved?.(({ source, format, count }) => {
     analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
@@ -65,8 +72,5 @@ export async function registerElectronLibraryServices(
   if (disposeSavedListener) {
     window.addEventListener('pagehide', disposeSavedListener, { once: true });
   }
-  return {
-    services: instantiation,
-    storage,
-  };
+  return instantiation;
 }

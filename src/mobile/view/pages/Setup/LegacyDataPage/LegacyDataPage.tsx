@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '@hamsterbase/ui/mobile';
+import { ConfirmDialog } from '@hamsterbase-modules/ui-mobile';
 import { useCallback, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';

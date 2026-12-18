@@ -1,50 +1,36 @@
 import { BookmarkBadge } from '@/base/react/webpage-import/BookmarkBadge/BookmarkBadge';
 import { MobileBookmarkReader } from './MobileBookmarkReader/MobileBookmarkReader';
-import {
-  Check,
-  CheckCheck,
-  CircleAlert,
-  Ellipsis,
-  FileText,
-  Highlighter,
-  Star,
-} from 'lucide-react';
+import { CircleAlert, FileText } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
-import { onFrameDocumentReady } from '@/base/webpage-reader/onFrameDocumentReady';
-import { readerFrameSandbox } from '@/base/webpage-reader/readerFrame';
-import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsingService';
+import { onFrameDocumentReady, readerFrameSandbox } from '@hamsterbase-modules/webpage-reader';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import {
   MOBILE_INBOX_PATH,
   type MobileReaderLocationState,
 } from '@/mobile/services/routes/mobileRoutes';
-import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptyState/MobileEmptyState';
+import { MobileReaderTools } from '@/mobile/view/shared/components/MobileReaderTools/MobileReaderTools';
+import { MobileReaderToolsSheet } from '@/mobile/view/shared/components/MobileReaderTools/components/MobileReaderToolsSheet/MobileReaderToolsSheet';
 import { MobileSegmented } from '@/mobile/view/shared/components/MobileSegmented/MobileSegmented';
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { MobileWebpageActionSheet } from '@/mobile/view/shared/components/MobileWebpageActionSheet/MobileWebpageActionSheet';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { MobileReaderAppearanceSheet } from './MobileReaderAppearanceSheet/MobileReaderAppearanceSheet';
 import { MobileAnnotationListSheet } from './components/MobileAnnotationListSheet/MobileAnnotationListSheet';
 import { MobileAnnotationPopover } from './components/MobileAnnotationPopover/MobileAnnotationPopover';
 import { MobileAnnotationSheet } from './components/MobileAnnotationSheet/MobileAnnotationSheet';
+import { MobileDeleteWebpageSheet } from './components/MobileDeleteWebpageSheet/MobileDeleteWebpageSheet';
 import { MobileSelectionBar } from './components/MobileSelectionBar/MobileSelectionBar';
 import { MobileTranslationSheet } from './components/MobileTranslationSheet/MobileTranslationSheet';
-import { useReaderToolActions } from './useReaderToolActions';
-
-type ActiveReaderSheet = 'actions' | 'annotations' | 'appearance' | 'translation';
+import { type ReaderToolSheet, useReaderTools } from './useReaderTools';
 
 /** 移动端沉浸式阅读器：默认阅读模式，可切换原网页快照，滚动时隐藏工具栏。 */
 export function ReaderPage() {
   const readerService = useService(IMobileReaderService);
-  const browsingService = useService(IMobileBrowsingService);
-  const toastService = useService(IMobileToastService);
   const preferences = useService(IPreferencesService);
   const location = useLocation();
 
@@ -53,9 +39,8 @@ export function ReaderPage() {
 
   const [sheetState, setSheetState] = useState<{
     readonly webpageId: string;
-    readonly sheet: ActiveReaderSheet;
+    readonly sheet: ReaderToolSheet;
   }>();
-  const [toggling, setToggling] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
   const state = readerService.state;
@@ -84,29 +69,15 @@ export function ReaderPage() {
         : sheetState.sheet
       : undefined;
 
-  const openSheet = (sheet: ActiveReaderSheet) => {
+  const openSheet = (sheet: ReaderToolSheet) => {
     if (!webpage) return;
     readerService.annotations.closePopover();
     setSheetState({ webpageId: webpage.id, sheet });
   };
   const closeSheet = () => setSheetState(undefined);
 
-  const toolActions = useReaderToolActions({
-    onOpenAppearance: () => openSheet('appearance'),
-    onOpenTranslation: () => openSheet('translation'),
-  });
-
-  const runToggle = async (task: () => Promise<void>) => {
-    if (toggling) return;
-    setToggling(true);
-    try {
-      await task();
-    } catch (cause) {
-      toastService.show({ message: errorMessage(cause), variant: 'error' });
-    } finally {
-      setToggling(false);
-    }
-  };
+  const tools = useReaderTools(webpage, openSheet);
+  const toolScene = webpage?.fileType === 'url' ? 'bookmark' : 'webpage';
 
   const progressPercent = Math.round(state.scrollProgress * 100);
   const chromeHidden = state.chromeHidden;
@@ -150,37 +121,6 @@ export function ReaderPage() {
                 ]}
                 onChange={(next) => readerService.setPreferredMode(next)}
               />
-            ) : undefined
-          }
-          trailing={
-            webpage ? (
-              <>
-                {webpage.fileType === 'url' ? null : (
-                  <button
-                    type="button"
-                    className="m-glass m-top-action"
-                    aria-label={localize('annotation.openList')}
-                    aria-haspopup="dialog"
-                    data-testid="mobile-reader-annotations"
-                    onClick={() => openSheet('annotations')}
-                  >
-                    <Highlighter aria-hidden size={17} strokeWidth={1.75} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="m-glass m-top-action"
-                  aria-label={localize('webpage.actions')}
-                  aria-haspopup="dialog"
-                  data-testid="mobile-reader-more"
-                  onClick={() => {
-                    readerService.setChromeHidden(false);
-                    openSheet('actions');
-                  }}
-                >
-                  <Ellipsis aria-hidden size={18} strokeWidth={1.75} />
-                </button>
-              </>
             ) : undefined
           }
         />
@@ -256,51 +196,19 @@ export function ReaderPage() {
         {webpage && readerService.annotations.hasSelection ? (
           <MobileSelectionBar />
         ) : webpage ? (
-          <div
-            className={chromeHidden ? 'm-reader-dock m-glass is-hidden' : 'm-reader-dock m-glass'}
-            data-testid="mobile-reader-dock"
-          >
-            <button
-              type="button"
-              className={webpage.isRead ? 'm-reader-dock-btn is-active' : 'm-reader-dock-btn'}
-              disabled={toggling}
-              aria-label={localize(webpage.isRead ? 'library.markUnread' : 'library.markRead')}
-              aria-pressed={webpage.isRead}
-              data-testid="mobile-reader-read"
-              onClick={() => void runToggle(() => browsingService.toggleRead(webpage))}
-            >
-              {webpage.isRead ? (
-                <CheckCheck aria-hidden size={19} strokeWidth={2} />
-              ) : (
-                <Check aria-hidden size={19} strokeWidth={1.8} />
-              )}
-            </button>
-
-            <button
-              type="button"
-              className={webpage.isFavorite ? 'm-reader-dock-btn is-active' : 'm-reader-dock-btn'}
-              disabled={toggling}
-              aria-label={localize(
-                webpage.isFavorite ? 'library.removeFavorite' : 'library.addFavorite',
-              )}
-              aria-pressed={webpage.isFavorite}
-              data-testid="mobile-reader-favorite"
-              onClick={() => void runToggle(() => browsingService.toggleFavorite(webpage))}
-            >
-              <Star
-                aria-hidden
-                size={19}
-                strokeWidth={1.8}
-                fill={webpage.isFavorite ? 'currentColor' : 'none'}
-              />
-            </button>
-          </div>
+          <MobileReaderTools
+            label={localize('webpage.actions')}
+            scene={toolScene}
+            tools={tools}
+            concealed={chromeHidden}
+            testId="mobile-reader-dock"
+            onCustomize={() => openSheet('tools')}
+          />
         ) : null}
       </main>
       {/* 纸张主题会改写 main 内的颜色变量，抽屉放在外面才能保持应用主题。 */}
-      <MobileWebpageActionSheet
-        webpage={activeSheet === 'actions' ? webpage : undefined}
-        extraActions={webpage?.fileType === 'url' ? undefined : toolActions}
+      <MobileDeleteWebpageSheet
+        webpage={activeSheet === 'delete' ? webpage : undefined}
         onClose={closeSheet}
       />
       <MobileAnnotationListSheet
@@ -312,6 +220,12 @@ export function ReaderPage() {
       ) : null}
       <MobileReaderAppearanceSheet open={activeSheet === 'appearance'} onClose={closeSheet} />
       <MobileTranslationSheet open={activeSheet === 'translation'} onClose={closeSheet} />
+      <MobileReaderToolsSheet
+        open={activeSheet === 'tools'}
+        scene={toolScene}
+        tools={tools}
+        onClose={closeSheet}
+      />
     </>
   );
 }

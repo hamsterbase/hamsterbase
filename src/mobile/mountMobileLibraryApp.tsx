@@ -4,7 +4,7 @@ import { localize } from '@/base/locales/nls';
 import { renderAppRoot } from '@/base/react/renderAppRoot';
 import { ServiceProvider } from '@/base/react/useService';
 import { reportFrontendError } from '@/platform/analytics/common/errorReporter';
-import { createMemoryStorageConnection } from '@/core/storageConnection';
+import { createMemoryStorageConnection } from '@hamsterbase/library';
 import { ILibraryService } from '@/services/library/common/libraryService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { seedMobileExperienceLibrary } from '@/mobile/services/experience/seedMobileExperienceLibrary';

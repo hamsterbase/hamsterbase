@@ -1,20 +1,25 @@
 import {
   configuredTranslationConnection,
-  resolveTranslationTarget,
   type TranslationConfig,
-  type TranslationMode,
   type TranslationConnection,
+  type TranslationMode,
   type TranslationPreferences,
-} from './translationConfig';
+} from '@hamsterbase/domain';
+import { resolveTranslationTarget } from './translationConfig';
 import {
   extractTranslationBlocks,
   preservesInlineCode,
   type TranslationExtraction,
   type TranslationInput,
-} from '@hamsterbase-vendor/translation-blocks';
+} from '@hamsterbase-modules/webpage-reader/translation-blocks';
 import { TranslationRenderer } from './translationRenderer';
 import type { TranslationAnnotationActions } from './translationAnnotation';
-import { ViewportTranslationScheduler } from './viewportTranslationScheduler';
+import {
+  ViewportTranslationScheduler,
+  TranslationResponseError,
+} from '@hamsterbase-modules/webpage-reader';
+import { localize } from '@/base/locales/nls';
+import { errorMessage } from '@hamsterbase/base';
 
 export interface CachedTranslation {
   text: string;
@@ -205,7 +210,11 @@ export class ReaderTranslation {
             this.timer = setTimeout(() => this.flush(), 250);
             this.options.changed();
           },
-          failed: (id, reason) => {
+          failed: (id, error) => {
+            const reason =
+              error instanceof TranslationResponseError
+                ? localize('translation.invalidResponse')
+                : errorMessage(error);
             this.pending.delete(id);
             renderer.show(id, 'error', reason + ' ');
             this.options.changed();

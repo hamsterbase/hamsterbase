@@ -1,7 +1,7 @@
+import type { LibraryId } from '@hamsterbase/domain';
 import type { Event } from '@hamsterbase/foundation/event';
-import type { LibraryId } from '@/core/domainTypes';
 import type { OpenSynapseRequest } from '@/services/synapse/common/synapseService';
-import type { BrowserStorageConnection } from '@/core/storageConnection';
+import type { BrowserStorageConnection } from '@hamsterbase/library';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export type LibraryPhase = 'unconfigured' | 'creating' | 'restoring' | 'ready' | 'error';
@@ -64,7 +64,7 @@ export interface LibraryService {
   openLibrary(request: OpenLibraryRequest): Promise<LibrarySession>;
   createLibrary(request: CreateLibraryRequest): Promise<LibrarySession>;
   restoreLibrary(request: RestoreLibraryRequest): Promise<LibrarySession>;
-  updateSyncState(update: LibrarySyncStateUpdate): void;
+  updateSyncState(update: LibrarySyncStateUpdate, source?: 'documents' | 'smart-view'): void;
   updateLibraryName?(name: string): void;
   closeLibrary(): Promise<void>;
 }

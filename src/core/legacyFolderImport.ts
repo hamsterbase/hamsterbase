@@ -1,5 +1,4 @@
-import type { WebpageSnapshotFormat } from './documentModels';
-
+import type { WebpageSnapshotFormat } from '@hamsterbase/domain';
 export const MAX_VISIBLE_LEGACY_FOLDER_FAILURES = 50;
 
 export type LegacyFolderImportPhase =

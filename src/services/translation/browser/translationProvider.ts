@@ -1,11 +1,8 @@
+import { normalizeConnection, type TranslationConnection } from '@hamsterbase/domain';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
-import {
-  normalizeConnection,
-  type TranslationConnection,
-} from '@/base/webpage-translation/translationConfig';
-import type { TranslationInput } from '@hamsterbase-vendor/translation-blocks';
-import { TranslationResponseError } from '@/base/webpage-translation/viewportTranslationScheduler';
+import type { TranslationInput } from '@hamsterbase-modules/webpage-reader/translation-blocks';
+import { TranslationResponseError } from '@hamsterbase-modules/webpage-reader';
 
 // 标题和正文仅作为用户消息中的 JSON 数据传递。
 const systemPrompt =
@@ -25,7 +22,7 @@ export async function requestTranslations(
   target: string,
   signal: AbortSignal,
 ): Promise<Map<string, string>> {
-  const { baseUrl, model, apiKey } = normalizeConnection(connection);
+  const { baseUrl, model, apiKey } = normalizeConnection(connection, { translate: localize });
   const url = new URL(baseUrl);
   url.pathname = url.pathname.replace(/\/+$/, '') + '/chat/completions';
   const localIdByRequestId = new Map<string, string>();
@@ -88,6 +85,6 @@ export async function requestTranslations(
     }
     return translated;
   } catch {
-    throw new TranslationResponseError();
+    throw new TranslationResponseError(localize('translation.invalidResponse'));
   }
 }

@@ -1,8 +1,7 @@
-import { Button, EmptyState } from '@hamsterbase/ui';
+import type { ViewStatus } from '@hamsterbase/domain';
+import { Button, EmptyState } from '@hamsterbase-modules/ui';
 import hamsterEmptyState from '@/assets/hamster-empty-state-gray.png';
 import { localize } from '@/base/locales/nls';
-import type { ViewStatus } from '@/core/filter/evaluateSmartView';
-
 export function FilterEmptyState({
   status,
   error,

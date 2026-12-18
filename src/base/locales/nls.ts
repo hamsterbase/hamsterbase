@@ -17,5 +17,3 @@ export function localize(key: MessageKey, variables?: MessageVariables): string 
   if (!isPseudo) return message;
   return `［${message.replace(/[aouei]/g, '$&$&')}］`;
 }
-
-export type { MessageKey };

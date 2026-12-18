@@ -1,9 +1,9 @@
-import '../../styles/displayPopover.css';
-import { IconButton, Popover } from '@hamsterbase/ui';
+import type { WebpageSort } from '@hamsterbase/domain';
+import '@/library/view/shared/styles/displayPopover.css';
+import { IconButton, Popover } from '@hamsterbase-modules/ui';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
-import type { WebpageSort } from '@/core/webpageSort';
 import { WebpageSortControl } from '../WebpageSortControl/WebpageSortControl';
 
 /** 网页列表头部的显示与排序浮层：提供排序字段与升/降序切换。 */

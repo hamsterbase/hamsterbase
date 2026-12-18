@@ -1,6 +1,10 @@
 import { Emitter } from '@hamsterbase/foundation/event';
-import { errorMessage } from '@/base/utils/error';
-import type { S3StorageConnection } from '@/core/storageConnection';
+import { errorMessage } from '@hamsterbase/base';
+import {
+  type S3StorageConnection,
+  type GoogleDriveTokens,
+  authorizeGoogleDrive,
+} from '@hamsterbase/library';
 import type {
   MobileCreateLibraryInput,
   MobileGoogleDriveLibraryInput,
@@ -10,10 +14,8 @@ import type {
   MobileSetupState,
 } from '@/mobile/services/setup/mobileSetupService';
 import type { WebLibraryConfigurationStore } from '@/apps/web/services/libraryConfiguration';
-import type { GoogleDriveTokens } from '@/core/googleDrive';
 import type { AnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 
 /** 浏览器端移动端资料库初始化服务。 */
 export class BrowserMobileSetupService implements MobileSetupService {

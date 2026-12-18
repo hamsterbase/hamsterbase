@@ -1,8 +1,9 @@
-import { SettingsGroup, Sheet } from '@hamsterbase/ui/mobile';
+import { translationLanguages } from '@hamsterbase/domain';
+import { SettingsGroup, Sheet } from '@hamsterbase-modules/ui-mobile';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { languageName, translationLanguages } from '@/base/webpage-translation/translationConfig';
+import { languageName } from '@/base/webpage-translation/translationConfig';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { MOBILE_TRANSLATION_PATH } from '@/mobile/services/routes/mobileRoutes';
 

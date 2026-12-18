@@ -1,0 +1,35 @@
+.hb-ebook-stage {
+  container: ebook-stage / inline-size;
+  background: var(--hb-canvas);
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.hb-ebook-stage[data-pdf]:not([data-mode='scroll']),
+.hb-ebook-stage[data-fixed]:not([data-mode='scroll']) {
+  padding: 12px 0;
+}
+
+.hb-ebook-stage [data-ebook-viewport] {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 可重排双页去卡片框后保留一条极淡中缝细线，清晰区分左右两栏。 */
+.hb-ebook-stage[data-mode='double']:not([data-pdf]):not([data-fixed]) [data-ebook-viewport]::after {
+  position: absolute;
+  top: 28px;
+  bottom: 28px;
+  left: 50%;
+  width: 1px;
+  background: rgba(var(--hb-ink-rgb), 0.08);
+  content: '';
+  pointer-events: none;
+}
+
+/* 滚动与 PDF 模式的自绘滚动条贴到阅读舞台最右边缘，而非停在限宽纸张内部。 */
+.hb-ebook-stage[data-mode='scroll'] [data-ebook-viewport] [data-scroll-thumb='vertical'],
+.hb-ebook-stage[data-pdf] [data-ebook-viewport] [data-scroll-thumb='vertical'] {
+  margin-right: min(0px, calc((100% - 100cqi) / 2));
+}

@@ -25,7 +25,7 @@ import {
 } from '@/services/library-navigation/common/libraryNavigationService';
 import { BrowserCommandService } from '@/services/command/browser/browserCommandService';
 import { BrowserAccountService } from '@/services/account/browser/BrowserAccountService';
-import { IAccountService } from '@/services/account/common/accountService';
+import { IAccountService } from '@hamsterbase/account';
 import { BrowserKeybindingService } from '@/services/keybinding/browser/browserKeybindingService';
 import { BrowserLibraryService } from '@/services/library/browser/browserLibraryService';
 import { ILibraryService } from '@/services/library/common/libraryService';
@@ -34,27 +34,29 @@ import { BrowserSmartViewService } from '@/services/smart-view/browser/browserSm
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import { BrowserWebpageService } from '@/services/webpage/browser/browserWebpageService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
+import { BrowserEbookService } from '@/services/ebook/browser/BrowserEbookService';
+import { IEbookService } from '@/services/ebook/common/ebookService';
 import { BrowserWebpageListNavigationService } from '@/library/services/webpage-list/browser/browserWebpageListNavigationService';
 import { IWebpageListNavigationService } from '@/library/services/webpage-list/common/webpageListNavigationService';
 import { ILibraryLaunch, type LibraryLaunch } from '@/library/services/startup/libraryLaunch';
-import { BrowserNavigationService } from '@/library/workbench/navigation/BrowserNavigationService';
-import { INavigationService } from '@/library/workbench/navigation/navigationService';
 import {
+  BrowserNavigationService,
+  INavigationService,
   IDesktopOverlayService,
   WorkbenchDesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+  BrowserLayoutService,
+  ILayoutService,
+  BrowserViewsService,
+  IViewsService,
+  BrowserMenuService,
+  IMenuService,
+} from '@hamsterbase/workbench';
 import { BrowserWebpageBrowsingService } from '@/library/services/webpage-browsing/BrowserWebpageBrowsingService';
 import { IWebpageBrowsingService } from '@/library/services/webpage-browsing/webpageBrowsingService';
 import { BrowserWebpageInteractionService } from '@/library/services/webpage-interaction/BrowserWebpageInteractionService';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
 import { BrowserAnnotationSummaryService } from '@/library/services/annotation-summary/BrowserAnnotationSummaryService';
 import { IAnnotationSummaryService } from '@/library/services/annotation-summary/annotationSummaryService';
-import { BrowserLayoutService } from '@/library/workbench/layout/BrowserLayoutService';
-import { ILayoutService } from '@/library/workbench/layout/layoutService';
-import { BrowserViewsService } from '@/library/workbench/views/BrowserViewsService';
-import { IViewsService } from '@/library/workbench/views/viewsService';
-import { BrowserMenuService } from '@/library/workbench/actions/BrowserMenuService';
-import { IMenuService } from '@/library/workbench/actions/menuService';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { ContextKeyService, IContextKeyService } from '@hamsterbase/foundation/contextkey';
 import {
@@ -93,6 +95,7 @@ export function registerLibraryServices(
   services.set(ILibraryService, new SyncDescriptor(BrowserLibraryService));
   services.set(ISmartViewService, new SyncDescriptor(BrowserSmartViewService));
   services.set(IWebpageService, new SyncDescriptor(BrowserWebpageService));
+  services.set(IEbookService, new SyncDescriptor(BrowserEbookService));
   services.set(ICommandService, new SyncDescriptor(BrowserCommandService));
   services.set(IKeybindingService, new SyncDescriptor(BrowserKeybindingService, [document.body]));
   services.set(IContextKeyService, new SyncDescriptor(ContextKeyService));

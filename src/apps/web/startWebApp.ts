@@ -2,6 +2,7 @@ import { DESKTOP_WEBPAGE_ROUTE } from '@/library/services/desktop-routes/desktop
 import {
   MOBILE_COLLECTION_ROUTE,
   MOBILE_READER_ROUTE,
+  MOBILE_EBOOK_ROUTE,
   MOBILE_VIEW_EDIT_ROUTE,
   MOBILE_VIEW_ROUTE,
 } from '@/mobile/services/routes/mobileRoutes';
@@ -36,6 +37,7 @@ export async function startWebApp(element: HTMLElement): Promise<void> {
     new BrowserAnalytics(mobile ? 'mobile-web' : 'web', [
       DESKTOP_WEBPAGE_ROUTE,
       MOBILE_READER_ROUTE,
+      MOBILE_EBOOK_ROUTE,
       MOBILE_COLLECTION_ROUTE,
       MOBILE_VIEW_ROUTE,
       MOBILE_VIEW_EDIT_ROUTE,

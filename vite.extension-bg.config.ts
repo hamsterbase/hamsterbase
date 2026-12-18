@@ -1,3 +1,4 @@
+import { sourcePackages } from './sourcePackages';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -8,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.join(appRoot, 'src'),
+      ...sourcePackages,
     },
   },
   build: {

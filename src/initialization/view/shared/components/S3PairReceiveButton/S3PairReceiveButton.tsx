@@ -1,16 +1,16 @@
-import { Button, Dialog, Input, Spinner } from '@hamsterbase/ui';
+import { Button, Dialog, Input, Spinner } from '@hamsterbase-modules/ui';
 import { ChevronRight, CircleAlert, CircleCheck, KeyRound } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import type { LibraryConnection } from '@/core/libraryConnectionQr';
-import { IAnalyticsService } from '@/platform/analytics/common/analytics';
-import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import {
+  type LibraryConnection,
   startReceiverPairing,
   type ReceiverPairingController,
   type ReceiverPairingState,
-} from '@/services/synapse/common/libraryConnectionPairing';
+} from '@hamsterbase/pairing';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { s3PairReceiveStyles as styles } from './styles/s3PairReceiveStyles';
 
 /** 桌面/Web S3 恢复页「使用配对码」入口：输入 6 位码后展示 4 位验证码，收到连接信息后预填表单。 */

@@ -1,12 +1,9 @@
 import { startSharedImports } from './startSharedImports';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import { ReaderViewId } from '@/library/services/webpage-interaction/webpageInteractionService';
+import { errorMessage } from '@hamsterbase/base';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
-import { IViewsService } from '@/library/workbench/views/viewsService';
 import { registerMobileLibraryServices } from '@/mobile/registerMobileLibraryServices';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
-import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 import {
   IMobileAppUpdateService,
@@ -16,9 +13,6 @@ import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
 import { BrowserWebImportHost } from '@/platform/web-import/browser/BrowserWebImportHost';
 import { IFileDownloadService } from '@/platform/file-download/common/fileDownloadService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
-import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
-import { ITranslationService } from '@/services/translation/common/translationService';
-import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import type {
   PrivateLibraryRegistry,
@@ -38,24 +32,11 @@ export async function registerMobileWebviewLibraryServices(
   appUpdate: MobileAppUpdateService,
 ) {
   let waitForImports: (() => Promise<void>) | undefined;
-  const flush = async () => {
-    await waitForImports?.();
-    await services.invokeFunction((accessor) => {
-      if (host.isIPad) accessor.get(IViewsService).getView(ReaderViewId)?.flushReadingProgress();
-      else accessor.get(IMobileReaderService).flushReadingProgress();
-      return Promise.all([
-        accessor.get(IWebpageService).whenLocalWritesFinish(),
-        accessor.get(ISmartViewService).whenLocalWritesFinish(),
-        accessor.get(ITranslationService).whenLocalWritesFinish(),
-        synapse.flushPreferences(),
-      ]);
-    });
-  };
   const navigation: MobileWebviewNavigation = new MobileWebviewNavigation(
     registry,
-    flush,
+    () => synapse.flushLocal(),
     () => synapse.close(),
-    () => synapse.pauseAndAbortCloud(),
+    () => synapse.prepareClose(),
   );
   const synapse: MobileWebviewSynapseService = new MobileWebviewSynapseService(
     host,
@@ -65,6 +46,7 @@ export async function registerMobileWebviewLibraryServices(
         await synapse.confirmDeletion();
         await registry.markForDeletion(entry.libraryId);
       }),
+    () => waitForImports?.() ?? Promise.resolve(),
     async (nextName) => {
       await registry.rename(entry.libraryId, nextName);
     },
@@ -111,6 +93,7 @@ export async function registerMobileWebviewLibraryServices(
           openExternal: (url) => void host.openExternal(url).catch(reportError),
           setSurfaceTheme: host.setSurfaceTheme,
           volumeKey: host.volumeKey,
+          readBatteryLevel: host.readBatteryLevel,
         });
       });
   function reportError(error: unknown) {
@@ -122,7 +105,8 @@ export async function registerMobileWebviewLibraryServices(
     });
   }
   host.onActiveChange((active) => {
-    if (!active && synapse.getSession()) void flush().catch(reportError);
+    synapse.setActive(active);
+    if (!active && synapse.getSession()) void synapse.flushLocal().catch(reportError);
   });
   return {
     services,

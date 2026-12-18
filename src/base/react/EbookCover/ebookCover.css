@@ -1,0 +1,39 @@
+.hb-ebook-cover {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--hb-soft);
+  box-shadow:
+    0 0 0 0.5px var(--hb-line),
+    0 1px 3px rgb(0 0 0 / 0.1);
+}
+
+.hb-ebook-cover > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hb-ebook-cover-placeholder {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 10% 9%;
+  background: linear-gradient(160deg, var(--hb-soft), var(--hb-surface));
+  color: var(--hb-body);
+}
+
+.hb-ebook-cover-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-family: var(--hb-font-ui);
+  font-size: 0.6875em;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}

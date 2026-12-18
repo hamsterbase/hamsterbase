@@ -1,4 +1,4 @@
-import { SettingsGroup } from '@hamsterbase/ui/mobile';
+import { SettingsGroup } from '@hamsterbase-modules/ui-mobile';
 import { Navigate } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';

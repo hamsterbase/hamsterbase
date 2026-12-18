@@ -1,13 +1,12 @@
-import { Checkbox, Form, type FormItem } from '@hamsterbase/ui';
+import { Checkbox, Form, type FormItem } from '@hamsterbase-modules/ui';
 import { useState } from 'react';
 import { z } from 'zod';
-import { localize } from '@/base/locales/nls';
+import { localize } from '@hamsterbase/i18n';
 import { cx } from '@/base/styles/cx';
-import type { S3StorageConnection } from '@/core/storageConnection';
+import { type S3StorageConnection, s3FormSchema } from '@hamsterbase/library';
 import { fieldStyles } from '@/initialization/view/shared/styles/fieldStyles';
 import { onboardingStyles } from '@/initialization/view/shared/styles/onboardingStyles';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
-import { s3FormSchema } from '@/core/s3FormSchema';
 
 export interface S3FormSubmission {
   readonly storage: S3StorageConnection;

@@ -4,7 +4,6 @@ import {
   MOBILE_SETTINGS_ABOUT_PATH,
   MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH,
   MOBILE_SETTINGS_ACCOUNT_PATH,
-  MOBILE_SETTINGS_IMPORT_PATH,
   MOBILE_SETTINGS_LIBRARY_NAME_PATH,
   MOBILE_SETTINGS_LIBRARY_PATH,
   MOBILE_SETTINGS_READING_PATH,
@@ -14,6 +13,7 @@ import {
   MOBILE_SETUP_NEW_PATH,
   MOBILE_SETUP_NEW_S3_PATH,
   MOBILE_SETUP_PATH,
+  MOBILE_EBOOKS_PATH,
   MOBILE_SETUP_RESTORE_GOOGLE_DRIVE_PATH,
   MOBILE_SETUP_RESTORE_PATH,
   MOBILE_SETUP_RESTORE_S3_PATH,
@@ -60,6 +60,8 @@ export function getMobileRouteDepth(pathname: string): number | undefined {
 
   const path = normalizePathname(pathname);
   if (path === MOBILE_SETUP_PATH) return 0;
+  if (path === MOBILE_EBOOKS_PATH) return 1;
+  if (path.startsWith(MOBILE_EBOOKS_PATH + '/')) return 2;
 
   if (
     path === MOBILE_SETUP_NEW_PATH ||
@@ -68,7 +70,6 @@ export function getMobileRouteDepth(pathname: string): number | undefined {
     path === MOBILE_SETTINGS_ACCOUNT_PATH ||
     path === MOBILE_SETTINGS_LIBRARY_PATH ||
     path === MOBILE_SETTINGS_READING_PATH ||
-    path === MOBILE_SETTINGS_IMPORT_PATH ||
     path === MOBILE_SETTINGS_ABOUT_PATH ||
     path === MOBILE_TRANSLATION_PATH
   ) {

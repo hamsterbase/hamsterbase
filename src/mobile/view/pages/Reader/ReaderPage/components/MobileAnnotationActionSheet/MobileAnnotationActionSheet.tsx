@@ -1,12 +1,11 @@
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { displayAnnotationColor, type WebpageAnnotation } from '@hamsterbase/domain';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { ClipboardList, Copy, Pencil, Trash2 } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { displayAnnotationColor } from '@/base/webpage-annotations/webpageAnnotations';
-import type { WebpageAnnotation } from '@/core/documentModels';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
-import { MobileAnnotationColors } from '../MobileAnnotationColors/MobileAnnotationColors';
+import { MobileAnnotationColors } from '@/mobile/view/shared/components/MobileAnnotationColors/MobileAnnotationColors';
 import './mobileAnnotationActionSheet.css';
 
 /** 批注列表单项的「更多」操作面板：对齐 ActionSheet 圆角分组风格，顶部可实时换色。 */

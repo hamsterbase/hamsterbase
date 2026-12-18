@@ -1,5 +1,6 @@
-import { localize, type MessageKey } from '@/base/locales/nls';
-import type { S3StorageConnection } from '@/core/storageConnection';
+import type { MessageKey } from '@/base/locales/common/messages';
+import { localize } from '@/base/locales/nls';
+import type { S3StorageConnection } from '@hamsterbase/library';
 import { z } from 'zod';
 
 function requiredField(label: MessageKey) {

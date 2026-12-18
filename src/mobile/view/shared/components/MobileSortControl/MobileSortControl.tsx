@@ -1,9 +1,14 @@
-import { ActionSheet, SettingsGroup, Sheet, type ActionSheetItem } from '@hamsterbase/ui/mobile';
-import { Ellipsis, SlidersHorizontal } from 'lucide-react';
+import type { MessageKey } from '@/base/locales/common/messages';
+import { WEBPAGE_SORT_FIELDS, type WebpageSort, type WebpageSortField } from '@hamsterbase/domain';
+import {
+  ActionSheet,
+  SettingsGroup,
+  Sheet,
+  type ActionSheetItem,
+} from '@hamsterbase-modules/ui-mobile';
+import { ArrowDownWideNarrow, Ellipsis, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import { localize, type MessageKey } from '@/base/locales/nls';
-import { WEBPAGE_SORT_FIELDS, type WebpageSort, type WebpageSortField } from '@/core/webpageSort';
-
+import { localize } from '@/base/locales/nls';
 const SORT_LABELS: Record<WebpageSortField, MessageKey> = {
   updatedAt: 'list.sortUpdatedAt',
   importedAt: 'list.sortImportedAt',
@@ -15,20 +20,24 @@ const SORT_LABELS: Record<WebpageSortField, MessageKey> = {
 export interface MobileSortControlProps {
   readonly value: WebpageSort;
   readonly disabled?: boolean;
+  readonly directSort?: boolean;
   readonly hideSort?: boolean;
   readonly extraItems?: readonly ActionSheetItem[];
   readonly onChange: (change: Partial<WebpageSort>) => void;
 }
 
-/** 移动端页面右上角圆形「更多」按钮：菜单进入排序面板，再以单选弹窗切换排序方式与方向。 */
+/** 顶栏排序入口，有其他操作时先展开菜单。 */
 export function MobileSortControl({
   value,
   disabled = false,
+  directSort = false,
   hideSort = false,
   extraItems,
   onChange,
 }: MobileSortControlProps) {
   const [sheet, setSheet] = useState<'closed' | 'menu' | 'sort'>('closed');
+  const sortOnly = directSort && !hideSort && !extraItems?.length;
+  const Icon = sortOnly ? ArrowDownWideNarrow : Ellipsis;
   const menuItems: ActionSheetItem[] = [
     ...(!hideSort
       ? [
@@ -50,12 +59,12 @@ export function MobileSortControl({
         type="button"
         className="m-glass m-top-action"
         disabled={disabled || menuItems.length === 0}
-        aria-label={localize('mobile.moreActions')}
+        aria-label={localize(sortOnly ? 'mobile.sort' : 'mobile.moreActions')}
         aria-haspopup="dialog"
         data-testid="mobile-sort-trigger"
-        onClick={() => setSheet('menu')}
+        onClick={() => setSheet(sortOnly ? 'sort' : 'menu')}
       >
-        <Ellipsis aria-hidden size={18} strokeWidth={1.75} />
+        <Icon aria-hidden size={18} strokeWidth={1.75} />
       </button>
 
       <ActionSheet

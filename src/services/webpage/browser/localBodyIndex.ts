@@ -1,7 +1,6 @@
+import type { CatalogEntry, StoredSnapshot } from '@hamsterbase/domain';
 import { localize } from '@/base/locales/nls';
-import type { CatalogEntry } from '@/core/documentModels';
-import type { IndexedPage, LocalSearchStorage } from '@/core/localSearchStorage';
-import type { LibraryDocuments, StoredSnapshot } from '@/services/synapse/common/libraryDocuments';
+import type { IndexedPage, LocalSearchStorage, LibraryDocuments } from '@hamsterbase/library';
 
 function extract(worker: Worker, snapshot: StoredSnapshot): Promise<string> {
   // 分块拼装或 IPC 返回的视图可能只占底层缓冲区的一段。

@@ -114,6 +114,7 @@
   background: var(--hb-soft);
 }
 
+.hb-reader-theme-swatch[aria-checked='true'],
 .hb-reader-theme-swatch[aria-selected='true'] {
   box-shadow:
     0 0 0 1.5px var(--hb-picker-surface),
@@ -174,4 +175,57 @@
 
 .hb-reader-appearance-fields[data-device='mobile'] .hb-reader-theme-sample {
   font-size: 14.5px;
+}
+
+.hb-reader-appearance-fields .hb-reader-theme-section[data-compact='true'] {
+  min-width: 0;
+  padding-top: 0;
+}
+
+.hb-reader-theme-section[data-compact='true'] .hb-reader-theme-grid {
+  position: relative;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(44px, 1fr);
+  grid-auto-flow: column;
+  gap: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+@media (min-width: 374px) {
+  .hb-reader-theme-section[data-compact='true'] {
+    margin-inline: -6px;
+  }
+}
+
+.hb-reader-theme-section[data-compact='true'] .hb-reader-theme-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.hb-reader-theme-section[data-compact='true'] .hb-reader-theme-swatch {
+  height: 44px;
+  background: transparent;
+  box-shadow: none;
+  outline-offset: -2px;
+}
+
+.hb-reader-theme-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--hb-canvas);
+  box-shadow: inset 0 0 0 1px rgba(var(--hb-ink-rgb), 0.12);
+}
+
+[data-theme-option='app'] .hb-reader-theme-dot {
+  background: var(--hb-soft);
+}
+
+[aria-selected='true'] .hb-reader-theme-dot {
+  outline: 2px solid var(--hb-picker-accent);
+  outline-offset: 2px;
 }

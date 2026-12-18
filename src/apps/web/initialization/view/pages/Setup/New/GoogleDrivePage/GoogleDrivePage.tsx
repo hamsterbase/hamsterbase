@@ -1,14 +1,17 @@
-import { Button } from '@hamsterbase/ui';
+import { Button } from '@hamsterbase-modules/ui';
 import { Cloud } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { SetupStepIndicator } from '@/apps/web/initialization/view/shared/components/SetupStepIndicator/SetupStepIndicator';
 import { useLibraryInitialization } from '@/apps/web/initialization/view/shared/hooks/useLibraryInitialization';
 import { DESKTOP_SETUP_NEW_PATH } from '@/apps/web/initialization/view/shared/initializationRoutes';
-import { GoogleOAuthCancelledError, type GoogleDriveTokens } from '@/core/googleDrive';
-import { generateGoogleDriveRootId } from '@/core/googleDriveFormSchema';
+import {
+  GoogleOAuthCancelledError,
+  type GoogleDriveTokens,
+  generateGoogleDriveRootId,
+} from '@hamsterbase/library';
 import {
   GoogleDriveCreateFields,
   type GoogleDriveCreateSubmission,

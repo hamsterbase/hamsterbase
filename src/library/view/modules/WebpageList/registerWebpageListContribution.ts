@@ -1,4 +1,4 @@
-import type { ContributionRegistry } from '@/library/workbench/contributions/ContributionRegistry';
+import type { ContributionRegistry } from '@hamsterbase/workbench';
 import { WebpageListViewContribution } from '@/library/view/modules/WebpageList/contributions/WebpageListViewContribution';
 
 export function registerWebpageListContribution(registry: ContributionRegistry): void {

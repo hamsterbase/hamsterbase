@@ -4,7 +4,7 @@ import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { SettingsGroup } from '@hamsterbase/ui';
+import { SettingsGroup } from '@hamsterbase-modules/ui';
 
 export function ThemePage() {
   const preferences = useService(IPreferencesService);

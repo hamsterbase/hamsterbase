@@ -1,4 +1,4 @@
-import { Divider, EmptyState } from '@hamsterbase/ui';
+import { Divider, EmptyState } from '@hamsterbase-modules/ui';
 import type { ReactNode } from 'react';
 import { cx } from '@/base/styles/cx';
 import { libraryStyles } from '@/library/view/shared/styles/libraryStyles';

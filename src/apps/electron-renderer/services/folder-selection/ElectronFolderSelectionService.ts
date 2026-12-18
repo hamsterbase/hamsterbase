@@ -1,6 +1,6 @@
 import { Emitter } from '@hamsterbase/foundation/event';
-import { errorMessage } from '@/base/utils/error';
-import type { RecentFolder } from '@/core/folderLibrary';
+import { errorMessage } from '@hamsterbase/base';
+import type { RecentFolder } from '@hamsterbase/library';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import type { FolderSelectionService } from './folderSelectionService';
 

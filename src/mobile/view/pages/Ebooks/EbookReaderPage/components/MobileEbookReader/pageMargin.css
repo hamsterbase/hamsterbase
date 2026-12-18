@@ -1,0 +1,70 @@
+.m-book-chapter,
+.m-book-device,
+.m-book-page-number {
+  position: absolute;
+  font:
+    11px/16px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(var(--hb-muted-rgb, 100, 103, 99));
+}
+.m-book-chapter {
+  display: var(--chapter-display, block);
+  top: 1px;
+  left: 18px;
+  right: 18px;
+}
+.m-book-device,
+.m-book-page-number {
+  bottom: 0;
+  max-width: 45%;
+}
+.m-book-page-number {
+  display: var(--page-number-display, block);
+  right: 18px;
+}
+.m-book-device {
+  display: var(--chapter-display, block);
+  left: 18px;
+}
+.m-book-battery {
+  position: relative;
+  margin-left: 8px;
+  padding-left: 21px;
+}
+.m-book-battery::before,
+.m-book-battery::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.m-book-battery::before {
+  left: 0;
+  width: 16px;
+  height: 9px;
+  border: 1px solid;
+  border-radius: 2px;
+  padding: 1px;
+  box-sizing: border-box;
+  background: linear-gradient(currentColor, currentColor) left center / var(--battery-level) 100%
+    no-repeat content-box;
+}
+.m-book-battery::after {
+  left: 17px;
+  width: 1px;
+  height: 3px;
+  background: currentColor;
+}
+.m-book-chapter.is-floating {
+  top: -17px;
+}
+.m-book-device.is-floating,
+.m-book-page-number.is-floating {
+  border-radius: 5px;
+  padding-inline: 4px;
+  background: rgba(var(--hb-canvas-rgb, 255, 255, 255), 0.9);
+}

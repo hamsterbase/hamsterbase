@@ -1,12 +1,14 @@
 import { ICommandService } from '@hamsterbase/foundation/commands';
-import { Button, Input, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { Button, Input, SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import { errorMessage } from '@/base/utils/error';
-import { GoogleOAuthCancelledError } from '@/core/googleDrive';
-import { shortGoogleDriveRootId } from '@/core/googleDriveFormSchema';
-import type { GoogleDriveConnectionConfig } from '@/core/storageConnection';
+import { errorMessage } from '@hamsterbase/base';
+import {
+  GoogleOAuthCancelledError,
+  shortGoogleDriveRootId,
+  type GoogleDriveConnectionConfig,
+} from '@hamsterbase/library';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { ILibraryService } from '@/services/library/common/libraryService';
 

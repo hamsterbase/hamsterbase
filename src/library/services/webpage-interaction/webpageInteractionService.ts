@@ -1,8 +1,8 @@
+import type { WebpageId } from '@hamsterbase/domain';
 import type { ReaderTranslation } from '@/base/webpage-translation/readerTranslation';
-import type { WebpageId } from '@/core/domainTypes';
 import { RawContextKey } from '@hamsterbase/foundation/contextkey';
 import type { Event } from '@hamsterbase/foundation/event';
-import { ViewId } from '@/library/workbench/views/viewsService';
+import { ViewId } from '@hamsterbase/workbench';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
 

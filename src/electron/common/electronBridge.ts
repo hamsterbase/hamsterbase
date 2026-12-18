@@ -1,25 +1,26 @@
+import type { DocumentChangeScope, WebpageSnapshotFormat } from '@hamsterbase/domain';
 import type { ClipboardService } from '@/platform/clipboard/common/clipboardService';
 import type {
   AppUpdateCommands,
   AppUpdateState,
 } from '@/platform/app-update/common/appUpdateService';
 import type {
+  BackgroundDownloadKind,
   FolderCreation,
   FolderWindowTarget,
   FolderSyncState,
   RecentFolder,
-} from '@/core/folderLibrary';
+  S3ConnectionConfig,
+  GoogleDriveRemoteLibrarySummary,
+  GoogleDriveTokens,
+  LibraryDocuments,
+  EbookDocuments,
+} from '@hamsterbase/library';
 import type { InboxServerState } from '@/core/inboxServer';
 import type { LegacyFolderImportState } from '@/core/legacyFolderImport';
 import type { DesktopPreferencesState } from '@/core/desktopPreferences';
-import type { WebpageSnapshotFormat } from '@/core/documentModels';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
-import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
-import type {
-  DocumentChangeScope,
-  LibraryDocuments,
-} from '@/services/synapse/common/libraryDocuments';
+import type { LibraryConnection, LibraryConnectionQr } from '@hamsterbase/pairing';
+import type { DocumentCommands } from './documentCommands';
 
 export interface ElectronWebpageSavedEvent {
   readonly source: 'inbox_http' | 'inbox_folder';
@@ -27,7 +28,15 @@ export interface ElectronWebpageSavedEvent {
   readonly count: number;
 }
 
-export type FolderChange = 'libraries' | 'sync' | { documents: DocumentChangeScope } | 'target';
+export type FolderChange =
+  | 'libraries'
+  | 'sync'
+  | { documents: DocumentChangeScope }
+  | 'target'
+  | { ebooks: { initialSyncComplete: boolean } };
+
+/** 经 IPC 调用的电子书命令；变更通知走 onChange 的 ebooks 事件。 */
+export type ElectronEbookCommands = Omit<EbookDocuments, 'onDidChange'>;
 export type DesktopChange =
   | FolderChange
   | { update: AppUpdateState }
@@ -52,7 +61,8 @@ export interface ElectronBridge {
   readonly runtime: ElectronRuntime;
   readonly clipboard: Pick<ClipboardService, 'writeText'>;
   readonly folders: ElectronFolderCommands;
-  readonly documents: LibraryDocuments;
+  readonly documents: DocumentCommands<LibraryDocuments>;
+  readonly ebooks: DocumentCommands<ElectronEbookCommands>;
   readonly updates: AppUpdateCommands & {
     getState(): Promise<AppUpdateState>;
     onChange(listener: (state: AppUpdateState) => void): () => void;
@@ -68,6 +78,7 @@ export interface ElectronBridge {
   };
   readonly window: ElectronWindowCommands & {
     onFullScreenChange(listener: (fullScreen: boolean) => void): () => void;
+    onBeforeQuit(listener: () => Promise<void>): () => void;
   };
   onWebpageSaved(listener: (event: ElectronWebpageSavedEvent) => void): () => void;
   onChange(listener: (change: FolderChange) => void): () => void;
@@ -113,13 +124,19 @@ export interface ElectronFolderCommands {
   picker(page?: 'new'): Promise<void>;
   close(): Promise<void>;
   reveal(folder?: string): Promise<void>;
-  setBackgroundDownload(enabled: boolean): Promise<void>;
+  setBackgroundDownload(kind: BackgroundDownloadKind, enabled: boolean): Promise<void>;
   rename(name: string): Promise<void>;
   reauthorizeGoogleDrive(tokens: GoogleDriveTokens): Promise<void>;
   syncState(): Promise<FolderSyncState>;
   sync(): Promise<void>;
   syncCloud(): Promise<void>;
-  setSyncPaused(paused: boolean): Promise<void>;
+  networkChanged(state: {
+    readonly online: boolean;
+    readonly type: 'wifi' | 'ethernet' | 'cellular' | 'unknown';
+    readonly reconnected?: boolean;
+  }): Promise<void>;
+  requestSync(reason?: 'foreground' | 'network-online' | 'tab'): Promise<void>;
+  setSyncPaused(paused: boolean, syncOnResume: boolean): Promise<void>;
   cacheBytes(): Promise<number>;
   connection(): Promise<LibraryConnection>;
   connectionQr(): Promise<LibraryConnectionQr>;

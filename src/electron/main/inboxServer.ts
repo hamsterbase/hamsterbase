@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import path from 'node:path';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import {
   DEFAULT_INBOX_SERVER_PORT,
   MAX_INBOX_SERVER_PORT,
@@ -12,8 +12,9 @@ import {
   isBrowserBlockedPort,
   type InboxServerState,
 } from '@/core/inboxServer';
-import { missing, readJson, writeJson } from './folderFiles';
-import { InvalidSnapshotContentError, type DirectImportResult } from './importInboxWebpage';
+import { InvalidSnapshotContentError } from '@hamsterbase/domain';
+import { missing, readJson, writeJson } from '@hamsterbase/library/node';
+import type { DirectImportResult } from './importInboxWebpage';
 
 const MAX_BODY_BYTES = 100 * 1024 * 1024;
 const MAX_CONCURRENT_UPLOADS = 4;

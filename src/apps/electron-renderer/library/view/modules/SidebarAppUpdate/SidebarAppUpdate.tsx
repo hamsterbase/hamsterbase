@@ -1,11 +1,11 @@
-import { Button } from '@hamsterbase/ui';
+import { Button } from '@hamsterbase-modules/ui';
 import { CircleArrowDown } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { cx } from '@/base/styles/cx';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { contentPanel } from '@/library/view/shared/styles/contentPanel';
 import {
   IAppUpdateService,

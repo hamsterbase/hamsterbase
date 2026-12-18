@@ -1,12 +1,12 @@
+import { webpageDomain } from '@hamsterbase/domain';
 import { useId } from 'react';
 import { FileText, Link2 } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { cx } from '@/base/styles/cx';
-import { webpageDomain } from '@/core/filter/webpageRules';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { searchStyles } from '@/library/view/overlays/DesktopSearchDialog/styles/searchStyles';
 import { SearchPanel } from '@/library/view/overlays/DesktopSearchDialog/components/SearchPanel/SearchPanel';
 import { SearchShortcutBar } from '@/library/view/overlays/DesktopSearchDialog/components/SearchShortcutBar/SearchShortcutBar';

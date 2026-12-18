@@ -1,0 +1,4 @@
+# Generated from 'DEPS'
+build_with_chromium = false
+checkout_android = false
+checkout_skia = true

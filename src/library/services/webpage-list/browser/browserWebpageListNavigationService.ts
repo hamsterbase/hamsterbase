@@ -7,8 +7,6 @@ import {
 import {
   WebpageListFocus,
   WebpageListHasCurrent,
-  WebpageListHasNext,
-  WebpageListHasPrevious,
   type WebpageListNavigationService,
   type WebpageListNavigationState,
 } from '@/library/services/webpage-list/common/webpageListNavigationService';
@@ -20,8 +18,6 @@ export class BrowserWebpageListNavigationService implements WebpageListNavigatio
   readonly _serviceBrand = undefined;
 
   private readonly focusContext: IContextKey<boolean>;
-  private readonly hasNextContext: IContextKey<boolean>;
-  private readonly hasPreviousContext: IContextKey<boolean>;
   private readonly hasCurrentContext: IContextKey<boolean>;
   private readonly changeEmitter = new Emitter<void>();
   readonly onDidChange = this.changeEmitter.event;
@@ -33,8 +29,6 @@ export class BrowserWebpageListNavigationService implements WebpageListNavigatio
 
   constructor(@IContextKeyService private readonly contextKeyService: ContextKeyService) {
     this.focusContext = WebpageListFocus.bindTo(contextKeyService);
-    this.hasNextContext = WebpageListHasNext.bindTo(contextKeyService);
-    this.hasPreviousContext = WebpageListHasPrevious.bindTo(contextKeyService);
     this.hasCurrentContext = WebpageListHasCurrent.bindTo(contextKeyService);
   }
 
@@ -134,12 +128,10 @@ export class BrowserWebpageListNavigationService implements WebpageListNavigatio
   }
 
   private updateContexts(): void {
-    const index = this.state.cursorId ? this.ids.indexOf(this.state.cursorId) : -1;
+    const { cursorId, focused } = this.state;
     this.contextKeyService.bufferChangeEvents(() => {
-      this.focusContext.set(this.state.focused);
-      this.hasNextContext.set(index >= 0 && index < this.ids.length - 1);
-      this.hasPreviousContext.set(index > 0);
-      this.hasCurrentContext.set(index >= 0);
+      this.focusContext.set(focused);
+      this.hasCurrentContext.set(cursorId !== undefined && this.ids.includes(cursorId));
     });
   }
 }

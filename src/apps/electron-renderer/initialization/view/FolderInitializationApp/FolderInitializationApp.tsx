@@ -1,4 +1,4 @@
-import { Toaster, type ToastStore } from '@hamsterbase/ui';
+import { Toaster, type ToastStore } from '@hamsterbase-modules/ui';
 import { useCallback, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { CreateFolderPage } from '../pages/CreateFolderPage/CreateFolderPage';

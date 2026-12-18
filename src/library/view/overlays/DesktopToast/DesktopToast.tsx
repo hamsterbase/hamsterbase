@@ -1,8 +1,8 @@
-import { Toaster } from '@hamsterbase/ui';
+import { Toaster } from '@hamsterbase-modules/ui';
 import { createPortal } from 'react-dom';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import {
   DESKTOP_TOAST_ID,

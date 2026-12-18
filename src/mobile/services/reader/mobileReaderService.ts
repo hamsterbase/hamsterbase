@@ -1,8 +1,8 @@
+import type { CatalogEntry, WebpageId } from '@hamsterbase/domain';
 import type { Event } from '@hamsterbase/foundation/event';
-import type { CatalogEntry } from '@/core/documentModels';
 import type { ReaderTranslation } from '@/base/webpage-translation/readerTranslation';
-import type { WebpageId } from '@/core/domainTypes';
 import type { WebpageResourcePhase } from '@/services/webpage/common/webpageService';
+import type { EbookReaderSession } from '@/services/ebook/common/EbookReaderSession';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 import type { MobileReaderAnnotations } from './MobileReaderAnnotations';
 
@@ -37,6 +37,7 @@ export interface MobileReaderService {
   openTranslationSettings(): void;
   setPreferredMode(mode: MobileReaderMode): void;
   setChromeHidden(hidden: boolean): void;
+  attachEbookPaging(session: EbookReaderSession): () => void;
   attachFrame(
     frame: HTMLIFrameElement,
     documentUrl: string,

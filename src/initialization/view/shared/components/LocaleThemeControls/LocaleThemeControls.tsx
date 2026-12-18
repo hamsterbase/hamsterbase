@@ -2,7 +2,7 @@ import { languageOptions } from '@/base/locales/common/locale';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { IconButton, Menu } from '@hamsterbase/ui';
+import { IconButton, Menu } from '@hamsterbase-modules/ui';
 import { BookOpen, Check, Languages, Monitor, Moon, Sun } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { onboardingStyles } from '@/initialization/view/shared/styles/onboardingStyles';

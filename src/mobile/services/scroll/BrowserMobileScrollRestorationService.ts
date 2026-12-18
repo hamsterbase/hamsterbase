@@ -45,6 +45,10 @@ export class BrowserMobileScrollRestorationService implements MobileScrollRestor
     };
   };
 
+  getSavedScrollTop(): number {
+    return this.positions.get(this.routerService.location.key) ?? 0;
+  }
+
   private remember(key: string, top: number): void {
     this.positions.delete(key);
     this.positions.set(key, top);

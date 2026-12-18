@@ -1,14 +1,18 @@
-import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
+import { SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui-mobile';
 import { useCallback, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { formatBytes } from '@/base/utils/formatBytes';
-import { GoogleOAuthCancelledError } from '@/core/googleDrive';
-import { shortGoogleDriveRootId } from '@/core/googleDriveFormSchema';
+import {
+  type BackgroundDownloadKind,
+  GoogleOAuthCancelledError,
+  shortGoogleDriveRootId,
+} from '@hamsterbase/library';
+import { folderSyncLabel } from '@/core/folderSyncLabel';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import { IMobileLaunch } from '@/mobile/services/launch/mobileLaunch';
 import {
@@ -33,7 +37,7 @@ export function LibrarySettingsPage() {
   const [connectOpen, setConnectOpen] = useState(false);
   const [reauthorizing, setReauthorizing] = useState(false);
   const [syncingRequest, setSyncingRequest] = useState(false);
-  const [togglingDownload, setTogglingDownload] = useState(false);
+  const [togglingDownload, setTogglingDownload] = useState({ webpages: false, ebooks: false });
   const [deleting, setDeleting] = useState(false);
   const reauthAbortRef = useRef<AbortController>(undefined);
 
@@ -145,15 +149,15 @@ export function LibrarySettingsPage() {
     }
   };
 
-  const handleToggleBackgroundDownload = async (enabled: boolean) => {
-    if (deleting || togglingDownload) return;
-    setTogglingDownload(true);
+  const handleToggleBackgroundDownload = async (kind: BackgroundDownloadKind, enabled: boolean) => {
+    if (deleting || togglingDownload[kind]) return;
+    setTogglingDownload((current) => ({ ...current, [kind]: true }));
     try {
-      await storage.setBackgroundDownload(enabled);
+      await storage.setBackgroundDownload(kind, enabled);
     } catch (cause) {
       toast.show({ variant: 'error', message: errorMessage(cause) });
     } finally {
-      setTogglingDownload(false);
+      setTogglingDownload((current) => ({ ...current, [kind]: false }));
     }
   };
 
@@ -197,19 +201,7 @@ export function LibrarySettingsPage() {
 
   const { status, remaining } = storage.syncState;
   const syncActive = syncingRequest || status === 'syncing';
-  const syncStatusLabel = localize(
-    status === 'error'
-      ? 'library.syncError'
-      : status === 'syncing'
-        ? 'library.syncing'
-        : status === 'pending'
-          ? 'folder.pending'
-          : status === 'local'
-            ? 'folder.local'
-            : storage.backgroundDownload
-              ? 'folder.ready'
-              : 'folder.onDemandReady',
-  );
+  const syncStatusLabel = folderSyncLabel({ status, remaining }, storage.backgroundDownload);
 
   const googleDriveItems: SettingsItem[] = storage.googleDriveTarget
     ? [
@@ -284,18 +276,26 @@ export function LibrarySettingsPage() {
           }
         >
           {syncStatusLabel}
-          {remaining ? ' · ' + localize('mobile.syncRemaining', { count: remaining }) : ''}
         </span>
       ),
     },
     {
-      id: 'auto-download',
+      id: 'webpage-download',
       type: 'switch',
-      title: localize('mobile.autoDownload'),
-      description: localize('mobile.autoDownloadHint'),
-      checked: storage.backgroundDownload,
-      disabled: deleting || togglingDownload,
-      onChange: (enabled) => void handleToggleBackgroundDownload(enabled),
+      title: localize('mobile.webpageDownload'),
+      description: localize('mobile.webpageDownloadHint'),
+      checked: storage.backgroundDownload.webpages,
+      disabled: deleting || togglingDownload.webpages,
+      onChange: (enabled) => void handleToggleBackgroundDownload('webpages', enabled),
+    },
+    {
+      id: 'ebook-download',
+      type: 'switch',
+      title: localize('mobile.ebookDownload'),
+      description: localize('mobile.ebookDownloadHint'),
+      checked: storage.backgroundDownload.ebooks,
+      disabled: deleting || togglingDownload.ebooks,
+      onChange: (enabled) => void handleToggleBackgroundDownload('ebooks', enabled),
     },
     {
       id: 'sync-now',

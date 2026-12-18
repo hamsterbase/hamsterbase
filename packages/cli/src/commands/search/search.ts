@@ -1,5 +1,6 @@
+import { webpageDomain } from '@hamsterbase/domain';
 import type { CAC } from 'cac';
-import { WebpageSearchIndex } from '@/core/webpageSearch';
+import { WebpageSearchIndex } from '@hamsterbase-modules/search';
 import { catalogEntries, runWithLibrary, type LibraryOptions } from '../../library';
 
 export function registerSearch(cli: CAC) {
@@ -8,7 +9,7 @@ export function registerSearch(cli: CAC) {
     .action((query: string, options: LibraryOptions) =>
       runWithLibrary(options, async (documents) => {
         const entries = await catalogEntries(documents);
-        return new WebpageSearchIndex(entries).search(query, entries.length);
+        return new WebpageSearchIndex(entries, webpageDomain).search(query, entries.length);
       }),
     );
 }

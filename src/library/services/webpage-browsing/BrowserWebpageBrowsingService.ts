@@ -1,21 +1,23 @@
 import {
+  DEFAULT_WEBPAGE_SORT,
+  evaluateSmartView,
+  normalizeWebpageSort,
+  SMART_VIEW_SCHEMA_VERSION,
+  SmartViewMemberLock,
+  sortCatalogEntries,
+  ToReadSnapshot,
+  type CatalogEntry,
+  type SmartView,
+  type ViewMatches,
+  type WebpageSort,
+} from '@hamsterbase/domain';
+import { localize } from '@/base/locales/nls';
+import {
   ISmartViewService,
   type SmartViewService,
 } from '@/services/smart-view/common/smartViewService';
-import { evaluateSmartView, type ViewMatches } from '@/core/filter/evaluateSmartView';
-import { ToReadSnapshot } from '@/core/filter/toReadSnapshot';
-import { SMART_VIEW_SCHEMA_VERSION, type SmartView } from '@/core/smartViewModels';
-import {
-  DEFAULT_WEBPAGE_SORT,
-  normalizeWebpageSort,
-  sortCatalogEntries,
-  webpageSortKey,
-  type WebpageSort,
-} from '@/core/webpageSort';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { RunOnceScheduler } from '@hamsterbase/foundation/async';
-import type { CatalogEntry } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
 import {
   IWebpageService,
   type WebpageService,
@@ -33,12 +35,13 @@ import {
   desktopWebpagePath,
   getDesktopWebpageScope,
 } from '@/library/services/desktop-routes/desktopRoutes';
-import { ILayoutService, type LayoutService } from '@/library/workbench/layout/layoutService';
 import {
+  ILayoutService,
+  type LayoutService,
   INavigationService,
   type NavigationLocation,
   type NavigationService,
-} from '@/library/workbench/navigation/navigationService';
+} from '@hamsterbase/workbench';
 import type { WebpageBrowsingService, WebpageBrowsingState } from './webpageBrowsingService';
 
 export class BrowserWebpageBrowsingService extends Disposable implements WebpageBrowsingService {
@@ -67,13 +70,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
   private reportedIds: readonly string[] = [];
   private reportedSelectedId: string | undefined;
   private items: WebpageServiceState['items'] | undefined;
-  private lockedView?: {
-    readonly viewId: string;
-    readonly rule: string;
-    sortKey: string;
-    order: WebpageId[];
-    readonly retained: Set<WebpageId>;
-  };
+  private readonly memberLock = new SmartViewMemberLock();
 
   constructor(
     @ISmartViewService private readonly smartViews: SmartViewService,
@@ -114,7 +111,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     const scope = getDesktopWebpageScope(location.search);
     if (desktopWebpageListPath(scope) !== desktopWebpageListPath(this.current.scope)) {
       this.scopeChanged = true;
-      this.lockedView = undefined;
+      this.memberLock.reset();
       this.inbox = undefined;
       this.current.scope = scope;
     }
@@ -138,7 +135,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
   /** 离开网页库：重置列表导航，并恢复页面内区域的默认状态。 */
   private leave(): void {
     const wasDeleted = this.current.selectedDeleted;
-    this.lockedView = undefined;
+    this.memberLock.reset();
     this.inbox = undefined;
     this.routeWebpageId = undefined;
     this.reportedIds = [];
@@ -177,7 +174,7 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
     const catalogChanged = state.items !== this.items || views !== this.views;
     const needsLock =
       this.onRoute &&
-      ((this.current.scope.kind === 'view' && !this.lockedView) ||
+      ((this.current.scope.kind === 'view' && !this.memberLock.isLocked) ||
         (filter === 'unread' && !this.inbox && state.catalogReady)) &&
       views.ready &&
       state.phase !== 'loading';
@@ -205,14 +202,19 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
           active && matches?.status === 'ok'
             ? { id: active.id, rule: active.rule, items: matches.items }
             : undefined;
-        visible = this.resolveLockedItems(source, state, views.ready, sort);
+        visible = this.memberLock.resolve({
+          source,
+          allItems: state.items,
+          sort,
+          lockEnabled: this.onRoute && views.ready && state.phase !== 'loading',
+        });
       } else if (filter === 'unread') {
         // 刷新页面或后退时，正在阅读的网页即使已打开过也留在列表中。
         const snapshot = this.inbox ?? new ToReadSnapshot(state.items, sort, this.routeWebpageId);
         if (this.onRoute && views.ready && state.catalogReady) this.inbox = snapshot;
         visible = snapshot.update(state.items, sort);
       } else {
-        this.lockedView = undefined;
+        this.memberLock.reset();
         visible = sortCatalogEntries(
           filter === 'favorites' ? state.items.filter((item) => item.isFavorite) : state.items,
           sort,
@@ -278,7 +280,9 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
       const expired =
         previous?.refreshAt !== undefined && (enteringScope || previous.refreshAt <= now);
       const next =
-        !previous || catalogChanged || expired ? evaluateSmartView(view, items, now) : previous;
+        !previous || catalogChanged || expired
+          ? evaluateSmartView(view, items, now, localize)
+          : previous;
       if (
         !catalogChanged &&
         expired &&
@@ -295,63 +299,6 @@ export class BrowserWebpageBrowsingService extends Disposable implements Webpage
       this.matchTimer.schedule(Math.max(0, refreshAt - Date.now()));
     } else this.matchTimer.cancel();
     return membershipChanged;
-  }
-
-  /** 智能视图保留已命中的成员，同时接纳新匹配的网页。 */
-  private resolveLockedItems(
-    source:
-      | { readonly id: string; readonly rule: string; readonly items: readonly CatalogEntry[] }
-      | undefined,
-    state: WebpageServiceState,
-    viewsReady: boolean,
-    sort: WebpageSort,
-  ): readonly CatalogEntry[] {
-    if (!source) {
-      this.lockedView = undefined;
-      return [];
-    }
-    const sortKey = webpageSortKey(sort);
-    if (!this.onRoute || !viewsReady || state.phase === 'loading') {
-      this.lockedView = undefined;
-      return sortCatalogEntries(source.items, sort);
-    }
-    if (
-      !this.lockedView ||
-      this.lockedView.viewId !== source.id ||
-      this.lockedView.rule !== source.rule
-    ) {
-      const sorted = sortCatalogEntries(source.items, sort);
-      const order = sorted.map((item) => item.id);
-      this.lockedView = {
-        viewId: source.id,
-        rule: source.rule,
-        sortKey,
-        order,
-        retained: new Set(order),
-      };
-      return sorted;
-    }
-    const newIds: WebpageId[] = [];
-    for (const item of source.items) {
-      if (!this.lockedView.retained.has(item.id)) {
-        this.lockedView.retained.add(item.id);
-        newIds.push(item.id);
-      }
-    }
-    if (newIds.length > 0) this.lockedView.order.unshift(...newIds);
-    const byId = new Map(state.items.map((item) => [item.id, item]));
-    const visible: CatalogEntry[] = [];
-    for (const id of this.lockedView.order) {
-      const entry = byId.get(id);
-      if (entry) visible.push(entry);
-    }
-    if (this.lockedView.sortKey !== sortKey) {
-      const sorted = sortCatalogEntries(visible, sort);
-      this.lockedView.sortKey = sortKey;
-      this.lockedView.order = sorted.map((item) => item.id);
-      return sorted;
-    }
-    return visible;
   }
 
   /** 无指定网页时优先打开本地可读的第一条，避免只浏览清单就下载正文。 */

@@ -1,6 +1,7 @@
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { ruleFields } from '@hamsterbase/domain';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { localize } from '@/base/locales/nls';
-import { ruleFields, ruleReference } from '@/core/filter/webpageRules';
+import { ruleReference } from '@/core/filter/webpageRules';
 
 export interface MobileViewReferenceSheetProps {
   readonly open: boolean;

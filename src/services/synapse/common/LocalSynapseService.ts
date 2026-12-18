@@ -1,8 +1,23 @@
 import { localize } from '@/base/locales/nls';
-import type { GoogleDriveTokenProvider } from '@/core/googleDrive';
-import { SNAPSHOT_GZIP_MEDIA_TYPES, type StorageConnection } from '@/core/storageConnection';
-import { createGoogleDriveRemote } from './createGoogleDriveRemote';
-import { createS3Remote } from './createS3Remote';
+import { observeCaughtRuntimeError } from '@hamsterbase/base';
+import {
+  type GoogleDriveTokenProvider,
+  type StorageConnection,
+  createGoogleDriveRemote,
+  createS3Remote,
+} from '@hamsterbase/library';
+import { createMemoryObjectStorage } from '@hamsterbase-modules/synapse/providers/object-storage/memory';
+import {
+  createRemoteDomainLibrary,
+  deriveLibraryScope,
+  failedWebpageIds,
+  openDomain,
+  openOrCreateRemote,
+  SNAPSHOT_GZIP_MEDIA_TYPES,
+  type HamsterbaseDomain,
+  type LocalBackend,
+  type ObjectStorage,
+} from '@hamsterbase/domain';
 import type {
   CreateSynapseRequest,
   CreateSynapseResult,
@@ -10,26 +25,20 @@ import type {
   SynapseService,
   SynapseSession,
 } from './synapseService';
-import {
-  createLibrary,
-  deriveLibraryScope,
-  openLibrary,
-  type LibraryClient,
-  type LocalBackend,
-  type ObjectStorage,
-} from '@hamsterbase-vendor/synapse';
-import { createMemoryLocalBackend } from '@hamsterbase-vendor/synapse/providers/local-backend/memory';
-import { createMemoryObjectStorage } from '@hamsterbase-vendor/synapse/providers/object-storage/memory';
-import { SynapseLibraryDocuments } from './SynapseLibraryDocuments';
 
 export abstract class LocalSynapseService implements SynapseService {
   readonly _serviceBrand = undefined;
   private readonly memoryRemotes = new Map<string, ObjectStorage>();
   private session: SynapseSession | undefined;
-  private localBackend: LocalBackend | undefined;
+  private domain?: HamsterbaseDomain;
+
+  constructor(private readonly enableEbooks = false) {}
 
   protected abstract local(libraryScope: string): LocalBackend;
-  protected googleDriveTokenProvider?(libraryScope: string): GoogleDriveTokenProvider;
+  protected googleDriveTokenProvider?(
+    libraryScope: string,
+    signal?: () => AbortSignal,
+  ): GoogleDriveTokenProvider;
   abstract estimateLocalCacheBytes(signal: AbortSignal): Promise<number | undefined>;
 
   getSession(): SynapseSession | undefined {
@@ -38,60 +47,85 @@ export abstract class LocalSynapseService implements SynapseService {
 
   async create(request: CreateSynapseRequest): Promise<CreateSynapseResult> {
     await this.close();
-    const local = createMemoryLocalBackend();
-    try {
-      const created = await createLibrary({
-        providers: { local, remote: this.remote(request.storage) },
-        gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
-      });
-      return {
-        libraryScope: await deriveLibraryScope(created.recoveryPhrase),
-        recoveryPhrase: created.recoveryPhrase,
-      };
-    } finally {
-      await local.dispose();
-    }
+    const created = await createRemoteDomainLibrary({
+      remote: this.remote(request.storage),
+      gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
+    });
+    return {
+      libraryScope: created.scope,
+      recoveryPhrase: created.recoveryPhrase,
+    };
   }
 
   async close(): Promise<void> {
-    this.session = undefined;
-    const localBackend = this.localBackend;
-    this.localBackend = undefined;
-    await localBackend?.dispose();
+    const domain = this.domain;
+    if (!domain) return;
+    // 进度写入失败可以重试。一旦正式关闭，即使释放资源失败，也不能继续返回已经关闭的会话。
+    const release = await domain.prepareClose();
+    try {
+      await domain.close();
+    } finally {
+      release();
+      if (this.domain === domain) {
+        this.session = undefined;
+        this.domain = undefined;
+      }
+    }
   }
 
   async open(request: OpenSynapseRequest): Promise<SynapseSession> {
     await this.close();
     if (!request.recoveryPhrase) throw new Error(localize('error.invalidRecoveryPhrase'));
     const libraryScope = await deriveLibraryScope(request.recoveryPhrase);
-    const local = this.local(libraryScope);
-    try {
-      const options = {
-        providers: { local, remote: this.remote(request.storage, libraryScope) },
-        recoveryPhrase: request.recoveryPhrase,
-        gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
-      } as const;
-      const library: LibraryClient = await openLibrary(options);
-      const webpages = await library.openNamespace('webpages');
-      const session: SynapseSession = {
-        libraryScope,
-        webpages: new SynapseLibraryDocuments(webpages, false, {
-          scope: libraryScope,
-          records: local.records,
-        }),
-      };
-      this.localBackend = local;
-      this.session = session;
-      return session;
-    } catch (error) {
-      await local.dispose().catch(() => undefined);
-      throw error;
-    }
+    const registered = request.libraryScope === libraryScope;
+    const domain = await openDomain({
+      sync: { concurrency: 6, interval: 0 },
+      cache: { maxBytes: 500 * 1024 ** 2 },
+      local: this.local(libraryScope),
+      remote: (signal) => this.remote(request.storage, libraryScope, signal),
+      verify:
+        registered && request.storage.kind !== 'google-drive' ? openOrCreateRemote : undefined,
+      gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
+      recoveryPhrase: request.recoveryPhrase,
+      ebooks: this.enableEbooks,
+      translate: localize,
+      onUnexpectedError: observeCaughtRuntimeError,
+    });
+    const session: SynapseSession = {
+      libraryScope,
+      webpages: domain.webpages,
+      ebooks: domain.ebooks,
+      uploadSignal: () => domain.signal,
+      lifecycle: domain.lifecycle,
+      requestSync: (reason) => domain.requestSync(reason),
+      onSyncStateChange: (listener) => {
+        listener({
+          activity: domain.syncState.activity,
+          error: domain.syncState.error,
+          failedWebpageIds: failedWebpageIds(domain.syncState),
+        });
+        return domain.onSyncStateChange((snapshot) =>
+          listener({
+            activity: snapshot.activity,
+            error: snapshot.error,
+            failedWebpageIds: snapshot.failedWebpageIds,
+          }),
+        );
+      },
+      onDocumentsChanged: (listener) => domain.webpages.onDocumentsChanged(listener),
+    };
+    this.domain = domain;
+    this.session = session;
+    return session;
   }
 
-  private remote(storage: StorageConnection, libraryScope?: string): ObjectStorage {
+  private remote(
+    storage: StorageConnection,
+    libraryScope?: string,
+    signal?: () => AbortSignal,
+  ): ObjectStorage {
     if (storage.kind === 's3') {
-      return createS3Remote(storage);
+      return createS3Remote(storage, { signal });
     }
     if (storage.kind === 'google-drive') {
       if (!libraryScope || !this.googleDriveTokenProvider) {
@@ -99,7 +133,8 @@ export abstract class LocalSynapseService implements SynapseService {
       }
       return createGoogleDriveRemote(
         storage.config.rootId,
-        this.googleDriveTokenProvider(libraryScope),
+        this.googleDriveTokenProvider(libraryScope, signal),
+        { signal },
       );
     }
     if (storage.kind !== 'memory') throw new Error(localize('error.folderWindowRequired'));

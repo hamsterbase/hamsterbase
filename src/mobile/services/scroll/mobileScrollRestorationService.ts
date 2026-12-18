@@ -7,6 +7,8 @@ export interface MobileScrollRestorationService {
    * 返回的函数解除绑定；引用保持不变，可直接传给 `ref`。
    */
   readonly bindScrollContainer: (element: HTMLElement | null) => (() => void) | undefined;
+  /** 读取当前历史记录保存的滚动位置；无记录时返回 0。 */
+  getSavedScrollTop(): number;
 }
 
 export const IMobileScrollRestorationService = createDecorator<MobileScrollRestorationService>(

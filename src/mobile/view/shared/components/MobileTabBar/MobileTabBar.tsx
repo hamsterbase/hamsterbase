@@ -1,8 +1,9 @@
-import { BottomNav } from '@hamsterbase/ui/mobile';
+import type { MessageKey } from '@/base/locales/common/messages';
+import { BottomNav } from '@hamsterbase-modules/ui-mobile';
 import { Inbox, Library, Settings, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { localize, type MessageKey } from '@/base/locales/nls';
+import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { ILibraryService } from '@/services/library/common/libraryService';

@@ -14,7 +14,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { Link, Outlet, useLinkClickHandler, useLocation } from 'react-router';
-import { SidebarGroup } from '@hamsterbase/ui';
+import { SidebarGroup } from '@hamsterbase-modules/ui';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import {
   DESKTOP_SETTINGS_DESKTOP_PATH,

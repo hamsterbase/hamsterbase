@@ -1,4 +1,4 @@
-import { IconButton, ResizeHandle } from '@hamsterbase/ui';
+import { IconButton, ResizeHandle } from '@hamsterbase-modules/ui';
 import { PanelLeft } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { SidebarLayoutContext } from '@/library/view/shared/hooks/useSidebarLayout';

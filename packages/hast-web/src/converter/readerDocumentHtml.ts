@@ -1,4 +1,4 @@
-import hastStyle from '@hamsterbase-vendor/hast/style.css?inline';
+import hastStyle from '@hamsterbase-modules/hast/style.css?inline';
 import themeStyle from '@/base/styles/theme.css?inline';
 import readerStyle from '@/base/webpage-reader/readerDocument.css?inline';
 

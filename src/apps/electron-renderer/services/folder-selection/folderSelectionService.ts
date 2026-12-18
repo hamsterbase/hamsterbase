@@ -1,6 +1,6 @@
 import type { Event } from '@hamsterbase/foundation/event';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
-import type { RecentFolder } from '@/core/folderLibrary';
+import type { RecentFolder } from '@hamsterbase/library';
 
 export interface FolderSelectionService {
   readonly recent: readonly RecentFolder[];

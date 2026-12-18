@@ -1,3 +1,4 @@
+import { modulePackageAliases, sourcePackageAliases } from '../../sourcePackages';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -7,10 +8,8 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@', replacement: path.join(app, 'src') },
-      {
-        find: /^@hamsterbase-vendor\/([^/]+)/,
-        replacement: path.join(app, 'packages/hamsterbase-vendor/$1/src'),
-      },
+      ...sourcePackageAliases,
+      ...modulePackageAliases,
     ],
   },
   // Loro 的 Node 入口从自己的 npm 包加载 WASM。

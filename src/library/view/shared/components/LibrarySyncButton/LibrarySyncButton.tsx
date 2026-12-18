@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { IconButton, Spinner } from '@hamsterbase/ui';
+import { IconButton, Spinner } from '@hamsterbase-modules/ui';
 import { RefreshCw } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { useService } from '@/base/react/useService';

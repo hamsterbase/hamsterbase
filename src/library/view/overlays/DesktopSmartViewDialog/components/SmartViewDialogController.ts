@@ -1,4 +1,12 @@
 import {
+  evaluateSmartView,
+  ruleStarters,
+  SMART_VIEW_SCHEMA_VERSION,
+  type SmartView,
+  type SmartViewInput,
+  type ViewMatches,
+} from '@hamsterbase/domain';
+import {
   IClipboardService,
   type ClipboardService,
 } from '@/platform/clipboard/common/clipboardService';
@@ -6,14 +14,8 @@ import { ICommandService } from '@hamsterbase/foundation/commands';
 import { RunOnceScheduler } from '@hamsterbase/foundation/async';
 import { toDisposable } from '@hamsterbase/foundation/lifecycle';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import { evaluateSmartView, type ViewMatches } from '@/core/filter/evaluateSmartView';
-import { ruleStarters, smartViewAiPrompt } from '@/core/filter/webpageRules';
-import {
-  SMART_VIEW_SCHEMA_VERSION,
-  type SmartView,
-  type SmartViewInput,
-} from '@/core/smartViewModels';
+import { errorMessage } from '@hamsterbase/base';
+import { smartViewAiPrompt } from '@/core/filter/webpageRules';
 import {
   ISmartViewService,
   type SmartViewService,
@@ -25,13 +27,11 @@ import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand
 import {
   INavigationService,
   type NavigationService,
-} from '@/library/workbench/navigation/navigationService';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
-import {
+  DesktopOverlayController,
   IDesktopOverlayService,
   type DesktopOverlayInitOptions,
   type DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+} from '@hamsterbase/workbench';
 
 type SmartViewDraft = Pick<SmartViewInput, 'name' | 'description' | 'rule'>;
 
@@ -95,6 +95,8 @@ export class SmartViewDialogController extends DesktopOverlayController {
         sortOrder: this.original?.sortOrder,
       },
       this.items,
+      Date.now(),
+      localize,
     );
     if (matches.refreshAt !== undefined) {
       this.matchTimer.schedule(Math.max(0, matches.refreshAt - Date.now()));

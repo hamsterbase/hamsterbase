@@ -1,15 +1,15 @@
-import { Select, Sheet } from '@hamsterbase/ui/mobile';
+import {
+  compareAnnotations,
+  displayAnnotationColor,
+  webpageAnnotationColors,
+  type WebpageAnnotationColor,
+} from '@hamsterbase/domain';
+import { Select, Sheet } from '@hamsterbase-modules/ui-mobile';
 import { Copy, Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import {
-  displayAnnotationColor,
-  webpageAnnotationColors,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
-import { compareAnnotations } from '@/core/annotationSort';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptyState/MobileEmptyState';
 import { MobileAnnotationActionSheet } from '../MobileAnnotationActionSheet/MobileAnnotationActionSheet';

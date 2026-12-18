@@ -1,0 +1,15 @@
+{
+  "name": "@hamsterbase/account",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hamsterbase/foundation": "0.1.0",
+    "@noble/hashes": "^2.2.0",
+    "zod": "4.4.3"
+  }
+}

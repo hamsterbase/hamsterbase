@@ -6,8 +6,9 @@ import { localize } from '@/base/locales/nls';
 import {
   formatGoogleDriveRestoreSubtitle,
   googleDriveRestoreFormSchema,
-} from '@/core/googleDriveFormSchema';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
+  type GoogleDriveRemoteLibrarySummary,
+  type GoogleDriveTokens,
+} from '@hamsterbase/library';
 
 /** 移动端从 Google Drive 登录、选择资料库 ID 并编辑本地显示名称的表单区域。 */
 export function MobileGoogleDriveRestoreSection({

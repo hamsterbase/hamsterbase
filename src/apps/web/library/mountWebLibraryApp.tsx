@@ -1,12 +1,12 @@
 import { localize } from '@/base/locales/nls';
-import { encodeLibraryConnectionQr } from '@/core/libraryConnectionQr';
+import { encodeLibraryConnectionQr } from '@hamsterbase/pairing';
 import { mountLibraryWorkbench } from '@/library/mountLibraryWorkbench';
 import type { LibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import { ExperienceStorageSettings } from '@/library/view/shared/components/ExperienceStorageSettings/ExperienceStorageSettings';
 import { GoogleDriveStorageSettings } from '@/library/view/shared/components/GoogleDriveStorageSettings/GoogleDriveStorageSettings';
 import { S3StorageSettings } from '@/library/view/shared/components/S3StorageSettings/S3StorageSettings';
 import { WebpageSyncButton } from '@/library/view/shared/components/WebpageSyncButton/WebpageSyncButton';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
+import { authorizeGoogleDrive } from '@hamsterbase/library';
 import { ExtensionClipContribution } from '../services/ExtensionClipContribution';
 import { LibraryInitialization } from '../services/LibraryInitialization';
 import type { WebLibraryTarget } from '../services/BrowserLaunchService';

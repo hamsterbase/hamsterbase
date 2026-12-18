@@ -1,5 +1,9 @@
-import type { GoogleDriveStorageConnection, S3StorageConnection } from '@/core/storageConnection';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
+import type {
+  GoogleDriveStorageConnection,
+  S3StorageConnection,
+  GoogleDriveRemoteLibrarySummary,
+  GoogleDriveTokens,
+} from '@hamsterbase/library';
 
 export interface S3LibraryConfiguration {
   readonly libraryId: string;

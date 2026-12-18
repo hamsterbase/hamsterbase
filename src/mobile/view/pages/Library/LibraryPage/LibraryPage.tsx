@@ -1,12 +1,13 @@
 import { MobileImportButton } from '@/mobile/view/shared/components/MobileImportButton/MobileImportButton';
-import { BookOpen, ChevronRight, Star } from 'lucide-react';
+import { BookOpen, BookMarked, ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsingService';
-import { mobileCollectionPath } from '@/mobile/services/routes/mobileRoutes';
+import { IEbookService } from '@/services/ebook/common/ebookService';
+import { MOBILE_EBOOKS_PATH, mobileCollectionPath } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileScrollRestorationService } from '@/mobile/services/scroll/mobileScrollRestorationService';
 import { MobileLibraryViewsSection } from './components/MobileLibraryViewsSection/MobileLibraryViewsSection';
 
@@ -18,6 +19,9 @@ export function LibraryPage({ onImport }: { onImport(): void }) {
 
   useWatchEvent(webpageService.onDidChange);
 
+  const ebooks = useService(IEbookService);
+  useWatchEvent(ebooks.onDidChange);
+  const shelf = ebooks.getState();
   const counts = browsingService.getCollectionCounts();
 
   return (
@@ -76,6 +80,31 @@ export function LibraryPage({ onImport }: { onImport(): void }) {
               />
             </span>
           </Link>
+          {ebooks.available && (
+            <Link
+              to={MOBILE_EBOOKS_PATH}
+              className="m-nav-row"
+              data-testid="mobile-collection-ebooks"
+            >
+              <span className="m-nav-row-icon" aria-hidden>
+                <BookMarked size={18} strokeWidth={1.65} />
+              </span>
+              <div className="m-nav-row-body">
+                <div className="m-nav-row-title">{localize('ebook.title')}</div>
+              </div>
+              <span className="m-nav-row-trailing">
+                {shelf.phase === 'ready' && (
+                  <span className="m-nav-row-count">{shelf.items.length}</span>
+                )}
+                <ChevronRight
+                  aria-hidden
+                  size={16}
+                  strokeWidth={1.65}
+                  className="m-nav-row-chevron"
+                />
+              </span>
+            </Link>
+          )}
         </div>
       </section>
 

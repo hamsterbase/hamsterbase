@@ -1,4 +1,4 @@
-import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
+import { SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui-mobile';
 import { ArrowUpRight } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';

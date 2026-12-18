@@ -10,14 +10,22 @@ import type {
 } from './libraryConfiguration';
 import { localize } from '@/base/locales/nls';
 import { hasOwn } from '@/base/utils/hasOwn';
-import { generateGoogleDriveRootId, isValidGoogleDriveRootId } from '@/core/googleDriveFormSchema';
-import { generateRecoveryPhrase } from '@/core/recoveryPhrase';
 import {
+  generateGoogleDriveRootId,
+  isValidGoogleDriveRootId,
+  generateRecoveryPhrase,
   formatGoogleDriveDisplayName,
-  SNAPSHOT_GZIP_MEDIA_TYPES,
   type S3StorageConnection,
-} from '@/core/storageConnection';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
+  type GoogleDriveRemoteLibrarySummary,
+  type GoogleDriveTokens,
+  createGoogleDriveRemote,
+  findGoogleDriveLibraryManifest,
+  listGoogleDriveLibraryManifests,
+  saveGoogleDriveLibraryManifest,
+  updateGoogleDriveLibraryManifestName,
+  createStaticGoogleDriveTokenProvider,
+  createS3Remote,
+} from '@hamsterbase/library';
 import {
   createBrowserGoogleDriveTokenProvider,
   deleteGoogleDriveTokens,
@@ -25,21 +33,12 @@ import {
   writeGoogleDriveTokens,
 } from './googleDriveTokenStore';
 import {
-  createGoogleDriveRemote,
-  findGoogleDriveLibraryManifest,
-  listGoogleDriveLibraryManifests,
-  saveGoogleDriveLibraryManifest,
-  updateGoogleDriveLibraryManifestName,
-} from '@/services/synapse/common/createGoogleDriveRemote';
-import { createStaticGoogleDriveTokenProvider } from '@/services/synapse/common/googleDriveOAuth';
-import { createS3Remote } from '@/services/synapse/common/createS3Remote';
-import {
-  createLibrary,
+  createRemoteDomainLibrary,
   deriveLibraryScope,
   probeObjectStorage,
+  SNAPSHOT_GZIP_MEDIA_TYPES,
   verifyLibrary,
-} from '@hamsterbase-vendor/synapse';
-import { createMemoryLocalBackend } from '@hamsterbase-vendor/synapse/providers/local-backend/memory';
+} from '@hamsterbase/domain';
 
 export const LIBRARY_CONFIGURATION_STORAGE_KEY = 'hamsterbase.configuration.v1';
 export const GOOGLE_DRIVE_LIBRARIES_STORAGE_KEY = 'hamsterbase.google-drive.libraries.v1';
@@ -81,24 +80,12 @@ export class LibraryInitialization implements WebLibraryConfigurationStore {
   async create(request: CreateLibraryRequest): Promise<S3LibraryConfiguration> {
     const { recoveryPhrase, storage } = request;
     const remote = createS3Remote(storage);
-    const local = createMemoryLocalBackend();
-    try {
-      await createLibrary({
-        providers: { local, remote },
-        gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
-        recoveryPhrase,
-      });
-    } catch (error) {
-      // 写入失败不能证明 marker 未提交；短语为本次随机生成，marker 已可读即为上次请求所建。
-      const created = await verifyLibrary({ remote, recoveryPhrase }).then(
-        () => true,
-        () => false,
-      );
-      if (!created) throw error;
-    } finally {
-      await local.dispose();
-    }
-    const libraryScope = await deriveLibraryScope(recoveryPhrase);
+    const { scope: libraryScope } = await createRemoteDomainLibrary({
+      remote,
+      gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
+      recoveryPhrase,
+      allowExisting: true,
+    });
     const configuration: S3LibraryConfiguration = {
       libraryId: localLibraryId(libraryScope),
       libraryScope,
@@ -153,22 +140,12 @@ export class LibraryInitialization implements WebLibraryConfigurationStore {
     await probeObjectStorage(remote);
 
     const recoveryPhrase = generateRecoveryPhrase();
-    const local = createMemoryLocalBackend();
-    try {
-      await createLibrary({
-        providers: { local, remote },
-        gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
-        recoveryPhrase,
-      });
-    } catch (error) {
-      const created = await verifyLibrary({ remote, recoveryPhrase }).then(
-        () => true,
-        () => false,
-      );
-      if (!created) throw error;
-    } finally {
-      await local.dispose();
-    }
+    await createRemoteDomainLibrary({
+      remote,
+      gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
+      recoveryPhrase,
+      allowExisting: true,
+    });
 
     const createdAt = request.createdAt ?? Date.now();
     await saveGoogleDriveLibraryManifest(

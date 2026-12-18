@@ -7,8 +7,12 @@ import {
   type AnnotationListView,
   type WebpageInteractionService,
 } from '@/library/services/webpage-interaction/webpageInteractionService';
-import { ILayoutService, type LayoutService } from '@/library/workbench/layout/layoutService';
-import { IViewsService, type ViewsService } from '@/library/workbench/views/viewsService';
+import {
+  ILayoutService,
+  type LayoutService,
+  IViewsService,
+  type ViewsService,
+} from '@hamsterbase/workbench';
 
 /**
  * 批注列表视图：把目标卡片滚动到可见区域，只滚动列表本身。

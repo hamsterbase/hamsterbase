@@ -1,0 +1,40 @@
+{
+  "name": "@hamsterbase-modules/ebook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Worker-based PDF, EPUB, TXT and Kindle reader with a headless rendering API.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": "./src/interface.d.ts",
+    "./node": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/node.js"
+    },
+    "./internal": "./lib/internal.js",
+    "./internal-types": "./src/client/index.ts",
+    "./worker.js": "./lib/ebook.worker.js",
+    "./pdf-worker.js": "./lib/pdf.worker.js",
+    "./pdfium.wasm": "./lib/pdfium.wasm",
+    "./pdfium-range.wasm": "./lib/pdfium-range.wasm"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "build": "node scripts/build.mjs",
+    "build:pdfium": "bash pdfium/build.sh"
+  },
+  "dependencies": {
+    "@embedpdf/pdfium": "2.15.1",
+    "@noble/hashes": "^2.2.0",
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "binaryen": "123.0.0",
+    "esbuild": "0.28.2",
+    "typescript": "~6.0.3"
+  }
+}

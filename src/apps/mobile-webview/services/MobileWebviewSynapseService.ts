@@ -1,19 +1,28 @@
+import { encodeLibraryConnectionQr } from '@hamsterbase/pairing';
+import type { DocumentChangeScope } from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { localize } from '@/base/locales/nls';
+import {
+  type BackgroundDownloadKind,
+  authorizeGoogleDrive,
+  FolderLibrary,
+  inspectFolderLibrary,
+  folderReplicaStorage,
+} from '@hamsterbase/library';
 import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
-import { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
-import { inspectFolderLibrary } from '@/services/synapse/common/folderLibraryConfig';
-import { folderReplicaStorage } from '@/services/synapse/common/folderReplicaStorage';
-import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
 import { mobileS3Transport } from '@/services/synapse/common/mobileS3Transport';
-import type { SynapseService, SynapseSession } from '@/services/synapse/common/synapseService';
+import {
+  folderSyncEvents,
+  type SynapseService,
+  type SynapseSession,
+} from '@/services/synapse/common/synapseService';
 import type { PrivateLibraryEntry } from './privateLibraryRegistry';
 
 export class MobileWebviewSynapseService implements SynapseService, MobileLibraryStorage {
   readonly _serviceBrand = undefined;
   private library?: FolderLibrary;
+  private active = true;
   private session?: SynapseSession;
   private readonly changes = new Emitter<void>();
   private readonly documents = new Emitter<DocumentChangeScope>();
@@ -24,6 +33,7 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     private readonly host: MobileHost,
     private readonly entry: PrivateLibraryEntry,
     readonly deleteLibrary: () => Promise<void>,
+    private readonly waitForImports: () => Promise<void>,
     private readonly onRenamed?: (name: string) => Promise<void>,
   ) {}
 
@@ -46,12 +56,12 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     return this.library?.syncState ?? { status: 'local' as const };
   }
   get backgroundDownload() {
-    return this.library?.info.backgroundDownload ?? false;
+    return this.library?.info.backgroundDownload ?? { webpages: false, ebooks: false };
   }
   get connectionExport() {
     if (this.syncProvider !== 's3') return undefined;
     return {
-      qr: async () => this.instance.connectionQr(),
+      qr: async () => encodeLibraryConnectionQr(this.instance.connectionDetails()),
       load: async () => this.instance.connectionDetails(),
     };
   }
@@ -74,14 +84,25 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
         if (scope) this.documents.fire(scope);
         this.changes.fire();
       },
-      (callback) => {
-        const timer = setInterval(callback, 60_000);
-        return () => clearInterval(timer);
-      },
+      { sync: { concurrency: 3, interval: 60_000 }, cache: { maxBytes: 1024 ** 3 } },
       mobileS3Transport(this.host),
       this.host.searchIndex?.bind(this.host, this.entry.libraryId),
+      true,
     );
-    this.session = { libraryScope: this.library.scope, webpages: this.library.documents };
+    const library = this.library;
+    library.setActive(this.active);
+    library.lifecycle.register({
+      beforeSync: this.waitForImports,
+      beforeClose: this.waitForImports,
+    });
+    this.session = {
+      libraryScope: library.scope,
+      webpages: library.documents,
+      ebooks: library.ebooks,
+      ...folderSyncEvents(this),
+      lifecycle: library.lifecycle,
+      requestSync: (reason) => library.requestSync(reason),
+    };
     return this.session;
   }
   async size() {
@@ -97,8 +118,8 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
   sync() {
     return this.library?.sync() ?? Promise.resolve();
   }
-  setBackgroundDownload(enabled: boolean) {
-    return this.instance.setBackgroundDownload(enabled);
+  setBackgroundDownload(kind: BackgroundDownloadKind, enabled: boolean) {
+    return this.instance.setBackgroundDownload(kind, enabled);
   }
   async renameLibrary(name: string) {
     await this.instance.renameLocal(name);
@@ -115,8 +136,12 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     await this.instance.reauthorizeGoogleDrive(tokens);
     this.changes.fire();
   }
-  flushPreferences() {
-    return this.instance.flushPreferences();
+  flushLocal() {
+    return this.instance.flushLocal();
+  }
+  setActive(active: boolean) {
+    this.active = active;
+    this.library?.setActive(active);
   }
   async confirmDeletion() {
     // 同时核对登记与磁盘，配置损坏或缺失时也不能当作纯本地库静默删除。
@@ -128,12 +153,12 @@ export class MobileWebviewSynapseService implements SynapseService, MobileLibrar
     )
       await this.instance.confirmUploaded();
   }
-  pauseAndAbortCloud() {
-    return this.library?.pauseAndAbortCloud();
+  prepareClose() {
+    return this.instance.prepareClose();
   }
   async close() {
-    this.session = undefined;
     await this.library?.close();
+    this.session = undefined;
     this.library = undefined;
   }
 }

@@ -1,16 +1,20 @@
+import {
+  normalizeHttpUrlInput,
+  parseHttpUrl,
+  splitUrlForDisplay,
+  type CatalogEntry,
+} from '@hamsterbase/domain';
 import { ICommandService } from '@hamsterbase/foundation/commands';
-import { IconButton, InlineEdit } from '@hamsterbase/ui';
+import { IconButton, InlineEdit } from '@hamsterbase-modules/ui';
 import { Download, ExternalLink } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { formatBytes } from '@/base/utils/formatBytes';
-import { normalizeHttpUrlInput, parseHttpUrl, splitUrlForDisplay } from '@/core/webpageUrl';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
-import type { CatalogEntry } from '@/core/documentModels';
 import { WebpageTags } from '@/library/view/modules/DesktopDetailsSidebar/components/WebpageTags/WebpageTags';
 import { webpageInfoStyles } from '@/library/view/modules/DesktopDetailsSidebar/styles/webpageInfoStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';

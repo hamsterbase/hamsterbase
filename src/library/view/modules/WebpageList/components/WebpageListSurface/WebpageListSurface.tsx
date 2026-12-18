@@ -1,14 +1,14 @@
+import type { WebpageSort } from '@hamsterbase/domain';
 import { FilterEmptyState } from '@/library/view/shared/components/FilterEmptyState/FilterEmptyState';
 import { OPEN_SMART_VIEW_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { Funnel, Library, RefreshCw } from 'lucide-react';
-import { Button, Divider, EmptyState, IconButton, Spinner } from '@hamsterbase/ui';
+import { Button, Divider, EmptyState, IconButton, Spinner } from '@hamsterbase-modules/ui';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
-import type { WebpageSort } from '@/core/webpageSort';
+import { errorMessage } from '@hamsterbase/base';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { useMemo, useState } from 'react';
 import { List } from 'react-window';
@@ -75,7 +75,7 @@ export function WebpageListSurface({
       dateFormatter,
       listFocused: navigationState.focused,
       metrics: viewModel.metrics,
-      onSelect: (id: string) => navigationService.open(id),
+      onSelect: viewModel.open,
       selectedId: navigationState.cursorId,
       titleWidth: Math.max(0, contentWidth - WebpageRowMetrics.titleHorizontalInset),
       webpages,
@@ -83,10 +83,9 @@ export function WebpageListSurface({
     [
       contentWidth,
       dateFormatter,
-      navigationService,
       navigationState.focused,
       navigationState.cursorId,
-      viewModel.metrics,
+      viewModel,
       webpages,
     ],
   );

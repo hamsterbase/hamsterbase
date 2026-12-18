@@ -1,6 +1,6 @@
 import type { ServicesAccessor } from '@hamsterbase/foundation/instantiation';
 import type { ShowToastOptions } from '@/library/services/toast/showToastCommand';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { DesktopToastController } from './components/DesktopToastController';
 
 export type DesktopToastOptions = ShowToastOptions;

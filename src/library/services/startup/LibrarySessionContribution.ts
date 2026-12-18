@@ -1,7 +1,7 @@
 import { localize } from '@/base/locales/nls';
-import { createMemoryStorageConnection } from '@/core/storageConnection';
+import { createMemoryStorageConnection } from '@hamsterbase/library';
 import { ILibraryService, type LibraryService } from '@/services/library/common/libraryService';
-import type { StartupContribution } from '@/library/workbench/contributions/ContributionRegistry';
+import type { StartupContribution } from '@hamsterbase/workbench';
 import { ILibraryLaunch, type LibraryLaunch } from './libraryLaunch';
 
 /** 首屏前恢复 library 会话；体验模式创建内存 library。 */

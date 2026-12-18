@@ -1,10 +1,10 @@
 import { resolve } from 'node:path';
 import {
   catalogEntry,
+  MissingAssetChunkError,
   WebpageNotDownloadedError,
-} from '@/services/synapse/common/libraryDocuments';
-import { MissingAssetChunkError } from '@hamsterbase-vendor/synapse';
-import type { WebpageId } from '@/core/domainTypes';
+  type WebpageId,
+} from '@hamsterbase/domain';
 import type { LocalFolderDocuments } from './folder/LocalFolderDocuments';
 
 export interface LibraryOptions {
@@ -23,9 +23,10 @@ export function libraryDirectory(options: LibraryOptions) {
 export async function runWithLibrary(
   options: LibraryOptions,
   action: (documents: LocalFolderDocuments) => Promise<unknown>,
+  mode: 'read' | 'write' = 'read',
 ) {
   const { withLocalFolderDocuments } = await import('./folder/LocalFolderDocuments');
-  const result = await withLocalFolderDocuments(libraryDirectory(options), action);
+  const result = await withLocalFolderDocuments(libraryDirectory(options), action, mode === 'read');
   console.log(JSON.stringify(result, null, 2));
 }
 
@@ -55,5 +56,5 @@ export async function catalogEntries(documents: LocalFolderDocuments) {
   await documents.sync();
   return (await documents.entries())
     .filter(({ summary }) => summary.isDeleted !== 1)
-    .map(catalogEntry);
+    .map((entry) => catalogEntry(entry));
 }

@@ -1,6 +1,6 @@
-import type { SmartView } from '@/core/smartViewModels';
-import type { CatalogEntry, WebpageAnnotation } from '@/core/documentModels';
-import { MenuId } from '@/library/workbench/actions/menuService';
+import type { CatalogEntry, SmartView } from '@hamsterbase/domain';
+import type { ReaderAnnotation } from '@/core/readerAnnotations';
+import { MenuId } from '@hamsterbase/workbench';
 
 /** 资料库菜单的上下文：打开设置时需要保留返回位置，由菜单所在组件提供。 */
 export interface LibraryMenuContext {
@@ -9,7 +9,7 @@ export interface LibraryMenuContext {
 
 /** 批注卡片菜单的上下文：卡片内的进行中状态与编辑状态由卡片提供。 */
 export interface AnnotationCardMenuContext {
-  readonly annotation: WebpageAnnotation;
+  readonly annotation: Pick<ReaderAnnotation, 'text' | 'note'>;
   readonly busy: boolean;
   /** 在卡片的进行中状态下执行，失败时显示在卡片内。 */
   readonly run: (action: () => Promise<void>) => Promise<void>;

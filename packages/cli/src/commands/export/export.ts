@@ -1,6 +1,6 @@
+import { webpageId } from '@hamsterbase/domain';
 import { open, rm } from 'node:fs/promises';
 import type { CAC } from 'cac';
-import { webpageId } from '@/core/domainTypes';
 import { readLocalSnapshot, runWithLibrary, type LibraryOptions } from '../../library';
 
 export function registerExport(cli: CAC) {

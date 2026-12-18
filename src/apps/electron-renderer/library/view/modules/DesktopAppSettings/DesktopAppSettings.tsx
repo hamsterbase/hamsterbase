@@ -1,9 +1,9 @@
-import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { IDesktopPreferencesService } from '@/apps/electron-renderer/services/desktop-preferences/desktopPreferencesService';

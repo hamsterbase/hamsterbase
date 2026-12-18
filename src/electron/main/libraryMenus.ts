@@ -7,8 +7,8 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import type { RecentFolder } from '@/core/folderLibrary';
+import { errorMessage } from '@hamsterbase/base';
+import type { RecentFolder } from '@hamsterbase/library';
 import type { AppUpdateState } from '@/platform/app-update/common/appUpdateService';
 import type { AppUpdater } from './appUpdater';
 

@@ -1,7 +1,7 @@
-import { Button, Dialog } from '@hamsterbase/ui';
+import { Button, Dialog } from '@hamsterbase-modules/ui';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { trackEvent } from '../analytics';
-import type { SnapshotFormat } from '@hamsterbase-vendor/snapshot-to-html';
+import type { SnapshotFormat } from '@hamsterbase-modules/snapshot-parser';
 import type { ConversionEngine } from '../converter/parseSnapshotInput';
 import { formatMessage, type MessageKey, type SupportedLocale } from '../i18n/messages';
 

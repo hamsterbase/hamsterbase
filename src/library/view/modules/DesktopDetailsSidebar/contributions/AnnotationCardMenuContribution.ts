@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { IInstantiationService } from '@hamsterbase/foundation/instantiation';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import { openDesktopToast } from '@/library/view/overlays/DesktopToast/openDesktopToast';
-import { IMenuService, type MenuService } from '@/library/workbench/actions/menuService';
+import { IMenuService, type MenuService } from '@hamsterbase/workbench';
 
 /** 批注卡片菜单：复制批注、复制备注、编辑备注与删除。 */
 export class AnnotationCardMenuContribution {

@@ -14,7 +14,7 @@ export function registerWebLibraryServices(
   extension: boolean,
 ) {
   const synapse =
-    target.mode === 'normal' ? new BrowserSynapseService() : new MemorySynapseService();
+    target.mode === 'normal' ? new BrowserSynapseService(true) : new MemorySynapseService(true);
   const services = new ServiceCollection();
   if (extension) {
     services.set(IExtensionHostService, new ChromeExtensionHostService());

@@ -8,19 +8,21 @@ import { renderAppRoot } from '@/base/react/renderAppRoot';
 import { ServiceProvider } from '@/base/react/useService';
 import { reportFrontendError } from '@/platform/analytics/common/errorReporter';
 import { RouterProvider } from 'react-router';
-import type { ExternalLibrarySync } from './services/webpage-sync/WebpageSyncTriggersContribution';
 import { createLibraryRouter } from './view/LibraryWorkbench/createLibraryRouter';
 import type { LibraryWorkbenchProps } from './view/LibraryWorkbench/LibraryWorkbench';
-import { IMenuService, type MenuService } from './workbench/actions/menuService';
-import { ContributionRegistry } from './workbench/contributions/ContributionRegistry';
-import { INavigationService } from './workbench/navigation/navigationService';
+import {
+  IMenuService,
+  type MenuService,
+  ContributionRegistry,
+  INavigationService,
+} from '@hamsterbase/workbench';
 import { registerLibraryContributions } from './registerLibraryContributions';
 
 interface LibraryWorkbenchOptions {
   readonly services: IInstantiationService;
   readonly view: LibraryWorkbenchProps;
   readonly registerMenu?: (menu: MenuService, accessor: ServicesAccessor) => void;
-  readonly externalSync?: ExternalLibrarySync;
+  readonly hostHandlesForeground?: boolean;
   readonly hashRouter?: boolean;
   readonly registerExtraContributions?: (registry: ContributionRegistry) => void;
 }
@@ -42,7 +44,7 @@ export async function mountLibraryWorkbench(
     }
   });
   const contributions = new ContributionRegistry();
-  registerLibraryContributions(contributions, options.externalSync);
+  registerLibraryContributions(contributions, options.hostHandlesForeground);
   options.registerExtraContributions?.(contributions);
   await contributions.start('blockStartup', services);
   renderAppRoot(

@@ -1,4 +1,4 @@
-import { Segmented } from '@hamsterbase/ui/mobile';
+import { Segmented } from '@hamsterbase-modules/ui-mobile';
 
 const classNames = {
   Root: 'm-segmented',

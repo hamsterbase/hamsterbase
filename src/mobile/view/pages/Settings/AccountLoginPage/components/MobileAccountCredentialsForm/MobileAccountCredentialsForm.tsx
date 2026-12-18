@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
-import type { AccountAction } from '@/services/account/common/accountService';
+import type { AccountAction } from '@hamsterbase/account';
 import { MobileSegmented } from '@/mobile/view/shared/components/MobileSegmented/MobileSegmented';
 
 /** 移动端登录/注册表单：随登录页挂载与卸载，不会残留前一个账户的密码与明文状态。 */

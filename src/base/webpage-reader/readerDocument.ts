@@ -1,9 +1,9 @@
 import { Event } from '@hamsterbase/foundation/event';
-import { enableLivePhotos, parseWebpage, render } from '@hamsterbase-vendor/hast/index.mjs';
-import hastStyle from '@hamsterbase-vendor/hast/style.css?inline';
-import { captureReadingPosition } from '@hamsterbase-vendor/reading-position';
+import { enableLivePhotos, parseWebpage, render } from '@hamsterbase-modules/hast';
+import hastStyle from '@hamsterbase-modules/hast/style.css?inline';
+import { captureReadingPosition } from '@hamsterbase-modules/reading-position';
 import type { BrowserTheme } from '@/base/browser/browserPreferences';
-import { translationReadingPosition } from '@/base/webpage-translation/translationReadingPosition';
+import { translationReadingPosition } from '@hamsterbase-modules/webpage-reader';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import {
   resolveReaderPaperTheme,
@@ -93,6 +93,53 @@ export function bindReaderDocument(
   });
 }
 
+export interface ReaderDocumentExtras {
+  readonly cacheKey?: string;
+  readonly inlinePayloadsPrefix?: string;
+  readonly css?: string;
+  readonly variables?: Readonly<Record<string, string>>;
+}
+
+interface ExtractedReaderBody {
+  readonly lang: string;
+  readonly body: string | undefined;
+  readonly bytes: number;
+}
+
+const MAX_READER_BODY_CACHE = 8;
+const MAX_READER_BODY_ENTRY_BYTES = 2 * 1024 * 1024;
+const MAX_READER_BODY_TOTAL_BYTES = 4 * 1024 * 1024;
+const readerBodyCache = new Map<string, ExtractedReaderBody>();
+let readerBodyCacheBytes = 0;
+
+function getCachedReaderBody(key: string): ExtractedReaderBody | undefined {
+  const cached = readerBodyCache.get(key);
+  if (!cached) return undefined;
+  readerBodyCache.delete(key);
+  readerBodyCache.set(key, cached);
+  return cached;
+}
+
+function setCachedReaderBody(key: string, value: ExtractedReaderBody): void {
+  const existing = readerBodyCache.get(key);
+  if (existing) {
+    readerBodyCache.delete(key);
+    readerBodyCacheBytes -= existing.bytes;
+  }
+  if (value.bytes > MAX_READER_BODY_ENTRY_BYTES) return;
+  readerBodyCache.set(key, value);
+  readerBodyCacheBytes += value.bytes;
+  while (
+    readerBodyCache.size > MAX_READER_BODY_CACHE ||
+    readerBodyCacheBytes > MAX_READER_BODY_TOTAL_BYTES
+  ) {
+    const oldest = readerBodyCache.entries().next().value;
+    if (!oldest) break;
+    readerBodyCache.delete(oldest[0]);
+    readerBodyCacheBytes -= oldest[1].bytes;
+  }
+}
+
 /**
  * 从网页快照中提取正文，生成阅读模式的完整 HTML 文档。
  * 优先使用 Hast 的站点规则；没有匹配规则或解析失败时由 Readability 兜底，
@@ -103,25 +150,44 @@ export async function createReaderDocument(
   url: string,
   preferences: ReaderDocumentPreferences,
   device: ReaderDevice,
+  extra?: ReaderDocumentExtras,
 ): Promise<string | undefined> {
-  const lang = new DOMParser().parseFromString(snapshotHtml.slice(0, 8192), 'text/html')
-    .documentElement.lang;
-  const body =
-    (await renderWithHast(snapshotHtml, url).catch(() => undefined)) ??
-    (await renderWithReadability(snapshotHtml, url).catch(() => undefined));
-  if (!body?.trim()) return undefined;
+  const locale = getCurrentLocale();
+  const cacheKey = extra?.cacheKey
+    ? `${extra.cacheKey}\0${extra.inlinePayloadsPrefix ?? ''}\0${url}\0${locale}`
+    : undefined;
+  let extracted = cacheKey ? getCachedReaderBody(cacheKey) : undefined;
+  if (!extracted) {
+    const lang = new DOMParser().parseFromString(snapshotHtml.slice(0, 8192), 'text/html')
+      .documentElement.lang;
+    const body =
+      (await renderWithHast(snapshotHtml, url).catch(() => undefined)) ??
+      (await renderWithReadability(snapshotHtml, url).catch(() => undefined));
+    const normalizedBody = body?.trim() ? body : undefined;
+    extracted = {
+      lang,
+      body: normalizedBody,
+      bytes: ((normalizedBody?.length ?? 0) + lang.length) * 2,
+    };
+    if (cacheKey) setCachedReaderBody(cacheKey, extracted);
+  }
+  if (!extracted.body) return undefined;
   // 文档以 blob 地址打开，样式中的字体等资源需要以应用地址为基准解析。
   const base = escapeHtml(`${location.origin}/`);
   const { theme, paperTheme, variables } = readerStyleProperties(preferences, device);
-  const style = Object.entries(variables)
+  const allVariables = extra?.variables ? { ...variables, ...extra.variables } : variables;
+  const style = Object.entries(allVariables)
     .map(([name, value]) => `${name}:${value}`)
     .join(';');
+  const extraStyle = extra?.css
+    ? `<style data-mobile-reader-style="true">${extra.css}</style>`
+    : '';
   return [
-    `<!doctype html><html lang="${escapeHtml(lang)}" data-theme="${theme}" data-reader-theme="${paperTheme}" data-hb-translate-mode="off" style="${escapeHtml(style)}"><head><meta charset="utf-8">`,
+    `<!doctype html><html lang="${escapeHtml(extracted.lang)}" data-theme="${theme}" data-reader-theme="${paperTheme}" data-hb-translate-mode="off" style="${escapeHtml(style)}"><head><meta charset="utf-8">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<base href="${base}">`,
-    `<style>${hastStyle}</style><style>${readerStyle}</style>`,
-    `</head><body>${body}</body></html>`,
+    `<style>${hastStyle}</style><style>${readerStyle}</style>${extraStyle}`,
+    `</head><body>${extracted.body}</body></html>`,
   ].join('');
 }
 

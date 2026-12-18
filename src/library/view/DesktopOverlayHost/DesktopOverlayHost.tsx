@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@hamsterbase/ui';
+import { Button, IconButton } from '@hamsterbase-modules/ui';
 import { X } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { ClipboardBanner } from '@/base/react/webpage-import/ClipboardBanner/ClipboardBanner';

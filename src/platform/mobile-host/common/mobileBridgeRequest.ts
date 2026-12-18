@@ -1,6 +1,5 @@
 import { localize } from '@/base/locales/nls';
-import { abortReason, raceAbort, throwIfAborted } from '@/base/utils/abortSignal';
-import { randomUuid } from '@/base/utils/randomUuid';
+import { abortReason, raceAbort, throwIfAborted, randomUuid } from '@hamsterbase/base';
 import type { MobileHost } from './mobileHost';
 import type { MobileBridgeFiles } from './MobileBridgeFiles';
 import type { MobileNativeBridge } from './mobileNativeBridge';

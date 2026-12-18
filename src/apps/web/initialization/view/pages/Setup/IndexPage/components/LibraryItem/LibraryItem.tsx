@@ -1,4 +1,4 @@
-import { SettingsGroup } from '@hamsterbase/ui';
+import { SettingsGroup } from '@hamsterbase-modules/ui';
 import type { ReactNode } from 'react';
 import { libraryManagementStyles } from '@/initialization/view/shared/styles/libraryManagementStyles';
 

@@ -1,6 +1,6 @@
-import { TagPicker } from '@hamsterbase/ui';
+import { TagPicker } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { useWebpageState } from '@/library/view/shared/hooks/useWebpageState';
 
 export function WebpageTags({ tags }: { readonly tags: readonly string[] }) {

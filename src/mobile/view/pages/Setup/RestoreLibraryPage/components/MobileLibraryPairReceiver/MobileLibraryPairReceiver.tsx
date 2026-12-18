@@ -1,14 +1,14 @@
 import './mobileLibraryPairReceiver.css';
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { CircleAlert, LoaderCircle } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
-import type { LibraryConnection } from '@/core/libraryConnectionQr';
 import {
+  type LibraryConnection,
   startReceiverPairing,
   type ReceiverPairingController,
   type ReceiverPairingState,
-} from '@/services/synapse/common/libraryConnectionPairing';
+} from '@hamsterbase/pairing';
 
 /** 移动端输入 6 位配对码并展示 4 位验证码，收到加密连接资料后回调预填表单。 */
 export function MobileLibraryPairReceiver({

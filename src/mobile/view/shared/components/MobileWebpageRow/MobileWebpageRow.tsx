@@ -1,9 +1,9 @@
+import { webpageDomain, type CatalogEntry } from '@hamsterbase/domain';
+import type { CSSProperties } from 'react';
 import { WebpageKindIcon } from '@/base/react/webpage-import/WebpageKindIcon/WebpageKindIcon';
 import { CloudDownload, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { localize } from '@/base/locales/nls';
-import type { CatalogEntry } from '@/core/documentModels';
-import { webpageDomain } from '@/core/filter/webpageRules';
 import {
   mobileReaderPath,
   type MobileReaderLocationState,
@@ -18,6 +18,9 @@ export interface MobileWebpageRowProps {
   /** 搜索结果中需要高亮的关键词，标题、正文片段和域名中的匹配部分会被标出。 */
   readonly highlightTerms?: readonly string[];
   readonly onOpen?: () => void;
+  readonly index?: number;
+  readonly totalCount?: number;
+  readonly style?: CSSProperties;
 }
 
 export function MobileWebpageRow({
@@ -27,11 +30,21 @@ export function MobileWebpageRow({
   readerState,
   highlightTerms,
   onOpen,
+  index,
+  totalCount,
+  style,
 }: MobileWebpageRowProps) {
   const domain = webpageDomain(webpage.url) || localize('library.localSnapshot');
 
   return (
-    <li className="m-article-item" data-testid="mobile-webpage-item">
+    <li
+      className="m-article-item"
+      data-testid="mobile-webpage-item"
+      data-has-divider={index !== undefined && index > 0 ? '' : undefined}
+      aria-posinset={index !== undefined ? index + 1 : undefined}
+      aria-setsize={totalCount}
+      style={style}
+    >
       <Link
         to={mobileReaderPath(webpage.id)}
         state={readerState}

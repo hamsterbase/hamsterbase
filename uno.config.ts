@@ -1,4 +1,11 @@
+import path from 'node:path';
 import { defineConfig, presetWind3 } from 'unocss';
+
+const repoModulesPattern = new RegExp(
+  `^${path
+    .resolve(import.meta.dirname, '../../modules')
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\\\/]`,
+);
 
 const rgbColorTokens: Record<string, string> = {
   accent: '--hb-accent-rgb',
@@ -37,7 +44,13 @@ export default defineConfig({
   content: {
     pipeline: {
       include: [/\.(tsx|ts|html)($|\?)/],
-      exclude: [/node_modules/, /packages\/ui/, /packages\/hamsterbase-vendor/],
+      exclude: [
+        /node_modules/,
+        /packages\/ui/,
+        /packages\/hamsterbase-vendor/,
+        /packages\/hamsterbase-modules/,
+        repoModulesPattern,
+      ],
     },
   },
   safelist: ['mb-3'],

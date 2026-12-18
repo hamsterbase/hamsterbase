@@ -1,0 +1,9 @@
+{
+  "name": "@hamsterbase/i18n",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./nls.ts",
+    "./messages": "./common/messages.ts"
+  }
+}

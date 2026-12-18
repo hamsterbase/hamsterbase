@@ -1,7 +1,9 @@
-@import '@hamsterbase/ui/styles.css';
 @import './base/styles/theme.css';
 
-:root {
+:root,
+[data-desktop-library][data-reader-theme],
+[data-desktop-library][data-reader-theme] [popover],
+[data-desktop-library][data-reader-theme] [role='dialog'] {
   --font-ui: var(--hb-font-ui);
   --font-editorial: var(--hb-font-ui);
   --font-metadata: var(--hb-font-mono);
@@ -43,8 +45,43 @@
   --hub-shadow-lg: var(--hb-compact-dialog-shadow);
 }
 
+/* 纸张主题下的顶栏控件（图标按钮、分隔线等）映射回纸张色，避免沿用浅灰默认值。 */
+[data-desktop-library][data-reader-theme] {
+  --hub-bg-hover: var(--hb-soft);
+  --hub-bg-hover-soft: var(--hb-soft);
+  --hub-bg-hover-subtle: var(--hb-soft);
+  --hub-bg-overlay-hover: var(--hb-soft);
+  --hub-bg-selected: var(--hb-selected);
+  --hub-fg-control: var(--hb-body);
+  --hub-fg-title: var(--hb-ink);
+  --hub-fg-secondary: var(--hb-muted);
+  --hub-fg-placeholder: var(--hb-faint);
+  --hub-border-panel: var(--hb-line);
+  --hub-border-control: var(--hb-line);
+  --hub-border-subtle: var(--hb-line);
+}
+
+/* 原生 Popover 与 Dialog 仍在顶栏 DOM 子树内，重置回应用主题的控件交互底色，避免被纸张主题染色。 */
+[data-desktop-library][data-reader-theme] [popover],
+[data-desktop-library][data-reader-theme] [role='dialog'] {
+  --hub-bg-hover: var(--hb-control-hover);
+  --hub-bg-hover-soft: var(--hb-sidebar-hover);
+  --hub-bg-hover-subtle: var(--hb-soft);
+  --hub-bg-overlay-hover: var(--hb-soft);
+  --hub-bg-selected: var(--hb-selected);
+  --hub-fg-control: var(--hb-body);
+  --hub-fg-title: var(--hb-ink);
+  --hub-fg-secondary: var(--hb-muted);
+  --hub-fg-placeholder: var(--hb-faint);
+  --hub-border-panel: var(--hb-menu-border);
+  --hub-border-control: var(--hb-input-line);
+  --hub-border-subtle: var(--hb-separator);
+}
+
 /* 组件库自带浅色值，暗色下把各控件状态映射到产品 token。 */
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-desktop-library][data-reader-theme] [popover],
+:root[data-theme='dark'] [data-desktop-library][data-reader-theme] [role='dialog'] {
   --hub-bg-hover: var(--hb-control-hover);
   --hub-bg-hover-soft: var(--hb-sidebar-hover);
   --hub-bg-hover-subtle: var(--hb-soft);
@@ -70,7 +107,9 @@
 }
 
 /* 墨水屏下控件统一实线黑框、高对比前景，并关闭过渡动效以减少刷新残影。 */
-:root[data-theme='eink'] {
+:root[data-theme='eink'],
+:root[data-theme='eink'] [data-desktop-library][data-reader-theme] [popover],
+:root[data-theme='eink'] [data-desktop-library][data-reader-theme] [role='dialog'] {
   --hub-bg-hover: var(--hb-control-hover);
   --hub-bg-hover-soft: var(--hb-sidebar-hover);
   --hub-bg-hover-subtle: var(--hb-soft);
@@ -149,6 +188,11 @@ textarea {
   color: var(--hb-ink);
 }
 
+/* Chromium 87 默认对 :focus 画橙色矩形焦点框，触摸点击不触发 :focus-visible 时需显式关闭。 */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
 :focus-visible {
   outline: 1px solid var(--hb-accent);
   outline-offset: -1px;
@@ -200,6 +244,15 @@ textarea:focus-visible {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes hb-edge-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 

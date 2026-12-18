@@ -8,9 +8,9 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import type { AppUpdateState, UpdateStage } from '@/platform/app-update/common/appUpdateService';
-import { missing, readJson, writeJson } from './folderFiles';
+import { missing, readJson, writeJson } from '@hamsterbase/library/node';
 
 const startupDelay = 30_000;
 const checkInterval = 6 * 60 * 60 * 1000;

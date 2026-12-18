@@ -2,8 +2,7 @@ import { desktopParts } from '@/library/services/desktop-layout/desktopParts';
 import { AnnotationListViewId } from '@/library/services/webpage-interaction/webpageInteractionService';
 import { AnnotationListViewModel } from '@/library/view/modules/DesktopDetailsSidebar/view-models/AnnotationListViewModel';
 import { DESKTOP_WEBPAGES_LIBRARY_PATH } from '@/library/services/desktop-routes/desktopRoutes';
-import { ActivePathContext } from '@/library/workbench/navigation/navigationService';
-import { IViewsService, type ViewsService } from '@/library/workbench/views/viewsService';
+import { ActivePathContext, IViewsService, type ViewsService } from '@hamsterbase/workbench';
 import { ContextKeyExpr } from '@hamsterbase/foundation/contextkey';
 
 /** 注册详情栏中的批注列表视图，并以它为详情栏的默认视图。 */

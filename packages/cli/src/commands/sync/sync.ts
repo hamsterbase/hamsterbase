@@ -1,5 +1,5 @@
+import { webpageId } from '@hamsterbase/domain';
 import type { CAC } from 'cac';
-import { webpageId } from '@/core/domainTypes';
 import { libraryDirectory, type LibraryOptions } from '../../library';
 
 export function registerSync(cli: CAC) {

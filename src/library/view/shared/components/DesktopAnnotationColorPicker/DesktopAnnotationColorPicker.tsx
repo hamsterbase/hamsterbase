@@ -1,9 +1,6 @@
+import { webpageAnnotationColors, type WebpageAnnotationColor } from '@hamsterbase/domain';
 import { Check } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
-import {
-  webpageAnnotationColors,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations.ts';
 import { cx } from '@/base/styles/cx';
 import { annotationStyles } from '@/library/view/shared/styles/annotationStyles';
 
@@ -11,11 +8,13 @@ export function DesktopAnnotationColorPicker({
   disabled = false,
   showShortcut = true,
   value,
+  testIdPrefix,
   onChange,
 }: {
   readonly disabled?: boolean;
   readonly showShortcut?: boolean;
-  readonly value: WebpageAnnotationColor;
+  readonly testIdPrefix?: string;
+  readonly value?: WebpageAnnotationColor;
   readonly onChange: (color: WebpageAnnotationColor) => void;
 }) {
   return (
@@ -27,6 +26,7 @@ export function DesktopAnnotationColorPicker({
           className={annotationStyles.ColorButton}
           disabled={disabled}
           key={color}
+          data-testid={testIdPrefix && testIdPrefix + color}
           title={`${localize(`annotation.color.${color}`)}${showShortcut && value === color ? ' (H)' : ''}`}
           type="button"
           onClick={() => onChange(color)}

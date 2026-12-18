@@ -1,4 +1,4 @@
-import { Button } from '@hamsterbase/ui';
+import { Button } from '@hamsterbase-modules/ui';
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { localize } from '@/base/locales/nls';

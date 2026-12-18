@@ -1,6 +1,5 @@
+import { catalogEntry, webpageId } from '@hamsterbase/domain';
 import type { CAC } from 'cac';
-import { webpageId } from '@/core/domainTypes';
-import { catalogEntry } from '@/services/synapse/common/libraryDocuments';
 import { runWithLibrary, type LibraryOptions } from '../../library';
 
 export function registerTag(cli: CAC) {
@@ -11,10 +10,16 @@ export function registerTag(cli: CAC) {
       if (action !== 'add' && action !== 'remove') throw new Error('标签操作应为 add 或 remove。');
       const value = input.trim();
       if (!value) throw new Error('标签不能为空。');
-      return runWithLibrary(options, async (documents) =>
-        catalogEntry(
-          await documents.edit(pageId, { kind: action === 'add' ? 'addTag' : 'removeTag', value }),
-        ),
+      return runWithLibrary(
+        options,
+        async (documents) =>
+          catalogEntry(
+            await documents.edit(pageId, {
+              kind: action === 'add' ? 'addTag' : 'removeTag',
+              value,
+            }),
+          ),
+        'write',
       );
     });
 }

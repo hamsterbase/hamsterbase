@@ -1,10 +1,10 @@
 import './mobileLibraryConnectionSheet.css';
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { CircleAlert, LoaderCircle, ShieldAlert } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import type { LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type { LibraryConnectionQr } from '@hamsterbase/pairing';
 import type { MobileLibraryConnectionExport } from '@/mobile/services/host/mobileHostService';
 import { MobileSegmented } from '@/mobile/view/shared/components/MobileSegmented/MobileSegmented';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';

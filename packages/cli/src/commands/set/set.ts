@@ -1,7 +1,10 @@
+import {
+  catalogEntry,
+  normalizeHttpUrlInput,
+  webpageId,
+  type WebpageEdit,
+} from '@hamsterbase/domain';
 import type { CAC } from 'cac';
-import { webpageId } from '@/core/domainTypes';
-import { normalizeHttpUrlInput } from '@/core/webpageUrl';
-import { catalogEntry, type WebpageEdit } from '@/services/synapse/common/libraryDocuments';
 import { runWithLibrary, type LibraryOptions } from '../../library';
 
 function fieldEdit(field: string, input: string): WebpageEdit {
@@ -32,8 +35,10 @@ export function registerSet(cli: CAC) {
     .action((id: string, field: string, input: string, options: LibraryOptions) => {
       const pageId = webpageId(id);
       const change = fieldEdit(field, input);
-      return runWithLibrary(options, async (documents) =>
-        catalogEntry(await documents.edit(pageId, change)),
+      return runWithLibrary(
+        options,
+        async (documents) => catalogEntry(await documents.edit(pageId, change)),
+        'write',
       );
     });
 }

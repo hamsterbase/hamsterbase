@@ -1,12 +1,22 @@
 import { localize } from '@/base/locales/nls';
-import type { FolderSyncState } from './folderLibrary';
+import type { FolderSyncState } from '@hamsterbase/library';
 
-export function folderSyncLabel(state: FolderSyncState, backgroundDownload: boolean) {
+interface DownloadSettings {
+  readonly webpages: boolean;
+  readonly ebooks?: boolean;
+}
+
+function readyLabel({ webpages, ebooks }: DownloadSettings) {
+  if (ebooks === false) return webpages ? 'folder.ebooksOnDemandReady' : 'folder.allOnDemandReady';
+  return webpages ? 'folder.ready' : 'folder.onDemandReady';
+}
+
+export function folderSyncLabel(state: FolderSyncState, downloads: DownloadSettings) {
   const labels = {
     local: 'folder.local',
     pending: 'folder.pending',
     syncing: 'library.syncing',
-    ready: backgroundDownload ? 'folder.ready' : 'folder.onDemandReady',
+    ready: readyLabel(downloads),
     error: 'library.syncError',
   } as const;
   return [

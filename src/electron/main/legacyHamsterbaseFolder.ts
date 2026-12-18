@@ -1,3 +1,8 @@
+import {
+  mediaTypeForExtension,
+  parseHttpUrl,
+  type WebpageSnapshotFormat,
+} from '@hamsterbase/domain';
 import { createHash } from 'node:crypto';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -5,8 +10,7 @@ import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
 import pMap from 'p-map';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import type { WebpageSnapshotFormat } from '@/core/documentModels';
+import { errorMessage } from '@hamsterbase/base';
 import {
   collectHamsterbaseTags,
   extractLegacyBookmarkUrl,
@@ -15,15 +19,13 @@ import {
   normalizeHamsterbaseTimestamp,
   parseHamsterbaseExt,
   type HamsterbaseHighlight,
-} from '@/core/hamsterbaseApi';
+} from '@hamsterbase/importers';
 import {
   MAX_VISIBLE_LEGACY_FOLDER_FAILURES,
   type LegacyFolderImportFailure,
   type LegacyFolderImportState,
 } from '@/core/legacyFolderImport';
-import { mediaTypeForExtension } from '@/core/snapshotFileName';
-import { parseHttpUrl } from '@/core/webpageUrl';
-import type { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
+import type { FolderLibrary } from '@hamsterbase/library';
 import { extractDocumentMetadata } from './importInboxWebpage';
 
 const gunzipAsync = promisify(gunzip);

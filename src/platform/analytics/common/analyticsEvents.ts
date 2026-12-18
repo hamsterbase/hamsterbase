@@ -1,6 +1,4 @@
-import type { TranslationMode } from '@/base/webpage-translation/translationConfig';
-import type { WebpageSnapshotFormat } from '@/core/documentModels';
-
+import type { TranslationMode, WebpageSnapshotFormat } from '@hamsterbase/domain';
 /**
  * 产品端匿名漏斗埋点定义（单文件集中导出，不含任何用户隐私数据）。
  *
@@ -43,7 +41,7 @@ export type SearchScope = 'metadata' | 'fulltext';
 export type AccountAuthAction = 'login' | 'register';
 /** 账户页外链升级目标。 */
 export type AccountUpgradeTarget = 'pricing' | 'redeem';
-/** 触发 200 篇免费保存上限的来源。 */
+/** 触发资料库免费保存上限的来源。 */
 export type FreeLimitSource =
   | 'upload_dialog'
   | 'url_import'
@@ -80,7 +78,7 @@ export const ANALYTICS_EVENTS = {
   ACCOUNT_AUTH_SUCCESS: 'account_auth_success',
   /** 漏斗 5（商业化转化）：在账户页点击「立即购买」或「兑换订单」外链。 */
   ACCOUNT_UPGRADE_CLICK: 'account_upgrade_click',
-  /** 独立观测：触发免费版单资料库 200 篇保存上限拦截。 */
+  /** 独立观测：触发免费版单资料库保存上限拦截。 */
   FREE_LIMIT_REACHED: 'free_limit_reached',
 } as const;
 

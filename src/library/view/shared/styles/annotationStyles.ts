@@ -24,15 +24,19 @@ export const annotationStyles = {
     'group/annotation relative shrink-0 rounded-[10px] border-[0.5px] border-transparent p-3 transition-colors duration-150 motion-reduce:transition-none',
     surfaceShadow,
   ),
-  CardRest: 'bg-surface',
+  CardRest:
+    'bg-surface focus-within:border-[color-mix(in_srgb,var(--hb-accent)_65%,var(--hb-line))]',
   CardActive:
     'bg-[color-mix(in_srgb,var(--hb-selected)_25%,var(--hb-surface))] focus-within:border-[color-mix(in_srgb,var(--hb-accent)_65%,var(--hb-line))]',
   CardColor: {
-    yellow: '[--annotation-color:var(--hb-annotation-yellow)]',
-    green: '[--annotation-color:var(--hb-annotation-green)]',
-    blue: '[--annotation-color:var(--hb-annotation-blue)]',
-    pink: '[--annotation-color:var(--hb-annotation-pink)]',
-    purple: '[--annotation-color:var(--hb-annotation-purple)]',
+    yellow:
+      '[--annotation-color:var(--hb-annotation-yellow)] [--annotation-line:var(--hb-annotation-check-yellow)]',
+    green:
+      '[--annotation-color:var(--hb-annotation-green)] [--annotation-line:var(--hb-annotation-check-green)]',
+    blue: '[--annotation-color:var(--hb-annotation-blue)] [--annotation-line:var(--hb-annotation-check-blue)]',
+    pink: '[--annotation-color:var(--hb-annotation-pink)] [--annotation-line:var(--hb-annotation-check-pink)]',
+    purple:
+      '[--annotation-color:var(--hb-annotation-purple)] [--annotation-line:var(--hb-annotation-check-purple)]',
   },
   QuoteButton: cx(
     font.Ui,
@@ -40,6 +44,8 @@ export const annotationStyles = {
   ),
   QuoteText:
     'min-w-0 break-words rounded-sm bg-[color-mix(in_srgb,var(--annotation-color)_var(--hb-annotation-tint),var(--hb-surface))] px-0.5 py-0.5 [box-decoration-break:clone]',
+  QuoteUnderline:
+    'break-words underline decoration-[var(--annotation-line)] decoration-2 underline-offset-[3px] [:root[data-theme=dark]_&]:decoration-[var(--annotation-color)]',
   MoreButton:
     'absolute right-2 top-2 grid size-6 place-items-center rounded-md border-0 bg-transparent text-muted hover:bg-soft hover:text-ink focus-visible:outline-1 focus-visible:outline-accent',
   Note: cx(font.Ui, 'm-0 whitespace-pre-wrap [overflow-wrap:anywhere] leading-[22px] text-ink'),

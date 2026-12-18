@@ -1,17 +1,14 @@
-import { Sheet } from '@hamsterbase/ui/mobile';
+import { displayAnnotationColor, type WebpageAnnotationColor } from '@hamsterbase/domain';
+import { Sheet } from '@hamsterbase-modules/ui-mobile';
 import { Check, ClipboardList, Copy, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import {
-  displayAnnotationColor,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
 import type { MobileAnnotationTarget } from '@/mobile/services/reader/MobileReaderAnnotations';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
-import { MobileAnnotationColors } from '../MobileAnnotationColors/MobileAnnotationColors';
-import './mobileAnnotationSheet.css';
+import { MobileAnnotationColors } from '@/mobile/view/shared/components/MobileAnnotationColors/MobileAnnotationColors';
+import '@/mobile/view/shared/styles/mobileAnnotationEditor.css';
 
 /** showModal 按 autofocus 属性选择初始焦点，而 React 的 autoFocus 不写入该属性。 */
 function focusOnOpen(element: HTMLElement | null) {

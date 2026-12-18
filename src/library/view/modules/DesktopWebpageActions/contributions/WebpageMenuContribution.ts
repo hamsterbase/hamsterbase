@@ -1,3 +1,4 @@
+import { parseHttpUrl } from '@hamsterbase/domain';
 import { createElement } from 'react';
 import {
   Check,
@@ -11,14 +12,13 @@ import {
 } from 'lucide-react';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { localize } from '@/base/locales/nls';
-import { parseHttpUrl } from '@/core/webpageUrl';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import {
   IWebpageInteractionService,
   TOGGLE_TRANSLATION_COMMAND_ID,
 } from '@/library/services/webpage-interaction/webpageInteractionService';
-import { IMenuService, type MenuService } from '@/library/workbench/actions/menuService';
+import { IMenuService, type MenuService } from '@hamsterbase/workbench';
 
 export class WebpageMenuContribution {
   constructor(@IMenuService menus: MenuService) {

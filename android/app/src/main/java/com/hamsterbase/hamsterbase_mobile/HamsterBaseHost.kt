@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.util.Base64
 import android.view.WindowManager
@@ -73,6 +74,7 @@ class HamsterBaseHost : Plugin() {
                 .put("debug", debug)
                 .put("version", appVersion())
                 .put("canCheckUpdates", configuredUpdateUrl(debug) != null)
+                .put("privateFileToken", host.privateFileToken)
             host.systemBarInsets?.let { result.put("systemBarInsets", systemBarInsetsJson(it)) }
             call.resolve(result)
         }
@@ -87,10 +89,18 @@ class HamsterBaseHost : Plugin() {
         AppUpdateFeed.fetch(feedUrl)
     }
 
+    @PluginMethod fun readBatteryLevel(call: PluginCall) {
+        val manager = context.getSystemService(BatteryManager::class.java)
+        val percent = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val result = JSObject()
+        if (percent != null && percent in 0..100) result.put("percent", percent)
+        call.resolve(result)
+    }
+
     @PluginMethod fun setSystemBarsAppearance(call: PluginCall) {
         val lightBackground = call.getBoolean("lightBackground") ?: false
         host.runOnUiThread {
-            host.syncAppearance(lightBackground, call.getString("themePreference"))
+            host.syncAppearance(lightBackground, call.getString("themePreference"), call.getBoolean("hideStatusBar") == true)
             call.resolve()
         }
     }

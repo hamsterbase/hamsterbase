@@ -26,8 +26,13 @@ export function avoidKeyboard(app: HTMLElement | null): (() => void) | undefined
   }
   const update = () => {
     const focused = document.activeElement;
-    // 聚焦底栏输入框时 iOS 会整体上推页面，复位后改为只抬高底栏，页面标题保持可见。
-    if (viewport.offsetTop > 0 && focused?.matches('.m-tabbar-dock input')) {
+    // iOS 可能将整个页面上推。复位后让底栏和电子书弹层单独避让键盘。
+    if (
+      viewport.offsetTop > 0 &&
+      focused?.matches(
+        '.m-tabbar-dock input, .m-ebook-reader ~ dialog input, .m-ebook-reader ~ dialog textarea',
+      )
+    ) {
       window.scrollTo(0, 0);
     }
     const covered = document.documentElement.clientHeight - viewport.offsetTop - viewport.height;

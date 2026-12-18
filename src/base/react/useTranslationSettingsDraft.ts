@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react';
-import { errorMessage } from '@/base/utils/error';
 import {
   normalizeConnection,
   type TranslationConfig,
   type TranslationConnection,
   type TranslationPreferences,
   type TranslationSettingsUpdate,
-} from '@/base/webpage-translation/translationConfig';
-
+} from '@hamsterbase/domain';
+import { useRef, useState } from 'react';
+import { localize } from '@/base/locales/nls';
+import { errorMessage } from '@hamsterbase/base';
 interface SettingsWriter {
   save(update: TranslationSettingsUpdate): Promise<void>;
 }
@@ -64,7 +64,10 @@ export function useTranslationSettingsDraft(
     if (autoSave) void persist('preferences');
   };
   const submit = async () => {
-    await actions.save({ connection: normalizeConnection(connection), preferences });
+    await actions.save({
+      connection: normalizeConnection(connection, { translate: localize }),
+      preferences,
+    });
     replace({});
   };
   return {

@@ -1,8 +1,8 @@
-import { Button, Divider } from '@hamsterbase/ui';
+import type { WebpageId } from '@hamsterbase/domain';
+import { Button, Divider } from '@hamsterbase-modules/ui';
 import { CircleAlert, RotateCcw } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import type { WebpageId } from '@/core/domainTypes';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { useService } from '@/base/react/useService';

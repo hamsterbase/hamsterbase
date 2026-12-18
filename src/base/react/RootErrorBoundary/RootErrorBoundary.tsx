@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { getValidLocaleKey, type AppLocale } from '@/base/locales/common/locale';
-import { formatErrorText } from '@/base/utils/error';
+import { formatErrorText } from '@hamsterbase/base';
 
 const fallbackCopy: Record<AppLocale, { readonly title: string; readonly reload: string }> = {
   'en-US': { title: 'Something went wrong', reload: 'Reload' },

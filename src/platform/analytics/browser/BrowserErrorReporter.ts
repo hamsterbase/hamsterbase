@@ -2,8 +2,8 @@ import {
   formatErrorText,
   isFetchNetworkTypeError,
   setCaughtRuntimeErrorObserver,
-} from '@/base/utils/error';
-import { randomUuid } from '@/base/utils/randomUuid';
+  randomUuid,
+} from '@hamsterbase/base';
 import type { AnalyticsPlatform } from '../common/analytics';
 import { setFrontendErrorHandler, type FrontendErrorSource } from '../common/errorReporter';
 import { isAnalyticsEnabled, setAnalyticsDefault } from './analyticsPreference';
@@ -434,6 +434,7 @@ export function activateBrowserErrorReporter(options: {
 const STARTUP_FALLBACK_ROUTES = compileRouteTemplates([
   '/desktop/webpages/library/:webpageId?',
   '/mobile/read/:webpageId',
+  '/mobile/ebooks/:ebookId',
   '/mobile/collection/:collectionId',
 ]);
 

@@ -1,0 +1,8 @@
+.hb-ebook-format {
+  flex: none;
+  color: var(--hb-faint);
+  font-family: var(--hb-font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}

@@ -1,27 +1,22 @@
-import type { Event } from '@hamsterbase/foundation/event';
-import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
-import type { SnapshotInlinePayloads } from '@/base/webpage-reader/snapshotPreview';
-import type { WebpageAnnotationCollection } from '@/core/annotationSort';
-import type { DocumentChangeScope } from '@/services/synapse/common/libraryDocuments';
+import type { WebpageSnapshotBytesInput, WebpageSnapshotBytesResult } from '@hamsterbase/importers';
 import type {
   CatalogEntry,
-  WebpageUrlInput,
+  DocumentChangeScope,
   ReadingProgress,
+  SyncTrigger,
   WebpageAnnotation,
   WebpageAnnotationChanges,
+  WebpageAnnotationCollection,
   WebpageAnnotationInput,
-  WebpageSnapshotFormat,
-} from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
+  WebpageId,
+  WebpageUrlInput,
+} from '@hamsterbase/domain';
+import type { Event } from '@hamsterbase/foundation/event';
+import type { IDisposable } from '@hamsterbase/foundation/lifecycle';
+import type { SnapshotInlinePayloads } from '@hamsterbase-modules/webpage-reader';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export type WebpageServicePhase = 'loading' | 'ready' | 'syncing' | 'error';
-
-export let FREE_WEBPAGE_LIMIT = 200;
-
-export function setFreeWebpageLimit(limit: number) {
-  FREE_WEBPAGE_LIMIT = limit;
-}
 
 export type WebpageImportStatus = 'done' | 'ignored' | 'error';
 
@@ -47,32 +42,6 @@ export interface WebpageImportItem {
   readonly reason?: 'duplicate-asset';
   readonly error?: string;
 }
-
-export interface WebpageSnapshotBytesInput {
-  readonly bytes: Uint8Array;
-  readonly format: WebpageSnapshotFormat;
-  readonly fileName: string;
-  readonly mediaType: string;
-  readonly title: string;
-  readonly url: string;
-  readonly createdAt: number;
-  readonly isFavorite?: boolean;
-  readonly isRead?: boolean;
-  readonly tags?: readonly string[];
-  readonly annotations?: readonly WebpageAnnotation[];
-  /** 旧版接口提供的期望 SHA-256 哈希；提供时会校验下载字节完整性。 */
-  readonly expectedContentId?: string;
-  /** 识别为旧版占位书签 HTML 时，以 URL 书签类型入库并用内容哈希标识来源去重。 */
-  readonly legacyBookmarkUrl?: string;
-  /** 批量导入时可延迟刷新目录，结束后统一调用 refreshCatalog。 */
-  readonly deferRefresh?: boolean;
-  /** 在进入持久化前检查取消信号，确保点击停止后不再写入新网页。 */
-  readonly signal?: AbortSignal;
-}
-
-export type WebpageSnapshotBytesResult =
-  | { readonly status: 'done'; readonly webpageId: WebpageId }
-  | { readonly status: 'ignored'; readonly reason: 'duplicate-asset' };
 
 export type WebpageResourcePhase = 'idle' | 'loading' | 'ready' | 'error';
 export type WebpageOpenSource = 'auto' | 'user';
@@ -143,11 +112,11 @@ export interface WebpageSearchResults {
 export interface WebpageService {
   search(query: string): WebpageSearchResults;
   readonly onDidChangeSearch: Event<void>;
-  whenLocalWritesFinish(): Promise<void>;
   readonly _serviceBrand: undefined;
   getState(): WebpageServiceState;
   readonly onDidChange: Event<void>;
   readonly onDidSync: Event<void>;
+  readonly onWillFlushReadingProgress: Event<void>;
   exportSnapshot(webpageId: WebpageId): Promise<WebpageSnapshotExport>;
   deleteWebpage(webpageId: WebpageId): Promise<() => Promise<void>>;
   restoreWebpage(webpageId: WebpageId): Promise<void>;
@@ -203,7 +172,7 @@ export interface WebpageService {
   suspendSync(options?: { readonly syncOnResume?: boolean }): IDisposable;
   /** 等待底层暂停状态已生效（例如 Electron 主进程已完成 setSyncPaused(true)）。 */
   whenSyncPaused(): Promise<void>;
-  requestSync(reason: 'foreground' | 'network-online'): void;
+  requestSync(reason: SyncTrigger): void;
   refreshDocuments(scope: DocumentChangeScope): Promise<void>;
   sync(): Promise<void>;
 }

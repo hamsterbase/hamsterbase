@@ -1,4 +1,4 @@
-import { Button, StepIndicator, Textarea } from '@hamsterbase/ui';
+import { Button, StepIndicator, Textarea } from '@hamsterbase-modules/ui';
 import { ShieldCheck } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
@@ -7,9 +7,9 @@ import {
   GoogleOAuthCancelledError,
   type GoogleDriveRemoteLibrarySummary,
   type GoogleDriveTokens,
-} from '@/core/googleDrive';
-import { parseRecoveryPhrase } from '@/core/recoveryPhrase';
-import type { LibraryConnection } from '@/core/libraryConnectionQr';
+  parseRecoveryPhrase,
+} from '@hamsterbase/library';
+import type { LibraryConnection } from '@hamsterbase/pairing';
 import { IFolderSelectionService } from '@/apps/electron-renderer/services/folder-selection/folderSelectionService';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
 import { GoogleDriveRestoreFlow } from '@/initialization/view/shared/components/GoogleDriveRestoreFlow/GoogleDriveRestoreFlow';

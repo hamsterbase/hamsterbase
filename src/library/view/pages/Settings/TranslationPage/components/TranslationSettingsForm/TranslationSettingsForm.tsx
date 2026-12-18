@@ -1,16 +1,16 @@
-import { Button, SettingsGroup } from '@hamsterbase/ui';
+import {
+  translationLanguages,
+  type TranslationConfig,
+  type TranslationSettingsUpdate,
+} from '@hamsterbase/domain';
+import { Button, SettingsGroup } from '@hamsterbase-modules/ui';
 import { useCallback, useState } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useTranslationSettingsDraft } from '@/base/react/useTranslationSettingsDraft';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { formatBytes } from '@/base/utils/formatBytes';
-import {
-  languageName,
-  translationLanguages,
-  type TranslationConfig,
-  type TranslationSettingsUpdate,
-} from '@/base/webpage-translation/translationConfig';
+import { languageName } from '@/base/webpage-translation/translationConfig';
 
 interface SettingsActions {
   save(update: TranslationSettingsUpdate): Promise<void>;

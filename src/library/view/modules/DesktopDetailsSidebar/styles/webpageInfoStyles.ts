@@ -1,10 +1,11 @@
+import { readerInfoStyles } from '@/library/view/shared/styles/readerInfoStyles';
 export const webpageInfoStyles = {
   Root: '-mx-2 flex h-full min-h-0 flex-col overflow-y-auto bg-transparent px-2',
   Fields: 'py-2',
   Scroll: 'm-0 flex flex-col gap-6',
-  HeaderGroup: 'flex min-w-0 flex-col gap-1.5',
-  TitleText: 'm-0 font-ui text-[15px] font-medium leading-[22px] text-ink',
-  UrlText: 'm-0 font-ui text-[12px] font-normal leading-[18px] text-muted',
+  HeaderGroup: readerInfoStyles.HeaderGroup,
+  TitleText: readerInfoStyles.TitleText,
+  UrlText: readerInfoStyles.SubtitleText,
   // 链接编辑态使用正文色，过长时限制高度并滚动。
   UrlEditor: 'max-h-[116px] [&_textarea]:text-body',
   UrlHost: 'text-body',

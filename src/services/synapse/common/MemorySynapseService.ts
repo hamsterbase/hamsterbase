@@ -1,4 +1,4 @@
-import { createMemoryLocalBackend } from '@hamsterbase-vendor/synapse/providers/local-backend/memory';
+import { createMemoryLocalBackend } from '@hamsterbase-modules/synapse/providers/local-backend/memory';
 import { LocalSynapseService } from './LocalSynapseService';
 
 export class MemorySynapseService extends LocalSynapseService {

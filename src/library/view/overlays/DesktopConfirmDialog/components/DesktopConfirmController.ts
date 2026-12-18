@@ -1,10 +1,10 @@
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
-import type {
-  DesktopOverlayInitOptions,
-  DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+import {
+  DesktopOverlayController,
+  type DesktopOverlayInitOptions,
+  type DesktopOverlayService,
+} from '@hamsterbase/workbench';
 import type { ConfirmDialogOptions } from '@/library/services/dialogs/dialogCommands';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 
 export class DesktopConfirmController extends DesktopOverlayController {
   busy = false;

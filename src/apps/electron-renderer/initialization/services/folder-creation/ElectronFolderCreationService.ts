@@ -1,11 +1,13 @@
 import { localize } from '@/base/locales/nls';
-import type { FolderCreation } from '@/core/folderLibrary';
-import type { GoogleDriveTokens } from '@/core/googleDrive';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
+import {
+  type FolderCreation,
+  type GoogleDriveTokens,
+  type S3ConnectionConfig,
+  authorizeGoogleDrive,
+} from '@hamsterbase/library';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import type { AnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 import type { FolderCreationService } from './folderCreationService';
 
 export class ElectronFolderCreationService implements FolderCreationService {

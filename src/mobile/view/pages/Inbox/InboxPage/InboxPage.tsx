@@ -15,7 +15,7 @@ import { IMobileScrollRestorationService } from '@/mobile/services/scroll/mobile
 import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptyState/MobileEmptyState';
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 import { MobileSortControl } from '@/mobile/view/shared/components/MobileSortControl/MobileSortControl';
-import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
+import { MobileWebpageList } from '@/mobile/view/shared/components/MobileWebpageList/MobileWebpageList';
 
 /** 移动端默认首页「待读」：最近添加、还没打开过的网页。 */
 export function InboxPage({ onImport }: { onImport(): void }) {
@@ -59,6 +59,7 @@ export function InboxPage({ onImport }: { onImport(): void }) {
         <div className="m-page-header-actions">
           <MobileImportButton onClick={onImport} />
           <MobileSortControl
+            directSort
             value={sort}
             onChange={(change) => void browsingService.setSort(scope, change)}
           />
@@ -87,16 +88,11 @@ export function InboxPage({ onImport }: { onImport(): void }) {
         />
       ) : (
         <section className="m-section m-section-list m-section-articles">
-          <ul className="m-list m-article-list" data-testid="mobile-webpage-list">
-            {unreadWebpages.map((webpage) => (
-              <MobileWebpageRow
-                key={webpage.id}
-                webpage={webpage}
-                dateFormatter={dateFormatter}
-                readerState={readerState}
-              />
-            ))}
-          </ul>
+          <MobileWebpageList
+            items={unreadWebpages}
+            dateFormatter={dateFormatter}
+            readerState={readerState}
+          />
         </section>
       )}
     </main>

@@ -1,9 +1,9 @@
-import { ConfirmDialog } from '@hamsterbase/ui/mobile';
+import { ConfirmDialog } from '@hamsterbase-modules/ui-mobile';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { IMobileAppUpdateService } from '@/platform/app-update/common/mobileAppUpdateService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 

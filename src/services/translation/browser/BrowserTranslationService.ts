@@ -1,12 +1,13 @@
+import {
+  defaultTranslationConfig,
+  OperationQueue,
+  type TranslationSettingsUpdate,
+} from '@hamsterbase/domain';
 import { Disposable } from '@hamsterbase/foundation/lifecycle';
 import { z } from 'zod';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import {
-  defaultTranslationConfig,
-  type TranslationSettingsUpdate,
-} from '@/base/webpage-translation/translationConfig';
+import { errorMessage } from '@hamsterbase/base';
 import {
   ReaderTranslation,
   type CachedBlocks,
@@ -51,18 +52,23 @@ export class BrowserTranslationService extends Disposable implements Translation
   ready = false;
   error?: string;
   private session?: SynapseSession;
-  private tail = Promise.resolve();
+  private operations = new OperationQueue();
+  private unbind?: () => void;
 
   constructor(
     @ILocalCacheService private readonly cache: LocalCacheService,
     @ISynapseService synapse: SynapseService,
-    @ILibraryService private readonly library: LibraryService,
+    @ILibraryService library: LibraryService,
     @IWebpageService webpages: WebpageService,
   ) {
     super();
+    this._register({ dispose: () => this.unbind?.() });
     const bind = () => {
       const session = library.getState().phase === 'ready' ? synapse.getSession() : undefined;
       if (session === this.session) return;
+      this.unbind?.();
+      this.operations = new OperationQueue();
+      this.unbind = session?.lifecycle.register(this.operations);
       this.session = session;
       this.config = defaultTranslationConfig();
       this.ready = false;
@@ -75,52 +81,37 @@ export class BrowserTranslationService extends Disposable implements Translation
     bind();
   }
 
-  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const job = this.tail.then(operation);
-    this.tail = job.then(
-      () => undefined,
-      () => undefined,
-    );
-    return job;
-  }
-
   private refresh() {
     const session = this.session;
     if (!session) return;
-    void this.enqueue(async () => {
-      const config = await session.webpages.readTranslationConfig();
-      if (session !== this.session) return;
-      if (this.ready && !this.error && JSON.stringify(this.config) === JSON.stringify(config))
-        return;
-      this.config = config;
-      this.ready = true;
-      this.error = undefined;
-      this.change.fire();
-    }).catch((error) => {
-      if (session !== this.session) return;
-      this.error = errorMessage(error);
-      this.change.fire();
-    });
+    void this.operations
+      .refresh(async () => {
+        const config = await session.webpages.readTranslationConfig();
+        if (session !== this.session) return;
+        if (this.ready && !this.error && JSON.stringify(this.config) === JSON.stringify(config))
+          return;
+        this.config = config;
+        this.ready = true;
+        this.error = undefined;
+        this.change.fire();
+      })
+      .catch((error) => {
+        if (session !== this.session) return;
+        this.error = errorMessage(error);
+        this.change.fire();
+      });
   }
 
   save(update: TranslationSettingsUpdate) {
     const session = this.session;
-    return this.enqueue(async () => {
+    return this.operations.enqueue(async () => {
       if (!session || session !== this.session || !this.ready)
         throw new Error(localize('error.synapseLibraryNotOpen'));
       const saved = await session.webpages.saveTranslationConfig(update);
       if (session !== this.session) return;
       this.config = saved;
       this.change.fire();
-      void session.webpages.sync({ kind: 'global' }).catch((error) => {
-        if (session === this.session)
-          this.library.updateSyncState({ status: 'error', error: errorMessage(error) });
-      });
     });
-  }
-
-  whenLocalWritesFinish() {
-    return this.tail;
   }
 
   private space() {

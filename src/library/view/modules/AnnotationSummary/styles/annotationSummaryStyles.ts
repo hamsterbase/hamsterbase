@@ -1,3 +1,4 @@
+import { headerTitleStyles } from '@/library/view/shared/styles/contentHeader';
 import { cx } from '@/base/styles/cx';
 import { typography as font } from '@/base/styles/typography';
 import { surfaceShadow } from '@/base/styles/surfaceShadow';
@@ -6,9 +7,9 @@ export const annotationSummaryStyles = {
   Root: 'flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface',
   Header:
     'relative grid h-11 min-h-11 flex-none grid-cols-[1fr_auto_1fr] items-center bg-surface pl-[18px] pr-2.5',
-  HeaderTitleGroup: 'flex min-w-0 items-baseline gap-2',
-  HeaderTitle: 'm-0 truncate font-ui text-[13px] font-medium leading-5 text-body',
-  HeaderCount: 'font-ui text-[12px] font-normal leading-4 tabular-nums text-muted',
+  HeaderTitleGroup: headerTitleStyles.Group,
+  HeaderTitle: headerTitleStyles.Title,
+  HeaderCount: headerTitleStyles.Count,
   HeaderCenter: 'flex items-center justify-center',
   HeaderRight: 'flex items-center justify-end gap-0.5',
   FilterButtonWrap: 'relative inline-flex',

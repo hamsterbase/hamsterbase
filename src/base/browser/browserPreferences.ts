@@ -7,6 +7,28 @@ export interface StringStorage {
   removeItem(key: string): void;
 }
 
+export function mergeStoredPreferences<T extends object>(
+  key: string,
+  change: Partial<T>,
+  normalized: T,
+): string {
+  const storage = browserLocalStorage();
+  const raw = storage.getItem(key);
+  let stored: unknown;
+  try {
+    stored = raw && JSON.parse(raw);
+  } catch {
+    stored = undefined;
+  }
+  const patch = Object.fromEntries(
+    Object.keys(change).map((field) => [field, normalized[field as keyof T]]),
+  );
+  const previous = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  const next = JSON.stringify({ ...previous, ...patch });
+  storage.setItem(key, next);
+  return next;
+}
+
 export type BrowserTheme = 'light' | 'dark' | 'eink';
 export type BrowserThemePreference = 'system' | BrowserTheme;
 export type NativeThemePreference = 'light' | 'dark' | undefined;

@@ -1,7 +1,10 @@
 import { localize } from '@/base/locales/nls';
 import type { Event } from '@hamsterbase/foundation/event';
-import type { S3StorageConnection } from '@/core/storageConnection';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
+import type {
+  S3StorageConnection,
+  GoogleDriveRemoteLibrarySummary,
+  GoogleDriveTokens,
+} from '@hamsterbase/library';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export class ExistingMobileLibraryError extends Error {

@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '@hamsterbase/ui/mobile';
+import { ConfirmDialog } from '@hamsterbase-modules/ui-mobile';
 import { localize } from '@/base/locales/nls';
 
 export interface MobileConfirmSheetProps {

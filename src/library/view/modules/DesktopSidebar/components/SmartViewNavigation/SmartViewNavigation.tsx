@@ -1,13 +1,13 @@
+import { SMART_VIEW_SCHEMA_VERSION } from '@hamsterbase/domain';
 import '../../styles/smartViewNav.css';
-import { SidebarGroup, type SidebarItem } from '@hamsterbase/ui';
+import { SidebarGroup, type SidebarItem } from '@hamsterbase-modules/ui';
 import { CircleAlert, Layers2, Plus } from 'lucide-react';
 import { createPath, useLocation, useNavigate } from 'react-router';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { localize } from '@/base/locales/nls';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { cx } from '@/base/styles/cx';
-import { errorMessage } from '@/base/utils/error';
-import { SMART_VIEW_SCHEMA_VERSION } from '@/core/smartViewModels';
+import { errorMessage } from '@hamsterbase/base';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import { IWebpageBrowsingService } from '@/library/services/webpage-browsing/webpageBrowsingService';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';

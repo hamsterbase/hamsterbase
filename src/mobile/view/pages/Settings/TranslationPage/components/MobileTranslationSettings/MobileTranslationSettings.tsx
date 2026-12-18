@@ -1,19 +1,19 @@
-import { SettingsGroup } from '@hamsterbase/ui/mobile';
+import {
+  configuredTranslationConnection,
+  translationLanguages,
+  type TranslationConfig,
+  type TranslationSettingsUpdate,
+} from '@hamsterbase/domain';
+import { SettingsGroup } from '@hamsterbase-modules/ui-mobile';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useTranslationSettingsDraft } from '@/base/react/useTranslationSettingsDraft';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { formatBytes } from '@/base/utils/formatBytes';
-import {
-  configuredTranslationConnection,
-  languageName,
-  translationLanguages,
-  type TranslationConfig,
-  type TranslationSettingsUpdate,
-} from '@/base/webpage-translation/translationConfig';
+import { languageName } from '@/base/webpage-translation/translationConfig';
 import { MOBILE_TRANSLATION_CONNECTION_PATH } from '@/mobile/services/routes/mobileRoutes';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 

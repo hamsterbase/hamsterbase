@@ -1,13 +1,15 @@
+import type { TranslationMode } from '@hamsterbase/domain';
 import { localize } from '@/base/locales/nls';
-import { captureReadingPosition } from '@hamsterbase-vendor/reading-position';
-import { translationReadingPosition } from './translationReadingPosition';
-import { restoreInlineCode, type TranslationBlock } from '@hamsterbase-vendor/translation-blocks';
+import { captureReadingPosition } from '@hamsterbase-modules/reading-position';
+import { translationReadingPosition } from '@hamsterbase-modules/webpage-reader';
+import {
+  restoreInlineCode,
+  type TranslationBlock,
+} from '@hamsterbase-modules/webpage-reader/translation-blocks';
 import {
   attachTranslationAnnotation,
   type TranslationAnnotationActions,
 } from './translationAnnotation';
-import type { TranslationMode } from './translationConfig';
-
 interface BlockView {
   source: HTMLElement;
   inlineCode: ReadonlyMap<string, string>;

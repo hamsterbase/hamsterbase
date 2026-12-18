@@ -9,12 +9,13 @@ import {
   IWebpageInteractionService,
   type WebpageInteractionService,
 } from '@/library/services/webpage-interaction/webpageInteractionService';
-import type { StartupContribution } from '@/library/workbench/contributions/ContributionRegistry';
-import { ILayoutService, type LayoutService } from '@/library/workbench/layout/layoutService';
 import {
+  type StartupContribution,
+  ILayoutService,
+  type LayoutService,
   INavigationService,
   type NavigationService,
-} from '@/library/workbench/navigation/navigationService';
+} from '@hamsterbase/workbench';
 import {
   IExtensionHostService,
   type ExtensionHostService,

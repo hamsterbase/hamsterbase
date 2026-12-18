@@ -1,8 +1,7 @@
+import { webpageDomain, type CatalogEntry } from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
-import type { CatalogEntry } from '@/core/documentModels';
-import type { SearchIndexRows } from '@/core/localSearchStorage';
-import { WebpageSearchIndex } from '@/core/webpageSearch';
-import type { LibraryDocuments } from '@/services/synapse/common/libraryDocuments';
+import type { SearchIndexRows, LibraryDocuments } from '@hamsterbase/library';
+import { WebpageSearchIndex, normalizeBodyQuery } from '@hamsterbase-modules/search';
 import type { WebpageSearchResults, WebpageSearchHit } from '../common/webpageService';
 import { indexedPage, LocalBodyIndex } from './localBodyIndex';
 
@@ -12,7 +11,7 @@ export class LibrarySearch {
   readonly onDidChange = this.changes.event;
   private catalog: readonly CatalogEntry[] = [];
   private byId = new Map<string, CatalogEntry>();
-  private metadata?: WebpageSearchIndex;
+  private metadata?: WebpageSearchIndex<CatalogEntry>;
   private body?: LocalBodyIndex;
   private query = '';
   private revision = 0;
@@ -36,17 +35,11 @@ export class LibrarySearch {
   }
 
   search(input: string): WebpageSearchResults {
-    this.metadata ??= new WebpageSearchIndex(this.catalog);
+    this.metadata ??= new WebpageSearchIndex(this.catalog, webpageDomain);
     const results = new Map<string, WebpageSearchHit>(
       this.metadata.search(input, limit).map((item) => [item.id, item]),
     );
-    // jieba_query 接收普通文字，FTS 运算符和标点不进入查询表达式。
-    const query = input
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
-      .trim()
-      .slice(0, 512);
+    const query = normalizeBodyQuery(input);
     if (query !== this.query) {
       this.query = query;
       this.revision++;

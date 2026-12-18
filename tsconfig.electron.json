@@ -8,6 +8,8 @@
     "types": ["node", "vite/client"]
   },
   "include": [
+    "packages/library/src/node.ts",
+    "packages/library/src/node/**/*.ts",
     "src/electron/**/*.ts",
     "src/electron/preload.cjs",
     "src/**/electron-main/**/*.ts",

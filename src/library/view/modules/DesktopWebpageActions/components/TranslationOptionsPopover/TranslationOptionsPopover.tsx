@@ -1,12 +1,9 @@
-import { Button, Popover, Segmented, Select, type PopoverAnchor } from '@hamsterbase/ui';
+import { translationLanguages, type TranslationMode } from '@hamsterbase/domain';
+import { Button, Popover, Segmented, Select, type PopoverAnchor } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import {
-  languageName,
-  translationLanguages,
-  type TranslationMode,
-} from '@/base/webpage-translation/translationConfig';
+import { languageName } from '@/base/webpage-translation/translationConfig';
 import { ITranslationService } from '@/services/translation/common/translationService';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
 

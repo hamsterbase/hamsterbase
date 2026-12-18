@@ -3,7 +3,7 @@ import {
   OPEN_CONFIRM_DIALOG_COMMAND_ID,
   type ConfirmDialogOptions,
 } from '@/library/services/dialogs/dialogCommands';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { DesktopConfirmController } from './components/DesktopConfirmController';
 export function registerDesktopConfirmDialogContribution() {
   CommandsRegistry.registerCommand(

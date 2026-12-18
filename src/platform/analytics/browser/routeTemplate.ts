@@ -1,5 +1,5 @@
-/** 本机、IP 地址和 .local 主机上的预览与测试不上报。 */
-const LOCAL_HOSTNAME = /^(localhost|[\d.]+|\[[\da-f:.]+\])$|\.(local|localhost)$/i;
+/** 仅正式网页版域名上报统计与错误，避免预发、自部署和本地预览污染正式数据。 */
+const SUPPORTED_WEB_ANALYTICS_HOSTS = new Set(['hamsterbase-next-web.hamsterbase.com']);
 
 const KNOWN_STATIC_ROUTES = new Set([
   '/',
@@ -36,6 +36,7 @@ const KNOWN_STATIC_ROUTES = new Set([
   '/mobile/setup/legacy',
   '/mobile/inbox',
   '/mobile/library',
+  '/mobile/ebooks',
   '/mobile/views/new',
   '/mobile/search',
   '/mobile/settings',
@@ -44,7 +45,6 @@ const KNOWN_STATIC_ROUTES = new Set([
   '/mobile/settings/library',
   '/mobile/settings/library/name',
   '/mobile/settings/reading',
-  '/mobile/settings/import',
   '/mobile/settings/about',
   '/mobile/settings/translation',
   '/mobile/settings/translation/connection',
@@ -59,6 +59,7 @@ export function compileRouteTemplates(routes: readonly string[]): CompiledRoutes
 const KNOWN_PARAMETERIZED_ROUTES = compileRouteTemplates([
   '/desktop/webpages/library/:webpageId',
   '/mobile/read/:webpageId',
+  '/mobile/ebooks/:ebookId',
   '/mobile/collection/:collectionId',
   '/mobile/view/:viewId',
   '/mobile/view/:viewId/edit',
@@ -97,15 +98,12 @@ export function anonymizeErrorRoute(routes: CompiledRoutes, pathname: string): s
   );
 }
 
-export function isLocalPreviewLocation(location: Location = window.location): boolean {
-  const { protocol, hostname } = location;
-  return (protocol === 'http:' || protocol === 'https:') && LOCAL_HOSTNAME.test(hostname);
-}
-
-/** 普通网页版仅在公开 HTTP(S) 来源下启用，拒绝 capacitor:// 等自定义协议在原生桥异常时误回退为网页版。 */
+/** 普通网页版仅在正式 HTTPS 域名下启用，同时拦住预发、自部署以及 capacitor:// 等异常回退来源。 */
 export function isSupportedWebAnalyticsLocation(location: Location = window.location): boolean {
-  const { protocol } = location;
-  return (protocol === 'http:' || protocol === 'https:') && !isLocalPreviewLocation(location);
+  return (
+    location.protocol === 'https:' &&
+    SUPPORTED_WEB_ANALYTICS_HOSTS.has(location.hostname.toLowerCase())
+  );
 }
 
 export function isMobileWebEntry(

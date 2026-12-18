@@ -1,5 +1,5 @@
 import { registerLibrarySwitchAction } from '@/library/registerLibrarySwitchAction';
-import type { MenuService } from '@/library/workbench/actions/menuService';
+import type { MenuService } from '@hamsterbase/workbench';
 import type { ServicesAccessor } from '@hamsterbase/foundation/instantiation';
 import { ILibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 

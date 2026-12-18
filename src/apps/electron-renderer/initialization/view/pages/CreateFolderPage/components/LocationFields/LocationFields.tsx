@@ -1,4 +1,4 @@
-import { Form } from '@hamsterbase/ui';
+import { Form } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { fieldStyles } from '@/initialization/view/shared/styles/fieldStyles';
 import { FolderField } from '../../../../shared/components/FolderField/FolderField';

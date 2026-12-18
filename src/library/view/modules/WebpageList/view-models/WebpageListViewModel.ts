@@ -26,7 +26,7 @@ export class WebpageListViewModel extends Disposable implements WebpageListView 
   private frame: number | undefined;
 
   constructor(
-    @IWebpageListNavigationService navigationService: WebpageListNavigationService,
+    @IWebpageListNavigationService private readonly navigationService: WebpageListNavigationService,
     @IWebpageBrowsingService private readonly browsingService: WebpageBrowsingService,
   ) {
     super();
@@ -38,6 +38,12 @@ export class WebpageListViewModel extends Disposable implements WebpageListView 
   readonly attachList = (list: ListImperativeAPI | null): void => {
     this.list = list;
     this.schedule();
+  };
+
+  readonly open = (id: string): void => {
+    // 连按方向键时虚拟列表会卸载最初点击的行，焦点应留在列表容器。
+    this.list?.element?.focus({ preventScroll: true });
+    this.navigationService.open(id);
   };
 
   focusWebpage(webpageId: string): void {

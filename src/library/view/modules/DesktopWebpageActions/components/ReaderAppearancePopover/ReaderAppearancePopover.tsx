@@ -1,40 +1,28 @@
-import { IconButton, Popover, type PopoverAnchor } from '@hamsterbase/ui';
-import { CaseSensitive } from 'lucide-react';
-import { useState } from 'react';
+import type { PopoverAnchor } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
-import { ReaderAppearanceControls } from '@/base/react/ReaderAppearanceControls/ReaderAppearanceControls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
+import { DEFAULT_READER_APPEARANCE } from '@/base/webpage-reader/readerAppearance';
+import { ReadingAppearancePopover } from '@/library/view/shared/components/ReadingAppearancePopover/ReadingAppearancePopover';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 
-/** anchor 指定浮层对齐的元素：按钮位于操作组左侧，与整组右缘对齐可少遮挡正文。 */
+/** 网页阅读外观浮层：与 EPUB/PDF 共用统一阅读排版组件与带实时预览的自定义大弹窗。 */
 export function ReaderAppearancePopover({ anchor }: { readonly anchor?: PopoverAnchor }) {
   const preferences = useService(IPreferencesService);
   useWatchEvent(preferences.onDidChangeReaderAppearance);
-  const [open, setOpen] = useState(false);
-  const label = localize('reader.appearance');
+  useWatchEvent(preferences.onDidChangeTheme);
+
   return (
-    <Popover
+    <ReadingAppearancePopover
+      media="webpage"
       anchor={anchor}
-      align="end"
-      offset={6}
-      backdrop
-      open={open}
-      onOpenChange={setOpen}
-      aria-label={label}
-      className="w-[292px] max-w-[calc(100vw-24px)] !p-4"
-      trigger={
-        <IconButton variant="ghost" pressed={open} title={label} aria-label={label}>
-          <CaseSensitive aria-hidden size={18} strokeWidth={1.6} />
-        </IconButton>
-      }
-    >
-      <h2 className="mb-3 text-sm font-semibold text-ink">{label}</h2>
-      <ReaderAppearanceControls
-        device="desktop"
-        value={preferences.readerAppearance}
-        onChange={(change) => preferences.updateReaderAppearance(change)}
-      />
-    </Popover>
+      appTheme={preferences.theme}
+      value={preferences.readerAppearance}
+      triggerLabel={localize('reader.appearance')}
+      triggerTestId="desktop-reader-appearance"
+      customizeTestId="desktop-reader-customize"
+      onChange={(change) => preferences.updateReaderAppearance(change)}
+      onReset={() => preferences.updateReaderAppearance(DEFAULT_READER_APPEARANCE)}
+    />
   );
 }

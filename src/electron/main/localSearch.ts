@@ -2,7 +2,7 @@ import { localize } from '@/base/locales/nls';
 import { app } from 'electron';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
-import type { SearchIndexRequest, SearchIndexRows } from '@/core/localSearchStorage';
+import type { SearchIndexRequest, SearchIndexRows } from '@hamsterbase/library';
 
 let worker: Worker | undefined;
 let nextTicket = 0;

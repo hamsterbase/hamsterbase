@@ -38,9 +38,6 @@ importers:
       '@hamsterbase/foundation':
         specifier: 0.1.0
         version: 0.1.0
-      '@hamsterbase/ui':
-        specifier: 0.17.1
-        version: 0.17.1(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
@@ -56,6 +53,9 @@ importers:
       '@smithy/types':
         specifier: 4.16.1
         version: 4.16.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -359,11 +359,6 @@ packages:
   '@hamsterbase/foundation@0.1.0':
     resolution: {integrity: sha512-eN1t0H4EwplipI5vI2LP4BAA7kCT2nj37EGHBm+OzH1B5IYeXW2c+hPLlr8xYEDvJ5UyUhabql1d4Et9jlSB0Q==}
     engines: {node: '>=20'}
-
-  '@hamsterbase/ui@0.17.1':
-    resolution: {integrity: sha512-N9a8urJlBS/AmNbrLs18O0PnbATfccS2mWl9VqADFo4UmQOgZDbvsfCLwGpLHIEFkFwheNy4S/8Et4I7IqZPfg==}
-    peerDependencies:
-      react: ^19.0.0
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -1911,15 +1906,6 @@ packages:
     peerDependencies:
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  lucide-react@1.77.0:
-    resolution: {integrity: sha512-VS6sOi8ZUH1qm6swBL/tpI4xAhB6pFTdHvw3pfCJD+DaTJwpyynVzfOS6mdyMZ+OCdY/GMSQbqinOMOPbNSrQA==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
@@ -3018,17 +3004,6 @@ snapshots:
     optional: true
 
   '@hamsterbase/foundation@0.1.0': {}
-
-  '@hamsterbase/ui@0.17.1(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
-    dependencies:
-      '@dnd-kit/dom': 0.5.3
-      '@dnd-kit/react': 0.5.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      clsx: 2.1.1
-      lucide-react: 1.77.0(@types/react@19.2.17)(react@19.2.8)
-      react: 19.2.8
-    transitivePeerDependencies:
-      - '@types/react'
-      - react-dom
 
   '@iconify/types@2.0.0': {}
 
@@ -4550,12 +4525,6 @@ snapshots:
   lucide-react@1.27.0(react@19.2.8):
     dependencies:
       react: 19.2.8
-
-  lucide-react@1.77.0(@types/react@19.2.17)(react@19.2.8):
-    dependencies:
-      react: 19.2.8
-    optionalDependencies:
-      '@types/react': 19.2.17
 
   magic-string@1.4.5:
     dependencies:

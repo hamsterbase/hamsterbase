@@ -1,7 +1,7 @@
+import { SMART_VIEW_SCHEMA_VERSION } from '@hamsterbase/domain';
 import { CommandsRegistry, ICommandService } from '@hamsterbase/foundation/commands';
 import { IInstantiationService } from '@hamsterbase/foundation/instantiation';
 import { localize } from '@/base/locales/nls';
-import { SMART_VIEW_SCHEMA_VERSION } from '@/core/smartViewModels';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import {
   OPEN_CONFIRM_DIALOG_COMMAND_ID,
@@ -9,7 +9,7 @@ import {
   DELETE_SMART_VIEW_COMMAND_ID,
   type ConfirmDialogOptions,
 } from '@/library/services/dialogs/dialogCommands';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { SmartViewDialogController } from './components/SmartViewDialogController';
 export function registerDesktopSmartViewDialogContribution() {
   CommandsRegistry.registerCommand(OPEN_SMART_VIEW_COMMAND_ID, (accessor, id?: string) => {

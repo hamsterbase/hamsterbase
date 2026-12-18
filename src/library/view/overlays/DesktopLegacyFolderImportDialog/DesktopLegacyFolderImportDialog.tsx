@@ -7,8 +7,8 @@ import {
 } from '@/library/view/overlays/DesktopLegacyFolderImportDialog/components/DesktopLegacyFolderImportController';
 import { legacyFolderImportStyles as styles } from '@/library/view/overlays/DesktopLegacyFolderImportDialog/styles/legacyFolderImportStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
-import { Button, Dialog, Divider, Spinner } from '@hamsterbase/ui';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
+import { Button, Dialog, Divider, Spinner } from '@hamsterbase-modules/ui';
 import { useCallback, useRef, type ReactNode } from 'react';
 
 export function DesktopLegacyFolderImportDialog() {

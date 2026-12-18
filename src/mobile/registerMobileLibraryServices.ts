@@ -28,11 +28,13 @@ import {
 } from '@/services/library-navigation/common/libraryNavigationService';
 import { BrowserLibraryService } from '@/services/library/browser/browserLibraryService';
 import { BrowserAccountService } from '@/services/account/browser/BrowserAccountService';
-import { IAccountService } from '@/services/account/common/accountService';
+import { IAccountService } from '@hamsterbase/account';
 import { ILibraryService } from '@/services/library/common/libraryService';
 import { BrowserSmartViewService } from '@/services/smart-view/browser/browserSmartViewService';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import { ISynapseService, type SynapseService } from '@/services/synapse/common/synapseService';
+import { BrowserEbookService } from '@/services/ebook/browser/BrowserEbookService';
+import { IEbookService } from '@/services/ebook/common/ebookService';
 import { BrowserWebpageService } from '@/services/webpage/browser/browserWebpageService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import { BrowserMobileBrowsingService } from '@/mobile/services/browsing/BrowserMobileBrowsingService';
@@ -77,6 +79,7 @@ export function registerMobileLibraryServices(
   services.set(ILibraryService, new SyncDescriptor(BrowserLibraryService));
   services.set(ISmartViewService, new SyncDescriptor(BrowserSmartViewService));
   services.set(IWebpageService, new SyncDescriptor(BrowserWebpageService));
+  services.set(IEbookService, new SyncDescriptor(BrowserEbookService));
   services.set(IMobileRouterService, new SyncDescriptor(BrowserMobileRouterService));
   services.set(
     IMobileScrollRestorationService,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 
 /** 书签阅读页的原生快照捕获状态：防重复点击，失败时保留错误信息供页面展示。 */
 export function useBookmarkCapture(onCapture: (() => Promise<void>) | undefined) {

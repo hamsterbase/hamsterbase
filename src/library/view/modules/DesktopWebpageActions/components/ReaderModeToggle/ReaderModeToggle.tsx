@@ -1,4 +1,4 @@
-import { Segmented } from '@hamsterbase/ui';
+import { Segmented } from '@hamsterbase-modules/ui';
 import { BookOpenText, Globe } from 'lucide-react';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { localize } from '@/base/locales/nls';

@@ -1,6 +1,5 @@
+import type { AnnotationSortField, GlobalAnnotationEntry } from '@hamsterbase/domain';
 import { localize } from '@/base/locales/nls';
-import type { AnnotationSortField, GlobalAnnotationEntry } from '@/core/annotationSort';
-
 export interface AnnotationDayGroup {
   readonly key: string;
   readonly label: string;

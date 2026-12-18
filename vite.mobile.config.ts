@@ -1,14 +1,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, mergeConfig } from 'vite';
-import web from './vite.config';
+import webConfig from './vite.config';
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
 const defaultEnsureLoroPath = path.join(appRoot, 'src/core/ensureLoroReady');
 const mobileEnsureLoroPath = path.join(appRoot, 'packages/mobile/ensureLoroReady.mjs');
 
 export default mergeConfig(
-  web,
+  webConfig,
   defineConfig({
     plugins: [
       {

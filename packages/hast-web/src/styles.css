@@ -1,4 +1,3 @@
-@import '@hamsterbase/ui/styles.css';
 @import '../../../src/base/styles/theme.css';
 
 :root {
@@ -199,6 +198,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
   padding: 16px;
   border-right: 1px solid var(--hb-line);
   background: var(--hb-surface);
@@ -209,6 +209,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .hast-section-title {
@@ -226,6 +227,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: 0;
   padding: 20px 14px;
   border: 1.5px dashed var(--hb-input-line);
   border-radius: 12px;
@@ -351,6 +353,10 @@ button:disabled {
 }
 
 .hast-meta-item {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--hb-muted);
   font-size: 12px;
   white-space: nowrap;

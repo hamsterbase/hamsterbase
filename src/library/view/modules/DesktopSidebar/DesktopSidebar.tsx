@@ -1,11 +1,12 @@
 import { SmartViewNavigation } from './components/SmartViewNavigation/SmartViewNavigation';
-import { IconButton, Menu } from '@hamsterbase/ui';
+import { IconButton, Menu } from '@hamsterbase-modules/ui';
 import type { ReactNode } from 'react';
 import { desktopMenus } from '@/library/services/desktop-menus/desktopMenus';
 import { useMenu } from '@/library/view/shared/hooks/useMenu';
 import { Link, useLinkClickHandler, useLocation } from 'react-router';
 import {
   DESKTOP_ANNOTATIONS_PATH,
+  DESKTOP_EBOOKS_PATH,
   DESKTOP_WEBPAGES_PATH,
   DESKTOP_SETTINGS_THEME_PATH,
   desktopWebpageListPath,
@@ -14,6 +15,7 @@ import {
 import { IAnnotationSummaryService } from '@/library/services/annotation-summary/annotationSummaryService';
 import { localize } from '@/base/locales/nls';
 import {
+  BookOpen,
   ChevronDown,
   LibraryBig,
   Files,
@@ -24,6 +26,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { IKeybindingService } from '@hamsterbase/foundation/keybinding';
+import { IEbookService } from '@/services/ebook/common/ebookService';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { TOGGLE_SEARCH_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
@@ -49,14 +52,17 @@ export function DesktopSidebar({
   const { libraryState } = useLibraryState();
   const annotationSummary = useService(IAnnotationSummaryService);
   useWatchEvent(annotationSummary.onDidChange);
+  const ebooks = useService(IEbookService);
+  useWatchEvent(ebooks.onDidChange);
   const libraryName = libraryState.current?.name || localize('library.title');
-  const openUploadDialog = useDesktopUploadDialog();
+  const location = useLocation();
+  const inEbooks = ebooks.available && location.pathname.startsWith(DESKTOP_EBOOKS_PATH);
+  const openUploadDialog = useDesktopUploadDialog(inEbooks ? 'ebook' : undefined);
   const openSearchDialog = useDesktopSearchDialog();
   const searchShortcut = useService(IKeybindingService)
     .lookupKeybinding(TOGGLE_SEARCH_COMMAND_ID)
     ?.getLabel();
   const searchLabel = localize('search.title');
-  const location = useLocation();
   const openSettings = useLinkClickHandler<HTMLAnchorElement>(DESKTOP_SETTINGS_THEME_PATH, {
     state: { returnTo: `${location.pathname}${location.search}${location.hash}` },
   });
@@ -65,6 +71,7 @@ export function DesktopSidebar({
   const filter = scope.kind === 'builtin' ? scope.filter : undefined;
   const inWebpages = location.pathname.startsWith(DESKTOP_WEBPAGES_PATH);
   const inAnnotations = location.pathname.startsWith(DESKTOP_ANNOTATIONS_PATH);
+  const ebookState = ebooks.getState();
   const annotationCount = annotationSummary.state.loaded
     ? annotationSummary.state.totalCount
     : undefined;
@@ -113,6 +120,10 @@ export function DesktopSidebar({
             aria-label={searchLabel}
             title={searchShortcut ? `${searchLabel} ${searchShortcut}` : searchLabel}
             data-testid={desktopTestIds.searchOpen}
+            // 搜索在 click 时记录原焦点，不能让按钮先抢走它。
+            onMouseDown={(event) => {
+              if (event.button === 0) event.preventDefault();
+            }}
             onClick={openSearchDialog}
           >
             <Search aria-hidden size={14} strokeWidth={1.5} />
@@ -165,6 +176,23 @@ export function DesktopSidebar({
             <span className={sidebarStyles.NavCount}>{annotationCount}</span>
           )}
         </Link>
+        {ebooks.available && (
+          <Link
+            to={DESKTOP_EBOOKS_PATH}
+            aria-current={inEbooks ? 'page' : undefined}
+            data-testid="desktop-sidebar-ebooks"
+            className={cx(
+              sidebarStyles.NavItem,
+              inEbooks ? sidebarStyles.NavItemActive : sidebarStyles.NavItemRest,
+            )}
+          >
+            <BookOpen aria-hidden size={16} strokeWidth={1.5} />
+            <span className={sidebarStyles.NavLabel}>{localize('ebook.title')}</span>
+            {ebookState.phase === 'ready' && (
+              <span className={sidebarStyles.NavCount}>{ebookState.items.length}</span>
+            )}
+          </Link>
+        )}
         <SmartViewNavigation />
       </nav>
       {footer}

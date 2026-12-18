@@ -8,7 +8,7 @@ export class MobileWebviewNavigation implements LibraryNavigationService {
     private readonly registry: PrivateLibraryRegistry,
     private readonly flush: () => Promise<void>,
     private readonly close: () => Promise<void>,
-    private readonly prepareSwitch?: () => (() => void) | undefined,
+    private readonly prepareSwitch?: () => Promise<() => void>,
   ) {}
 
   get isChanging() {
@@ -29,8 +29,8 @@ export class MobileWebviewNavigation implements LibraryNavigationService {
     if (root) root.inert = true;
     let restoreCloud: (() => void) | undefined;
     try {
-      restoreCloud = abortCloud ? this.prepareSwitch?.() : undefined;
-      await this.flush();
+      if (abortCloud && this.prepareSwitch) restoreCloud = await this.prepareSwitch();
+      else await this.flush();
       await save();
       await this.close();
       window.history.replaceState(null, '', '/');

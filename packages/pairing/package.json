@@ -1,0 +1,14 @@
+{
+  "name": "@hamsterbase/pairing",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "uqr": "0.1.2",
+    "zod": "4.4.3"
+  }
+}

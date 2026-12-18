@@ -1,8 +1,8 @@
-import { Form, type FormItem } from '@hamsterbase/ui';
+import { Form, type FormItem } from '@hamsterbase-modules/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
-import { googleDriveCreateFormSchema } from '@/core/googleDriveFormSchema';
+import { googleDriveCreateFormSchema } from '@hamsterbase/library';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
 import { fieldStyles } from '@/initialization/view/shared/styles/fieldStyles';
 import { onboardingStyles } from '@/initialization/view/shared/styles/onboardingStyles';

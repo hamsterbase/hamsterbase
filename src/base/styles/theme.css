@@ -1,5 +1,7 @@
 /* 移动端阅读页把纸张主题挂在页面容器上：先铺完整浅色值，再由暗色或暖纸覆盖，避免混入应用主题的颜色。 */
 :root,
+[data-desktop-library][data-reader-theme] [popover],
+[data-desktop-library][data-reader-theme] [role='dialog'],
 [data-reader-theme='paper'],
 [data-reader-theme='quiet'],
 [data-reader-theme='sepia'],
@@ -112,6 +114,8 @@
 }
 
 :root[data-theme='dark'],
+:root[data-theme='dark'] [data-desktop-library][data-reader-theme] [popover],
+:root[data-theme='dark'] [data-desktop-library][data-reader-theme] [role='dialog'],
 [data-reader-theme='night'],
 [data-reader-theme='black'] {
   --hb-color-scheme: dark;
@@ -194,7 +198,9 @@
 }
 
 /* 墨水屏主题：纯黑白高对比、清晰实线边框、去阴影与低对比淡灰，减少残影并提升清晰度。 */
-:root[data-theme='eink'] {
+:root[data-theme='eink'],
+:root[data-theme='eink'] [data-desktop-library][data-reader-theme] [popover],
+:root[data-theme='eink'] [data-desktop-library][data-reader-theme] [role='dialog'] {
   --hb-color-scheme: light;
   --hb-canvas: #ffffff;
   --hb-canvas-rgb: 255, 255, 255;
@@ -288,6 +294,7 @@
   --hb-muted-rgb: 99, 105, 115;
   --hb-faint: #878d96;
   --hb-line: #dfe2e8;
+  --hb-divider: var(--hb-line);
   --hb-soft: #e5e7ec;
   --hb-soft-rgb: 229, 231, 236;
   --hb-accent: #187d75;
@@ -308,6 +315,7 @@
   --hb-muted: #73685a;
   --hb-muted-rgb: 115, 104, 90;
   --hb-line: #e6dfd0;
+  --hb-divider: var(--hb-line);
   --hb-soft: #efe9dc;
   --hb-soft-rgb: 239, 233, 220;
   --hb-accent: #79532e;
@@ -329,6 +337,7 @@
   --hb-muted-rgb: 85, 107, 91;
   --hb-faint: #788f7e;
   --hb-line: #cfe0cb;
+  --hb-divider: var(--hb-line);
   --hb-soft: #d8e6d4;
   --hb-soft-rgb: 216, 230, 212;
   --hb-accent: #286847;
@@ -350,6 +359,7 @@
   --hb-muted-rgb: 89, 105, 122;
   --hb-faint: #7d8d9e;
   --hb-line: #d3dfec;
+  --hb-divider: var(--hb-line);
   --hb-soft: #dce6f0;
   --hb-soft-rgb: 220, 230, 240;
   --hb-accent: #2d649e;

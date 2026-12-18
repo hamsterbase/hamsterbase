@@ -18,7 +18,7 @@ import { MobileEmptyState } from '@/mobile/view/shared/components/MobileEmptySta
 import { MobileSkeleton } from '@/mobile/view/shared/components/MobileSkeleton/MobileSkeleton';
 import { MobileSortControl } from '@/mobile/view/shared/components/MobileSortControl/MobileSortControl';
 import { MobileTopBar } from '@/mobile/view/shared/components/MobileTopBar/MobileTopBar';
-import { MobileWebpageRow } from '@/mobile/view/shared/components/MobileWebpageRow/MobileWebpageRow';
+import { MobileWebpageList } from '@/mobile/view/shared/components/MobileWebpageList/MobileWebpageList';
 
 /** 移动端资料库内置集合二级页：全部文章 / 收藏。 */
 export function CollectionPage() {
@@ -76,16 +76,11 @@ export function CollectionPage() {
         />
       ) : (
         <section className="m-section m-section-list m-section-articles">
-          <ul className="m-list m-article-list" data-testid="mobile-webpage-list">
-            {webpages.map((webpage) => (
-              <MobileWebpageRow
-                key={webpage.id}
-                webpage={webpage}
-                dateFormatter={dateFormatter}
-                readerState={readerState}
-              />
-            ))}
-          </ul>
+          <MobileWebpageList
+            items={webpages}
+            dateFormatter={dateFormatter}
+            readerState={readerState}
+          />
         </section>
       )}
     </main>

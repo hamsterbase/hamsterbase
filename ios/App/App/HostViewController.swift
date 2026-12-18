@@ -21,10 +21,13 @@ final class HostViewController: CAPBridgeViewController {
         webView?.addGestureRecognizer(back)
     }
 
-    func syncAppearance(lightBackground: Bool, themePreference: String?) {
+    func syncAppearance(lightBackground: Bool, themePreference: String?, hideStatusBar: Bool) {
         UserDefaults.standard.set(themePreference, forKey: Self.startupThemeKey)
         setStartupBackground(lightBackground ? .light : .dark)
         setStatusBarStyle(lightBackground ? .darkContent : .lightContent)
+        if prefersStatusBarHidden != hideStatusBar {
+            setStatusBarVisible(!hideStatusBar)
+        }
     }
 
     private func setStartupBackground(_ style: UIUserInterfaceStyle) {

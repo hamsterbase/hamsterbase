@@ -1,15 +1,17 @@
 import { createHash } from 'node:crypto';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
-import { createFsLocalBackend } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
-import type { inspectFolder } from '@/electron/main/folderConfig';
-import { folderFiles } from '@/electron/main/folderFiles';
-import { syncTarget } from '@/services/synapse/common/folderLibraryConfig';
-import { openWebpages, readFolderConnection } from './namespaces';
-import { withMemoryWrites } from './withMemoryWrites';
+import type { RuntimeConfiguration } from '@hamsterbase/domain';
+import { type S3ConnectionConfig, syncTarget } from '@hamsterbase/library';
+import type { inspectFolder } from '@hamsterbase/library/node';
 
 type Source = Awaited<ReturnType<typeof inspectFolder>>;
+
+export const cliRuntimeConfiguration = {
+  sync: { concurrency: 6, interval: 0, triggers: { onOpen: false } },
+  cache: { maxBytes: Infinity },
+  download: { mode: 'on-demand' },
+} satisfies RuntimeConfiguration;
 
 export function cliReplicaDirectory(source: Source, connection: S3ConnectionConfig) {
   const folderId = createHash('sha256').update(source.folder).digest('hex');
@@ -24,19 +26,4 @@ export function cliReplicaDirectory(source: Source, connection: S3ConnectionConf
     's3',
     syncTarget(connection),
   );
-}
-
-export async function readCliCatalog(source: Source) {
-  const connection = await readFolderConnection(source);
-  if (!connection) return [];
-  const cache = createFsLocalBackend({
-    directory: cliReplicaDirectory(source, connection),
-    fs: withMemoryWrites(folderFiles(userInfo().homedir)),
-  });
-  try {
-    const namespace = await openWebpages(source, cache);
-    return (await namespace.entries()).flatMap((group) => group.items);
-  } finally {
-    await cache.dispose();
-  }
 }

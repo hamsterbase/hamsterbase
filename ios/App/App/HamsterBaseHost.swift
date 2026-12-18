@@ -14,7 +14,7 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
     let identifier = "HamsterBaseHost"
     let jsName = "HamsterBaseHost"
     let pluginMethods: [CAPPluginMethod] = [
-        "info", "searchIndex", "setSystemBarsAppearance", "readFile", "writeFile", "closeFile", "rename",
+        "info", "searchIndex", "readBatteryLevel", "setSystemBarsAppearance", "readFile", "writeFile", "closeFile", "rename",
         "remove", "readdir", "size", "removeTree", "cleanTemporaryFiles", "request", "abort",
         "readClipboard", "copyText", "fetchUrlMetadata", "captureWebpage", "pendingBookmarks", "removeBookmark",
         "openExternal", "exportFile", "detectLegacyData", "exportLegacyData", "cancelLegacyDataExport", "deleteLegacyData",
@@ -45,11 +45,27 @@ final class HamsterBaseHost: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelega
         }
     }
 
+    @objc func readBatteryLevel(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let device = UIDevice.current
+            let monitoring = device.isBatteryMonitoringEnabled
+            if !monitoring { device.isBatteryMonitoringEnabled = true }
+            defer { if !monitoring { device.isBatteryMonitoringEnabled = false } }
+            let level = device.batteryLevel
+            guard (0...1).contains(level) else {
+                call.resolve([:])
+                return
+            }
+            call.resolve(["percent": Int((level * 100).rounded())])
+        }
+    }
+
     @objc func setSystemBarsAppearance(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             (self.bridge?.viewController as? HostViewController)?.syncAppearance(
                 lightBackground: call.getBool("lightBackground") == true,
-                themePreference: call.getString("themePreference"))
+                themePreference: call.getString("themePreference"),
+                hideStatusBar: call.getBool("hideStatusBar") == true)
             call.resolve()
         }
     }

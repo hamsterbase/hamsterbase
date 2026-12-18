@@ -1,13 +1,15 @@
+import {
+  collectAssetOwners,
+  snapshotFormat,
+  type WebpageId,
+  type WebpageSnapshotFormat,
+} from '@hamsterbase/domain';
 import { constants, type Stats } from 'node:fs';
 import { lstat, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { WebpageSnapshotFormat } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
-import { snapshotFormat } from '@/core/snapshotFileName';
-import type { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
-import { collectAssetOwners } from '@/services/webpage/common/collectAssetOwners';
+import type { FolderLibrary } from '@hamsterbase/library';
 import { importInboxWebpage } from './importInboxWebpage';
-import { folderFiles, missing } from './folderFiles';
+import { folderFiles, missing } from '@hamsterbase/library/node';
 
 interface Candidate {
   readonly name: string;

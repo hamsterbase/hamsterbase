@@ -1,11 +1,11 @@
-import { Button, IconButton, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { Button, IconButton, SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui';
 import { ArrowUpRight, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { inboxServerDocsUrl } from '@/core/inboxServer';
 import { useDesktopToast } from '@/library/view/overlays/DesktopToast/useDesktopToast';
 import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';

@@ -1,4 +1,4 @@
-import { throwIfAborted } from '@/base/utils/abortSignal';
+import { throwIfAborted } from '@hamsterbase/base';
 
 export async function estimateIndexedDbBytes(name: string, signal: AbortSignal): Promise<number> {
   const prefix = `${name}-v`;

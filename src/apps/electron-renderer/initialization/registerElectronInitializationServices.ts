@@ -2,7 +2,7 @@ import { BrowserAnalyticsService } from '@/platform/analytics/browser/BrowserAna
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { BrowserPreferencesService } from '@/platform/preferences/browser/BrowserPreferencesService';
 import { BrowserAccountService } from '@/services/account/browser/BrowserAccountService';
-import { IAccountService } from '@/services/account/common/accountService';
+import { IAccountService } from '@hamsterbase/account';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { ElectronClipboardService } from '../services/clipboard/ElectronClipboardService';

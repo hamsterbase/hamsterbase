@@ -1,8 +1,8 @@
-import { ToastStore } from '@hamsterbase/ui';
+import { ToastStore } from '@hamsterbase-modules/ui';
 import { renderAppRoot } from '@/base/react/renderAppRoot';
 import { ServiceProvider } from '@/base/react/useService';
 import { reportFrontendError } from '@/platform/analytics/common/errorReporter';
-import type { FolderWindowTarget } from '@/core/folderLibrary';
+import type { FolderWindowTarget } from '@hamsterbase/library';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import type { ElectronLibraryWindowService } from '../services/window/ElectronLibraryWindowService';
 import { registerElectronInitializationServices } from './registerElectronInitializationServices';

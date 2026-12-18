@@ -1,8 +1,11 @@
+import type {
+  CatalogEntry,
+  SmartView,
+  ViewMatches,
+  ViewStatus,
+  WebpageSort,
+} from '@hamsterbase/domain';
 import type { Event } from '@hamsterbase/foundation/event';
-import type { CatalogEntry } from '@/core/documentModels';
-import type { SmartView } from '@/core/smartViewModels';
-import type { ViewMatches, ViewStatus } from '@/core/filter/evaluateSmartView';
-import type { WebpageSort } from '@/core/webpageSort';
 import type {
   DesktopWebpageFilter,
   DesktopWebpageScope,

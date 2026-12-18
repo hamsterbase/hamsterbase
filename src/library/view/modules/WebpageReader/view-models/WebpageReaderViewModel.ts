@@ -1,16 +1,24 @@
+import {
+  webpageAnnotationColors,
+  sameReadingProgress,
+  shouldRestoreReadingProgress,
+  displayAnnotationColor,
+  webpageId as toWebpageId,
+  type CatalogEntry,
+  type WebpageAnnotation,
+  type WebpageAnnotationColor,
+  type WebpageId,
+} from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { IKeybindingService, StandardKeyboardEvent } from '@hamsterbase/foundation/keybinding';
-import { ReadingProgressController } from '@/base/webpage-reader/readingProgressController';
 import {
+  openWebpageReader,
+  type WebpageReader,
+  type ReaderDocumentStatus,
   WebpageAnnotationFrame,
-  displayAnnotationColor,
   type FrameSelection,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
+} from '@hamsterbase-modules/webpage-reader';
 import { createReaderDocument } from '@/base/webpage-reader/readerDocument';
-import { createReaderFrameUrl } from '@/base/webpage-reader/readerFrame';
-import type { CatalogEntry, WebpageAnnotation } from '@/core/documentModels';
-import { webpageId as toWebpageId, type WebpageId } from '@/core/domainTypes';
 import {
   IWebpageService,
   type WebpageResourcePhase,
@@ -31,7 +39,7 @@ import {
   type WebpageInteractionService,
 } from '@/library/services/webpage-interaction/webpageInteractionService';
 import { openDesktopAnnotationOverlay } from '@/library/view/overlays/DesktopAnnotationOverlay/openDesktopAnnotationOverlay';
-import { IViewsService, type ViewsService } from '@/library/workbench/views/viewsService';
+import { IViewsService, type ViewsService } from '@hamsterbase/workbench';
 import {
   IClientIdService,
   type ClientIdService,
@@ -86,13 +94,10 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
   private readonly frame = this._register(new MutableDisposable<WebpageAnnotationFrame>());
   private readonly composer = this._register(new MutableDisposable());
   private readonly progressFrame = this._register(new MutableDisposable());
-  private readonly progress: ReadingProgressController;
-  private snapshot: WebpageSnapshot | undefined;
-  private originalUrl = '';
-  private readerHtml: string | undefined;
-  private readerUrl: string | undefined;
-  /** 快照或原链接变化时递增，丢弃过期的阅读模式解析结果。 */
-  private readerVersion = 0;
+  private readonly reader: WebpageReader<WebpageSnapshot>;
+  private get progress() {
+    return this.reader.progress;
+  }
   private frameWindow: Window | undefined;
   /** 已应用的用户选择；变化即一次模式切换。 */
   private appliedMode: ReaderMode;
@@ -114,8 +119,16 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     @IClientIdService clientIdService: ClientIdService,
   ) {
     super();
-    this.progress = this._register(
-      new ReadingProgressController({
+    this.reader = this._register(
+      openWebpageReader<WebpageSnapshot>({
+        sameProgress: sameReadingProgress,
+        shouldRestore: shouldRestoreReadingProgress,
+        render: (snapshot, url) =>
+          createReaderDocument(snapshot.safePreviewHtml, url, this.preferencesService, 'desktop', {
+            cacheKey: snapshot.assetId,
+            inlinePayloadsPrefix: snapshot.inlinePayloads?.prefix,
+          }),
+        onStatus: (status) => this.handleDocumentStatus(status),
         clientId: clientIdService.clientId,
         onUserScroll: (id) => this.webpageService.onReaderScroll(toWebpageId(id)),
         onSave: (id, progress) => {
@@ -126,6 +139,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     this.appliedMode = interactionService.readerMode.mode;
     this._register(interactionService.onDidChangeReaderMode(() => this.applyReaderMode()));
     this._register(webpageService.onDidChange(() => this.update()));
+    this._register(webpageService.onWillFlushReadingProgress(() => this.flushReadingProgress()));
     this._register(browsingService.onDidChange(() => this.update()));
     this._register(
       interactionService.onDidChangeActiveAnnotation(() =>
@@ -145,7 +159,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     );
     this._register(
       toDisposable(() => {
-        this.setSnapshot(undefined);
+        this.reader.setSnapshot(undefined);
         this.clearLoadingTimer();
       }),
     );
@@ -181,7 +195,7 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     elements: ReaderElements,
     documentUrl: string,
   ): (() => void) | undefined => {
-    const webpageId = this.snapshot?.webpageId;
+    const webpageId = this.reader.snapshot?.webpageId;
     if (
       !webpageId ||
       documentUrl !== this.current.documentUrl ||
@@ -202,6 +216,8 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
       );
     };
     const frame = new WebpageAnnotationFrame(contentWindow, {
+      displayColor: displayAnnotationColor,
+      colors: webpageAnnotationColors,
       noteIconUrl: elements.noteIcon
         ? `data:image/svg+xml,${encodeURIComponent(elements.noteIcon.outerHTML)}`
         : undefined,
@@ -316,7 +332,11 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     this.progress.setWebpage(state.selectedId, infoProgress);
 
     const nextUrl = webpage && webpage.id === snapshot?.webpageId ? webpage.url : undefined;
-    this.setSnapshot(snapshot, nextUrl);
+    this.reader.setSnapshot(
+      snapshot,
+      nextUrl,
+      this.interactionService.readerMode.mode !== 'reader',
+    );
     const annotations = state.info.value?.annotations ?? [];
     if (annotations !== this.annotations) {
       this.annotations = annotations;
@@ -336,110 +356,31 @@ export class WebpageReaderViewModel extends Disposable implements ReaderView {
     this.emit();
   }
 
-  /** 原链接也参与正文解析；仅在快照本身变化时替换快照并清空当前阅读文档。 */
-  private setSnapshot(snapshot: WebpageSnapshot | undefined, originalUrl?: string): void {
-    const snapshotChanged =
-      snapshot?.webpageId !== this.snapshot?.webpageId ||
-      snapshot?.assetId !== this.snapshot?.assetId ||
-      snapshot?.safePreviewHtml !== this.snapshot?.safePreviewHtml ||
-      snapshot?.inlinePayloads !== this.snapshot?.inlinePayloads;
-    const resolvedUrl =
-      originalUrl !== undefined ? originalUrl : snapshotChanged ? '' : this.originalUrl;
-    if (!snapshotChanged && resolvedUrl === this.originalUrl) return;
-    if (snapshotChanged) {
-      this.progress.flush();
-    }
-    this.snapshot = snapshot;
-    this.originalUrl = resolvedUrl;
-    this.current.fadeIn = false;
-    if (snapshotChanged) {
-      if (this.current.snapshotUrl) URL.revokeObjectURL(this.current.snapshotUrl);
-      this.current.snapshotUrl = snapshot
-        ? createReaderFrameUrl(snapshot.safePreviewHtml, snapshot.inlinePayloads)
-        : undefined;
-      this.readerHtml = undefined;
-      this.setReaderUrl(undefined);
-      this.interactionService.setReaderDocumentStatus(snapshot ? 'parsing' : 'idle');
+  private handleDocumentStatus(status: ReaderDocumentStatus): void {
+    if (status === 'parsing' || status === 'idle') {
+      this.current.fadeIn = false;
+      this.current.snapshotUrl = this.reader.snapshotUrl;
+      this.interactionService.setReaderDocumentStatus(status);
       this.updateDocument();
-    }
-    const version = ++this.readerVersion;
-    if (snapshot) {
-      if (this.interactionService.readerMode.mode === 'reader') {
-        void this.parseReader(snapshot, resolvedUrl, version);
-      } else {
-        // 原文模式下先让快照首帧提交，再在下一宏任务解析阅读模式。
-        const schedule = () =>
-          setTimeout(() => {
-            if (version === this.readerVersion)
-              void this.parseReader(snapshot, resolvedUrl, version);
-          }, 0);
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(() => {
-            if (version === this.readerVersion) schedule();
-          });
-        } else {
-          schedule();
-        }
-      }
-    }
-  }
-
-  private async parseReader(
-    snapshot: WebpageSnapshot,
-    url: string,
-    version: number,
-  ): Promise<void> {
-    let html: string | undefined;
-    try {
-      html = await createReaderDocument(
-        snapshot.safePreviewHtml,
-        url,
-        this.preferencesService,
-        'desktop',
-      );
-    } catch {
-      html = undefined;
-    }
-    if (version !== this.readerVersion) return;
-    if (html !== undefined && html === this.readerHtml && this.readerUrl) {
-      this.interactionService.setReaderDocumentStatus('ready');
-      this.updateDocument();
-      this.emit();
       return;
     }
-    const prevDisplayMode = this.current.displayMode;
-    const prevDocumentUrl = this.current.documentUrl;
-    const nextStatus = html ? 'ready' : 'unavailable';
-    const nextDisplayMode =
-      this.interactionService.readerMode.mode === 'reader' && nextStatus !== 'unavailable'
-        ? 'reader'
-        : 'snapshot';
-    const nextReaderUrl = html ? createReaderFrameUrl(html, snapshot.inlinePayloads) : undefined;
-    const nextDocumentUrl = nextDisplayMode === 'reader' ? nextReaderUrl : this.current.snapshotUrl;
+    const showReader = this.interactionService.readerMode.mode === 'reader' && status === 'ready';
+    const url = showReader ? this.reader.readerUrl : this.reader.snapshotUrl;
     if (
       this.frameWindow &&
-      nextDocumentUrl !== prevDocumentUrl &&
-      (prevDisplayMode === 'reader' || nextDisplayMode === 'reader')
-    ) {
+      url !== this.current.documentUrl &&
+      (this.current.displayMode === 'reader' || showReader)
+    )
       this.progress.prepareModeSwitch();
-    }
-    this.readerHtml = html;
-    this.setReaderUrl(nextReaderUrl);
-    this.interactionService.setReaderDocumentStatus(nextStatus);
+    this.interactionService.setReaderDocumentStatus(status);
     this.updateDocument();
     this.emit();
   }
 
-  private setReaderUrl(url: string | undefined): void {
-    if (this.readerUrl) URL.revokeObjectURL(this.readerUrl);
-    this.readerUrl = url;
-  }
-
-  /** 按选择的模式与阅读模式进度决定 iframe 显示的文档，文档变化时释放旧的批注交互。 */
   private updateDocument(): void {
     const { snapshotUrl } = this.current;
     const { displayMode } = this.interactionService.readerMode;
-    const documentUrl = displayMode === 'reader' ? this.readerUrl : snapshotUrl;
+    const documentUrl = displayMode === 'reader' ? this.reader.readerUrl : snapshotUrl;
     this.current.displayMode = displayMode;
     if (documentUrl === this.current.documentUrl) return;
     this.progressFrame.clear();

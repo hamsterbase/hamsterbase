@@ -1,6 +1,6 @@
 import { useService } from '@/base/react/useService';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { SetupContainer } from '@/initialization/view/shared/components/SetupContainer/SetupContainer';
 import { SetupPageLayout } from '@/initialization/view/shared/components/SetupPageLayout/SetupPageLayout';
 import {

@@ -1,0 +1,162 @@
+.m-ebook-mark {
+  position: fixed;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  gap: 9px;
+  color: var(--hb-ink);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.m-ebook-mark button,
+.m-pen-styles button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.m-mark-actions {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  border-radius: 16px;
+}
+/* 与阅读工具栏同一套表面；带指向箭头，不用半透明，否则箭头与面板重叠处颜色会加深。 */
+.m-mark-actions,
+.m-mark-options .m-pen-styles button,
+.m-mark-options .m-annotation-colors {
+  border: 0.5px solid var(--hb-line);
+  background: var(--hb-surface);
+  box-shadow: var(--m-float-shadow);
+}
+.m-mark-actions:only-child::before {
+  content: '';
+  position: absolute;
+  left: var(--mark-anchor);
+  top: -6.5px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 0.5px solid var(--hb-line);
+  border-right: 0;
+  border-bottom: 0;
+  background: var(--hb-surface);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px 0 0;
+}
+.m-ebook-mark[data-placement='above'] .m-mark-actions:only-child::before {
+  top: auto;
+  bottom: -6.5px;
+  border: 0.5px solid var(--hb-line);
+  border-top: 0;
+  border-left: 0;
+  border-radius: 0 0 2px;
+}
+:root[data-theme='eink'] .m-mark-actions,
+:root[data-theme='eink'] .m-mark-actions::before,
+:root[data-theme='eink'] .m-mark-options .m-pen-styles button,
+:root[data-theme='eink'] .m-mark-options .m-annotation-colors {
+  border-color: #000000;
+}
+.m-mark-actions button {
+  width: auto;
+  min-width: 62px;
+  padding-inline: 5px;
+  height: 48px;
+  border-radius: 12px;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 14px;
+}
+.m-mark-actions button:active {
+  background: var(--hb-selected);
+}
+.m-mark-actions button:disabled {
+  opacity: 0.45;
+}
+.m-mark-options,
+.m-pen-styles {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.m-mark-options {
+  gap: 10px;
+}
+.m-mark-options .m-pen-styles button,
+.m-mark-options .m-annotation-colors {
+  border-radius: 24px;
+}
+.m-mark-options .m-pen-styles button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--hb-ink),
+    var(--m-float-shadow);
+}
+.m-mark-options .m-annotation-swatch {
+  width: 22px;
+  height: 22px;
+}
+
+.m-pen-sample {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: var(--m-annotation-check);
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1.8px;
+}
+.m-ebook-mark .m-pen-sample {
+  text-decoration-color: var(--m-annotation);
+}
+.m-pen-sample[data-style='wavy'] {
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.4px;
+}
+.m-pen-sample[data-style='highlight'] {
+  text-decoration: none;
+}
+.m-pen-sample[data-style='highlight']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--m-annotation);
+  opacity: 0.4;
+  border-radius: 4px;
+}
+.m-pen-sample svg {
+  position: absolute;
+  transform: scaleX(-1);
+}
+.m-pen-styles [aria-pressed='false'] .m-pen-sample {
+  text-decoration-color: currentColor;
+}
+.m-pen-styles [aria-pressed='false'] .m-pen-sample::before {
+  background: currentColor;
+  opacity: 0.22;
+}
+.m-pen-styles button:active {
+  opacity: 0.7;
+}
+@media (max-width: 389px) {
+  .m-mark-options {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

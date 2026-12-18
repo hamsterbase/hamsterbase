@@ -114,7 +114,7 @@ const bridge = {
   window: {
     ...commands(
       'hb:window',
-      /** @satisfies {Record<Exclude<keyof Bridge['window'],'onFullScreenChange'>,true>} */ ({
+      /** @satisfies {Record<keyof import('./common/electronBridge').ElectronWindowCommands,true>} */ ({
         isFullScreen: true,
       }),
     ),
@@ -122,6 +122,19 @@ const bridge = {
       onChange((change) => {
         if (typeof change === 'object' && 'fullScreen' in change) listener(change.fullScreen);
       }),
+    onBeforeQuit(listener) {
+      const save = async () => {
+        try {
+          await listener();
+        } catch (error) {
+          console.error(error);
+        } finally {
+          ipcRenderer.send('hb:before-quit-done');
+        }
+      };
+      ipcRenderer.on('hb:before-quit', save);
+      return () => ipcRenderer.removeListener('hb:before-quit', save);
+    },
   },
   folders: commands(
     'hb:folders',
@@ -146,6 +159,8 @@ const bridge = {
       syncState: true,
       sync: true,
       syncCloud: true,
+      requestSync: true,
+      networkChanged: true,
       setSyncPaused: true,
       cacheBytes: true,
       connection: true,
@@ -156,6 +171,7 @@ const bridge = {
     'hb:documents',
     /** @satisfies {Record<keyof Bridge['documents'], true>} */ ({
       entries: true,
+      ready: true,
       entry: true,
       searchIndex: true,
       localSnapshot: true,
@@ -173,6 +189,20 @@ const bridge = {
       saveTranslationConfig: true,
       views: true,
       editView: true,
+    }),
+  ),
+  ebooks: commands(
+    'hb:ebooks',
+    /** @satisfies {Record<keyof Bridge['ebooks'], true>} */ ({
+      entries: true,
+      ready: true,
+      readEbook: true,
+      readChunk: true,
+      readCover: true,
+      restoreEbook: true,
+      importEbook: true,
+      edit: true,
+      sync: true,
     }),
   ),
   onWebpageSaved(listener) {

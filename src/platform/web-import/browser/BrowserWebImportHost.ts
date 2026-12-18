@@ -1,6 +1,6 @@
+import { extractWebpageLink } from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { localize } from '@/base/locales/nls';
-import { extractWebpageLink } from '@/core/webpageUrl';
 import type { ClipboardLink, WebImportHost, WebImportNative } from '../common/webImportHost';
 
 const enabledKey = 'hamsterbase.clipboardImportEnabled';

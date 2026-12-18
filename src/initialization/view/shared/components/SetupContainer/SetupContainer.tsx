@@ -1,4 +1,4 @@
-import { Divider } from '@hamsterbase/ui';
+import { Divider } from '@hamsterbase-modules/ui';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from '@/base/styles/cx';
 import { setupStyles } from '@/initialization/view/shared/styles/setupStyles';

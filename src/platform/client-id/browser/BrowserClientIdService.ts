@@ -1,4 +1,4 @@
-import { randomUuid } from '@/base/utils/randomUuid';
+import { randomUuid } from '@hamsterbase/base';
 import type { ClientIdService } from '../common/clientIdService';
 
 const CLIENT_ID_STORAGE_KEY = 'hamsterbase.client-id.v1';

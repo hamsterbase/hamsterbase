@@ -1,21 +1,22 @@
-import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
+import type { MessageKey } from '@/base/locales/common/messages';
+import { SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui-mobile';
 import './styles/accountPage.css';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
-import { localize, type MessageKey } from '@/base/locales/nls';
+import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import {
   ANALYTICS_EVENTS,
   type AccountUpgradeTarget,
 } from '@/platform/analytics/common/analyticsEvents';
-import { IAccountService } from '@/services/account/common/accountService';
-import { FREE_WEBPAGE_LIMIT } from '@/services/webpage/common/webpageService';
+import { IAccountService } from '@hamsterbase/account';
+import { FREE_LIBRARY_LIMIT } from '@/services/library/common/freeLibraryLimit';
 import { IMobileHostService } from '@/mobile/services/host/mobileHostService';
 import {
   MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH,
@@ -125,10 +126,10 @@ export function AccountPage() {
             {
               id: 'plan',
               type: 'label',
-              title: localize('account.webpageStorage'),
+              title: localize('account.libraryStorage'),
               description: unlocked
                 ? localize('account.unlimited')
-                : localize('account.limitDescription', { limit: FREE_WEBPAGE_LIMIT }),
+                : localize('account.limitDescription', { limit: FREE_LIBRARY_LIMIT }),
               value: (
                 <span className={unlocked ? 'm-pill is-success' : 'm-pill is-muted'}>
                   {unlocked ? <Check aria-hidden size={12} strokeWidth={2.2} /> : null}

@@ -7,8 +7,11 @@ import type {
   RestoreGoogleDriveLibraryRequest,
   RestoreLibraryRequest,
 } from '@/apps/web/services/libraryConfiguration';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
-import type { S3StorageConnection } from '@/core/storageConnection';
+import type {
+  GoogleDriveRemoteLibrarySummary,
+  GoogleDriveTokens,
+  S3StorageConnection,
+} from '@hamsterbase/library';
 
 export interface LibraryInitializationState {
   error?: string;

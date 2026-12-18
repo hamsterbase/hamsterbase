@@ -1,6 +1,5 @@
-import { throwIfAborted } from '@/base/utils/abortSignal';
+import { throwIfAborted, randomUuid } from '@hamsterbase/base';
 import { hasOwn } from '@/base/utils/hasOwn';
-import { randomUuid } from '@/base/utils/randomUuid';
 
 // 为第三方依赖和只读上游包（如 lowlight、hast、@hamsterbase/ui）兜底补齐 Chromium 87 缺失的基础运行时 API。
 // 仅在宿主缺失对应方法时按需挂载，现代浏览器保持零修改。

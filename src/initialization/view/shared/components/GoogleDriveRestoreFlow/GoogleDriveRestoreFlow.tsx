@@ -1,4 +1,4 @@
-import { Button, Input, SettingsGroup } from '@hamsterbase/ui';
+import { Button, Input, SettingsGroup } from '@hamsterbase-modules/ui';
 import { Check, Cloud, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -7,11 +7,12 @@ import { localize } from '@/base/locales/nls';
 import {
   formatGoogleDriveRestoreSubtitle,
   googleDriveRestoreFormSchema,
-} from '@/core/googleDriveFormSchema';
+  type GoogleDriveRemoteLibrarySummary,
+  type GoogleDriveTokens,
+} from '@hamsterbase/library';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
 import { fieldStyles } from '@/initialization/view/shared/styles/fieldStyles';
 import { onboardingStyles } from '@/initialization/view/shared/styles/onboardingStyles';
-import type { GoogleDriveRemoteLibrarySummary, GoogleDriveTokens } from '@/core/googleDrive';
 
 /** Web 与桌面端共用的从 Google Drive 选择资料库 ID 并恢复的交互内容。 */
 export function GoogleDriveRestoreFlow({

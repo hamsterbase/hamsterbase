@@ -1,10 +1,9 @@
-import { Button, SettingsGroup } from '@hamsterbase/ui';
+import { Button, SettingsGroup } from '@hamsterbase-modules/ui';
 import { CircleAlert, Cloud, Database, HardDrive } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { cx } from '@/base/styles/cx';
-import type { RecentFolder } from '@/core/folderLibrary';
-import { formatStorageProviderLabel } from '@/core/storageConnection';
+import { type RecentFolder, formatStorageProviderLabel } from '@hamsterbase/library';
 import { IRecentFolderActions } from '@/apps/electron-renderer/services/folder-selection/folderSelectionService';
 import { libraryManagementStyles } from '@/initialization/view/shared/styles/libraryManagementStyles';
 import { pickerStyles } from '../../styles/pickerStyles';

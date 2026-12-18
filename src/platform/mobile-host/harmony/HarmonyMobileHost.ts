@@ -70,6 +70,7 @@ export async function createHarmonyMobileHost(bridge: HarmonyBridge): Promise<Mo
     isIPad: false,
     debug,
     files,
+    readBatteryLevel: async () => (await call<{ percent?: number }>('readBatteryLevel')).percent,
     request: mobileBridgeRequest(files, native),
     async searchIndex(libraryId, request) {
       const { rows } = await call<{ rows: string }>('searchIndex', {

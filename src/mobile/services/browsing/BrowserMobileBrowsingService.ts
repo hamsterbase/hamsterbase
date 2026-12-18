@@ -1,23 +1,25 @@
+import {
+  DEFAULT_WEBPAGE_SORT,
+  evaluateSmartView,
+  isToRead,
+  normalizeWebpageSort,
+  parseHttpUrl,
+  SMART_VIEW_SCHEMA_VERSION,
+  sortCatalogEntries,
+  ToReadSnapshot,
+  webpageSortKey,
+  type CatalogEntry,
+  type SmartView,
+  type ViewMatches,
+  type WebpageId,
+  type WebpageListScope,
+  type WebpageSort,
+} from '@hamsterbase/domain';
 import { RunOnceScheduler } from '@hamsterbase/foundation/async';
 import { Emitter } from '@hamsterbase/foundation/event';
 import { Disposable } from '@hamsterbase/foundation/lifecycle';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import type { CatalogEntry } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
-import { evaluateSmartView, type ViewMatches } from '@/core/filter/evaluateSmartView';
-import { ToReadSnapshot } from '@/core/filter/toReadSnapshot';
-import { isToRead } from '@/core/filter/webpageRules';
-import { SMART_VIEW_SCHEMA_VERSION, type SmartView } from '@/core/smartViewModels';
-import {
-  DEFAULT_WEBPAGE_SORT,
-  normalizeWebpageSort,
-  sortCatalogEntries,
-  webpageSortKey,
-  type WebpageListScope,
-  type WebpageSort,
-} from '@/core/webpageSort';
-import { parseHttpUrl } from '@/core/webpageUrl';
+import { errorMessage } from '@hamsterbase/base';
 import {
   IClipboardService,
   type ClipboardService,
@@ -169,7 +171,9 @@ export class BrowserMobileBrowsingService extends Disposable implements MobileBr
       const previous = this.viewMatches.get(view.id);
       const viewExpired = previous?.refreshAt !== undefined && previous.refreshAt <= now;
       const next =
-        !previous || catalogChanged || viewExpired ? evaluateSmartView(view, items, now) : previous;
+        !previous || catalogChanged || viewExpired
+          ? evaluateSmartView(view, items, now, localize)
+          : previous;
       nextMatches.set(view.id, next);
       refreshAt = Math.min(refreshAt, next.refreshAt ?? Infinity);
     }
@@ -215,7 +219,9 @@ export class BrowserMobileBrowsingService extends Disposable implements MobileBr
       if (this.lockedView?.viewId === viewId) this.lockedView = undefined;
       return { status: 'not-found', webpages: [], sort };
     }
-    const matches = this.viewMatches.get(view.id) ?? evaluateSmartView(view, webpageState.items);
+    const matches =
+      this.viewMatches.get(view.id) ??
+      evaluateSmartView(view, webpageState.items, Date.now(), localize);
     if (matches.status !== 'ok') {
       if (this.lockedView?.viewId === viewId) this.lockedView = undefined;
       return {

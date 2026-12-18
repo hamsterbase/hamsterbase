@@ -1,4 +1,4 @@
-import { Button } from '@hamsterbase/ui';
+import { Button } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { SetupContainer } from '@/initialization/view/shared/components/SetupContainer/SetupContainer';
 import { SetupPageLayout } from '@/initialization/view/shared/components/SetupPageLayout/SetupPageLayout';

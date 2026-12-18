@@ -14,14 +14,14 @@ import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import {
   GoogleOAuthCancelledError,
   type GoogleDriveRemoteLibrarySummary,
   type GoogleDriveTokens,
-} from '@/core/googleDrive';
-import type { LibraryConnection } from '@/core/libraryConnectionQr';
-import { parseRecoveryPhrase } from '@/core/recoveryPhrase';
+  parseRecoveryPhrase,
+} from '@hamsterbase/library';
+import type { LibraryConnection } from '@hamsterbase/pairing';
 import {
   MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH,
   MOBILE_SETUP_PATH,

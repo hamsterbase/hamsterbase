@@ -1,4 +1,4 @@
-import { EmptyState } from '@hamsterbase/ui';
+import { EmptyState } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 import { webpageInfoStyles } from '@/library/view/modules/DesktopDetailsSidebar/styles/webpageInfoStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';

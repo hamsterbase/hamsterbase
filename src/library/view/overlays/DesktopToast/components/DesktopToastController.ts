@@ -1,9 +1,9 @@
-import { ToastStore, type ToastOptions } from '@hamsterbase/ui';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
-import type {
-  DesktopOverlayInitOptions,
-  DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+import { ToastStore, type ToastOptions } from '@hamsterbase-modules/ui';
+import {
+  DesktopOverlayController,
+  type DesktopOverlayInitOptions,
+  type DesktopOverlayService,
+} from '@hamsterbase/workbench';
 
 export const DESKTOP_TOAST_ID = 'desktop-toast';
 export type DesktopToastOptions = ToastOptions;

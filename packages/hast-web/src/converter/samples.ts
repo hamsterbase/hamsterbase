@@ -1,4 +1,4 @@
-import { SnapshotDocument } from '@hamsterbase-vendor/snapshot-to-html';
+import { SnapshotDocument } from '@hamsterbase-modules/snapshot-parser';
 import type { MessageKey } from '../i18n/messages';
 import type { SnapshotInputData } from './parseSnapshotInput';
 
@@ -57,6 +57,7 @@ export function loadSampleSnapshot(sample: SampleSnapshot): Promise<SnapshotInpu
       html: snapshot.toHtml(),
       sourceUrl: snapshot.sourceUrl,
       fileName: sample.fileName,
+      documentTitle: snapshot.document.title.trim() || undefined,
     };
   })().catch((error) => {
     sampleCache.delete(sample.id);

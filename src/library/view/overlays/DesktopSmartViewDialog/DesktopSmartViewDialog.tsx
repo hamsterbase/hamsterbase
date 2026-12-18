@@ -1,6 +1,7 @@
+import { ruleFields, ruleStarters, webpageDomain } from '@hamsterbase/domain';
 import './styles/smartViewEditor.css';
 import { useRef } from 'react';
-import { Button, Dialog, Input, Textarea } from '@hamsterbase/ui';
+import { Button, Dialog, Input, Textarea } from '@hamsterbase-modules/ui';
 import {
   Check,
   ChevronRight,
@@ -18,10 +19,10 @@ import {
 import { localize } from '@/base/locales/nls';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { cx } from '@/base/styles/cx';
-import { ruleFields, ruleReference, ruleStarters, webpageDomain } from '@/core/filter/webpageRules';
+import { ruleReference } from '@/core/filter/webpageRules';
 import { OPEN_SMART_VIEW_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import { useService } from '@/base/react/useService';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import type { SmartViewDialogController } from './components/SmartViewDialogController';
 
 const starterIcons = {

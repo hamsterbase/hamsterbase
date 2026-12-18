@@ -1,13 +1,17 @@
-import { localize } from '@/base/locales/nls';
-import { parseHttpUrl } from '@/core/webpageUrl';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
 import {
+  ANALYTICS_EVENTS,
+  webpageSaveCountBucket,
+} from '@/platform/analytics/common/analyticsEvents';
+import { parseHttpUrl } from '@hamsterbase/domain';
+import { localize } from '@/base/locales/nls';
+import {
+  DesktopOverlayController,
   IDesktopOverlayService,
   type DesktopOverlayInitOptions,
   type DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+} from '@hamsterbase/workbench';
 import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
-import { HamsterbaseImportSession } from '@/services/webpage/common/HamsterbaseImportSession';
+import { HamsterbaseImportSession } from '@hamsterbase/importers';
 import { IWebpageService, type WebpageService } from '@/services/webpage/common/webpageService';
 import { Emitter, Event } from '@hamsterbase/foundation/event';
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
@@ -47,7 +51,15 @@ export class DesktopHamsterbaseImportController extends DesktopOverlayController
     @IAnalyticsService analytics: AnalyticsService,
   ) {
     super(options, desktopOverlayService);
-    this.session = this._register(new HamsterbaseImportSession(webpageService, analytics));
+    this.session = this._register(
+      new HamsterbaseImportSession(webpageService, (format, count) => {
+        analytics.track(ANALYTICS_EVENTS.WEBPAGE_SAVED, {
+          source: 'hamsterbase_import',
+          format,
+          count_bucket: webpageSaveCountBucket(count),
+        });
+      }),
+    );
     this.onDidChange = Event.any(
       this.onStatusChange,
       this.session.onDidChange,

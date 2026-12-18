@@ -1,10 +1,10 @@
 import { ISynapseService } from '@/services/synapse/common/synapseService';
 import { useService } from '@/base/react/useService';
-import { SettingsGroup, Stack } from '@hamsterbase/ui';
+import { SettingsGroup, Stack } from '@hamsterbase-modules/ui';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { formatBytes } from '@/base/utils/formatBytes';
 import { useLibraryState } from '@/library/view/shared/hooks/useLibraryState';
 import { useWebpageState } from '@/library/view/shared/hooks/useWebpageState';

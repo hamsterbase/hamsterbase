@@ -1,15 +1,14 @@
-import type { Event } from '@hamsterbase/foundation/event';
-import { createDecorator } from '@hamsterbase/foundation/instantiation';
-import type { WebpageAnnotationColor } from '@/base/webpage-annotations/webpageAnnotations';
 import type {
   AnnotationGroupBy,
   AnnotationSort,
   GlobalAnnotationEntry,
+  WebpageAnnotationChanges,
+  WebpageAnnotationColor,
   WebpageAnnotationGroup,
-} from '@/core/annotationSort';
-import type { WebpageAnnotationChanges } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
-
+  WebpageId,
+} from '@hamsterbase/domain';
+import type { Event } from '@hamsterbase/foundation/event';
+import { createDecorator } from '@hamsterbase/foundation/instantiation';
 export type AnnotationSummaryPhase = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface AnnotationSummaryState {

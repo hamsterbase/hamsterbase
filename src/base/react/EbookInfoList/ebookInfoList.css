@@ -1,0 +1,56 @@
+.hb-ebook-info-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  font-family: var(--hb-font-ui);
+}
+
+.hb-ebook-info-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hb-ebook-info-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-ebook-info-section > .hb-tag-section-title {
+  margin: 0;
+}
+
+.hb-ebook-info-description {
+  margin: 0;
+  color: var(--hb-body);
+  font-size: var(--text-label);
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hb-ebook-info {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--text-label);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-ebook-info-row {
+  display: contents;
+}
+
+.hb-ebook-info dt {
+  color: var(--hb-muted);
+}
+
+.hb-ebook-info dd {
+  margin: 0;
+  color: var(--hb-body);
+  overflow-wrap: anywhere;
+}

@@ -4,6 +4,7 @@ export const desktopParts = {
   primarySidebar: 'desktop.primarySidebar',
   /** 网页列表面板，只保存宽度；随主导航一起收起。 */
   webpageList: 'desktop.webpageList',
+  ebookList: 'desktop.ebookList',
   /** 右侧详情栏：批注与信息。 */
   details: 'desktop.details',
 } as const;

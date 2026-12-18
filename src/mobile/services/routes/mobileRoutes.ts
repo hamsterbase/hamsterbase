@@ -15,6 +15,13 @@ export const MOBILE_COLLECTION_ROUTE = '/mobile/collection/:collectionId';
 export const MOBILE_VIEW_NEW_PATH = '/mobile/views/new';
 export const MOBILE_VIEW_ROUTE = '/mobile/view/:viewId';
 export const MOBILE_VIEW_EDIT_ROUTE = '/mobile/view/:viewId/edit';
+export const MOBILE_EBOOKS_PATH = '/mobile/ebooks';
+export const MOBILE_EBOOK_ROUTE = '/mobile/ebooks/:ebookId';
+
+export function mobileEbookPath(id: string): string {
+  return MOBILE_EBOOKS_PATH + '/' + encodeURIComponent(id);
+}
+
 export const MOBILE_READER_ROUTE = '/mobile/read/:webpageId';
 export const MOBILE_SETTINGS_PATH = '/mobile/settings';
 export const MOBILE_SETTINGS_ACCOUNT_PATH = '/mobile/settings/account';
@@ -22,7 +29,6 @@ export const MOBILE_SETTINGS_ACCOUNT_LOGIN_PATH = '/mobile/settings/account/logi
 export const MOBILE_SETTINGS_LIBRARY_PATH = '/mobile/settings/library';
 export const MOBILE_SETTINGS_LIBRARY_NAME_PATH = '/mobile/settings/library/name';
 export const MOBILE_SETTINGS_READING_PATH = '/mobile/settings/reading';
-export const MOBILE_SETTINGS_IMPORT_PATH = '/mobile/settings/import';
 export const MOBILE_SETTINGS_ABOUT_PATH = '/mobile/settings/about';
 export const MOBILE_TRANSLATION_PATH = '/mobile/settings/translation';
 export const MOBILE_TRANSLATION_CONNECTION_PATH = '/mobile/settings/translation/connection';

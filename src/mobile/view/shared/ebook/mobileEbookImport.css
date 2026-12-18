@@ -1,0 +1,31 @@
+.m-ebook-import {
+  display: grid;
+  gap: 12px;
+}
+.m-ebook-import ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-ebook-import li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.m-ebook-import li + li {
+  border-top: 0.5px solid var(--hb-divider);
+}
+.m-ebook-import svg {
+  flex: none;
+  color: var(--hb-muted);
+}
+.m-ebook-import small {
+  display: block;
+  color: var(--hb-muted);
+}
+.m-ebook-import [data-status='error'] small,
+.m-ebook-import [data-status='error'] svg {
+  color: var(--hb-danger);
+}

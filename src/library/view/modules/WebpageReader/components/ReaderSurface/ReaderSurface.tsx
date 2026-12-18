@@ -3,18 +3,18 @@ import { ICommandService } from '@hamsterbase/foundation/commands';
 import { FilterEmptyState } from '@/library/view/shared/components/FilterEmptyState/FilterEmptyState';
 import { OPEN_SMART_VIEW_COMMAND_ID } from '@/library/services/dialogs/dialogCommands';
 import { IWebpageBrowsingService } from '@/library/services/webpage-browsing/webpageBrowsingService';
+import { ReaderNoteIcon } from '@/base/react/ReaderNoteIcon/ReaderNoteIcon';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { localize } from '@/base/locales/nls';
 import { cx } from '@/base/styles/cx';
 import { motion } from '@/base/styles/motion';
-import { onFrameDocumentReady } from '@/base/webpage-reader/onFrameDocumentReady';
-import { readerFrameSandbox } from '@/base/webpage-reader/readerFrame';
+import { onFrameDocumentReady, readerFrameSandbox } from '@hamsterbase-modules/webpage-reader';
 import { bindReaderDocument } from '@/base/webpage-reader/readerDocument';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import hamsterEmptyState from '@/assets/hamster-empty-state-gray.png';
-import { Button, Divider, EmptyState, Spinner } from '@hamsterbase/ui';
-import { CircleAlert, FileText, MessageSquarePlus, Upload } from 'lucide-react';
+import { Button, Divider, EmptyState, Spinner } from '@hamsterbase-modules/ui';
+import { CircleAlert, MessageSquarePlus, Upload } from 'lucide-react';
 import { useCallback, useRef } from 'react';
 import { DeletedWebpageBanner } from '@/library/view/modules/WebpageReader/components/DeletedWebpageBanner/DeletedWebpageBanner';
 import { ReaderPlaceholder } from '@/library/view/modules/WebpageReader/components/ReaderPlaceholder/ReaderPlaceholder';
@@ -176,8 +176,8 @@ export function ReaderSurface({
       className={cx(libraryStyles.Panel, readerStyles.Root)}
       data-testid={desktopTestIds.reader}
     >
+      <ReaderNoteIcon ref={noteIconRef} />
       <span aria-hidden className={annotationStyles.NoteIconSource}>
-        <FileText ref={noteIconRef} size={16} strokeWidth={1.8} />
         <MessageSquarePlus ref={addAnnotationIcon} aria-hidden size={16} strokeWidth={1.8} />
       </span>
       {header}

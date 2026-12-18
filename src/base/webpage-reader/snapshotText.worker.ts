@@ -1,7 +1,7 @@
 import { Parser } from 'htmlparser2';
 import { hasOwn } from '@/base/utils/hasOwn';
-import { parseSnapshot } from '@hamsterbase-vendor/snapshot-to-html/parse';
-import type { SnapshotFormat } from '@hamsterbase-vendor/snapshot-to-html';
+import { parseSnapshot } from '@hamsterbase-modules/snapshot-parser/parse';
+import type { SnapshotFormat } from '@hamsterbase-modules/snapshot-parser';
 
 const hidden = new Set([
   'head',

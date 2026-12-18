@@ -1,4 +1,4 @@
-import '@hamsterbase/ui/mobile/styles.css';
+import '@hamsterbase-modules/ui-mobile/styles.css';
 import '@/mobile/view/shared/styles/mobile.css';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import {

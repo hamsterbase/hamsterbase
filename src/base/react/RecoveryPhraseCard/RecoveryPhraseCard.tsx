@@ -1,4 +1,4 @@
-import { Button, Checkbox } from '@hamsterbase/ui';
+import { Button, Checkbox } from '@hamsterbase-modules/ui';
 import { Check, Copy, Download } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { cx } from '@/base/styles/cx';

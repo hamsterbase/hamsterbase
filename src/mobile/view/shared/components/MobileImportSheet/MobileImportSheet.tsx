@@ -1,14 +1,14 @@
-import { Sheet, Switch } from '@hamsterbase/ui/mobile';
-import { Camera, ChevronRight, Link2, Upload, Star } from 'lucide-react';
+import { fallbackTitle, snapshotFormat } from '@hamsterbase/domain';
+import { Sheet, Switch } from '@hamsterbase-modules/ui-mobile';
+import { BookOpen, Camera, ChevronRight, Link2, Upload, Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { SnapshotDocument } from '@hamsterbase-vendor/snapshot-to-html';
+import { SnapshotDocument } from '@hamsterbase-modules/snapshot-parser';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { LinkImportFields } from '@/base/react/webpage-import/LinkImportFields/LinkImportFields';
-import { fallbackTitle, snapshotFormat } from '@/core/snapshotFileName';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { mobileReaderPath } from '@/mobile/services/routes/mobileRoutes';
@@ -16,9 +16,11 @@ import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderServi
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
 import type { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
+import { useMobileEbookImport } from '../../ebook/useMobileEbookImport';
 import './mobileImportSheet.css';
 
 export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft; close(): void }) {
+  const books = useMobileEbookImport({ close });
   const analytics = useService(IAnalyticsService);
   const pages = useService(IWebpageService);
   const reader = useService(IMobileReaderService);
@@ -91,7 +93,10 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
   };
   const snapshotAvailable =
     !!draft.host.native && (!draft.existing || draft.existing.fileType === 'url');
-  const heading = localize(draft.confirmation ? 'import.confirm' : 'import.heading');
+  const heading = localize(
+    draft.confirmation ? 'import.confirm' : books.available ? 'import.section' : 'import.heading',
+  );
+  if (books.sheet) return books.sheet;
   const disabled = !draft.url || busy;
   return (
     <Sheet
@@ -148,6 +153,8 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
               ref={picker}
               type="file"
               hidden
+              data-testid="mobile-snapshot-upload-input"
+              aria-label={localize('import.fromFile')}
               accept=".html,.htm,.mhtml,.mht,.webarchive"
               onChange={(e) => {
                 const file = e.currentTarget.files?.[0];
@@ -168,6 +175,25 @@ export function MobileImportSheet({ draft, close }: { draft: WebpageImportDraft;
               </span>
               <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
             </button>
+            {books.available && (
+              <>
+                {books.input}
+                <button
+                  className="m-web-import-file"
+                  type="button"
+                  disabled={busy}
+                  onClick={books.choose}
+                  data-testid="mobile-import-ebooks"
+                >
+                  <BookOpen aria-hidden size={18} strokeWidth={1.75} />
+                  <span>
+                    {localize('ebook.import')}
+                    <small>{localize('ebook.dropDescription')}</small>
+                  </span>
+                  <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+                </button>
+              </>
+            )}
           </>
         )}
       </div>

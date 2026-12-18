@@ -2,18 +2,20 @@ import { Readability } from '@mozilla/readability';
 import {
   parseWebpage,
   render,
+  type Author,
   type RichTextDocument,
+  type Time,
   type WebpageDocument,
-} from '@hamsterbase-vendor/hast/index.mjs';
-import type { Author, Time } from '@hamsterbase-vendor/hast/types/parser/swast/swast.js';
-import { SnapshotDocument, type SnapshotFormat } from '@hamsterbase-vendor/snapshot-to-html';
-import { astToMarkdown, htmlToMarkdown } from './astToMarkdown';
+} from '@hamsterbase-modules/hast';
+import { SnapshotDocument, type SnapshotFormat } from '@hamsterbase-modules/snapshot-parser';
+import { astToMarkdown, htmlToMarkdown, type ImageUrlMapper } from './astToMarkdown';
 import type { SupportedLocale } from '../i18n/messages';
 
 export interface SnapshotInputData {
   readonly html: string;
   readonly sourceUrl?: string;
   readonly fileName?: string;
+  readonly documentTitle?: string;
 }
 
 export type ConversionEngine = 'hast' | 'readability';
@@ -27,6 +29,7 @@ export interface ConversionResult {
   readonly lang: string;
   readonly bodyHtml: string;
   readonly markdown: string;
+  readonly renderMarkdown: (mapImageUrl?: ImageUrlMapper) => string;
   readonly engine: ConversionEngine;
 }
 
@@ -49,6 +52,7 @@ export async function readSnapshotFile(file: File): Promise<SnapshotInputData> {
     html: snapshot.toHtml(),
     sourceUrl: snapshot.sourceUrl,
     fileName: file.name,
+    documentTitle: snapshot.document.title.trim() || undefined,
   };
 }
 
@@ -109,15 +113,24 @@ function resolveDocumentMeta(doc: WebpageDocument<RichTextDocument>) {
   return { author, publishedAt, tags: tags.length > 0 ? tags : undefined };
 }
 
+function extractTitleFromHtml(html: string): string | undefined {
+  // snapshot-to-html 会在 <head> 内联整份样式表，<title> 常位于 16KB 之后，不能仅截取头部片段解析。
+  const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (!match?.[1]) return undefined;
+  const parsed = new DOMParser().parseFromString(`<title>${match[1]}</title>`, 'text/html');
+  return parsed.title.trim() || undefined;
+}
+
 function resolveDocumentTitle(
   doc: WebpageDocument<RichTextDocument>,
   fallbackHtml: string,
+  documentTitle?: string,
 ): string {
   const title =
     doc.article?.title?.trim() || doc.discussion?.title?.trim() || doc.video?.title?.trim();
   if (title) return title;
-  const parsed = new DOMParser().parseFromString(fallbackHtml.slice(0, 16384), 'text/html');
-  return parsed.title.trim() || 'Untitled';
+  if (documentTitle?.trim()) return documentTitle.trim();
+  return extractTitleFromHtml(fallbackHtml) || 'Untitled';
 }
 
 export async function convertHtmlSnapshot(
@@ -134,10 +147,13 @@ export async function convertHtmlSnapshot(
       if (hastResult.status === 'ready' && hastResult.document) {
         const bodyHtml = await render(hastResult.document, { locale });
         if (bodyHtml.trim()) {
-          const markdown = astToMarkdown(hastResult.document, { sourceUrl: effectiveUrl });
-          const meta = resolveDocumentMeta(hastResult.document);
+          const hastDocument = hastResult.document;
+          const renderMarkdown = (mapImageUrl?: ImageUrlMapper) =>
+            astToMarkdown(hastDocument, { sourceUrl: effectiveUrl, mapImageUrl });
+          const markdown = renderMarkdown();
+          const meta = resolveDocumentMeta(hastDocument);
           return {
-            title: resolveDocumentTitle(hastResult.document, input.html),
+            title: resolveDocumentTitle(hastDocument, input.html, input.documentTitle),
             author: meta.author,
             publishedAt: meta.publishedAt,
             tags: meta.tags,
@@ -145,6 +161,7 @@ export async function convertHtmlSnapshot(
             lang,
             bodyHtml,
             markdown,
+            renderMarkdown,
             engine: 'hast',
           };
         }
@@ -198,12 +215,15 @@ export async function convertHtmlSnapshot(
     title ? `<h1>${escapeHtml(title)}</h1>` : ''
   }${headerHtml}<div class="rich-text">${content.innerHTML}</div></article></div>`;
 
-  const markdown = htmlToMarkdown(content, {
-    title,
-    byline: showByline ? byline : undefined,
-    date: formattedDate || undefined,
-    sourceUrl: effectiveUrl || undefined,
-  });
+  const renderMarkdown = (mapImageUrl?: ImageUrlMapper) =>
+    htmlToMarkdown(content, {
+      title,
+      byline: showByline ? byline : undefined,
+      date: formattedDate || undefined,
+      sourceUrl: effectiveUrl || undefined,
+      mapImageUrl,
+    });
+  const markdown = renderMarkdown();
 
   return {
     title,
@@ -216,6 +236,7 @@ export async function convertHtmlSnapshot(
     lang,
     bodyHtml,
     markdown,
+    renderMarkdown,
     engine: 'readability',
   };
 }

@@ -1,20 +1,5 @@
-import { openLibrary, type LocalBackend, type ObjectStorage } from '@hamsterbase-vendor/synapse';
-import { SNAPSHOT_GZIP_MEDIA_TYPES } from '@/core/storageConnection';
-import { s3ConnectionConfigSchema } from '@/core/s3ConnectionConfigSchema';
-import type { inspectFolder } from '@/electron/main/folderConfig';
-
-export async function openWebpages(
-  source: Awaited<ReturnType<typeof inspectFolder>>,
-  local: LocalBackend,
-  remote: ObjectStorage = source.remote,
-) {
-  const library = await openLibrary({
-    providers: { local, remote },
-    recoveryPhrase: source.config.recoveryPhrase,
-    gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
-  });
-  return library.openNamespace('webpages');
-}
+import { s3ConnectionConfigSchema } from '@hamsterbase/library';
+import type { inspectFolder } from '@hamsterbase/library/node';
 
 export async function readFolderConnection(source: Awaited<ReturnType<typeof inspectFolder>>) {
   const data = await source.fs.readFile(source.folder + '/s3.json');

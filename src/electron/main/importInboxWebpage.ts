@@ -1,13 +1,17 @@
 import { DomUtils, parseDocument } from 'htmlparser2';
-import { parseSnapshot } from '@hamsterbase-vendor/snapshot-to-html/parse';
-import { contentHash } from '@hamsterbase-vendor/synapse/internal/crypto/hash';
-import type { WebpageSnapshotFormat } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
-import { fallbackTitle, mediaTypeForExtension, snapshotFormat } from '@/core/snapshotFileName';
-import type { LibraryDocuments } from '@/services/synapse/common/libraryDocuments';
-import { collectAssetOwners } from '@/services/webpage/common/collectAssetOwners';
-
-export class InvalidSnapshotContentError extends Error {}
+import { parseSnapshot } from '@hamsterbase-modules/snapshot-parser/parse';
+import {
+  collectAssetOwners,
+  contentHash,
+  fallbackTitle,
+  InvalidSnapshotContentError,
+  mediaTypeForExtension,
+  snapshotFormat,
+  type WebpageId,
+  type WebpageSnapshotFormat,
+} from '@hamsterbase/domain';
+import { localize } from '@/base/locales/nls';
+import type { LibraryDocuments } from '@hamsterbase/library';
 
 export interface DirectImportResult {
   readonly status: 'imported' | 'duplicate' | 'restored';
@@ -21,7 +25,7 @@ export function extractDocumentMetadata(
   fallbackUrl?: string,
   strictHtml = false,
 ) {
-  const format = snapshotFormat(name);
+  const format = snapshotFormat(name, localize);
   if (strictHtml && format === 'html' && bytes.includes(0)) {
     throw new InvalidSnapshotContentError('Invalid HTML snapshot content');
   }
@@ -111,7 +115,7 @@ export async function importDirectSnapshot(
 ): Promise<DirectImportResult> {
   const meta = extractDocumentMetadata(name, bytes, fallbackUrl, true);
   const hash = await contentHash(bytes);
-  const owners = collectAssetOwners(await documents.entries());
+  const owners = collectAssetOwners(await documents.entries(), localize);
   const owner = owners.get(hash);
   if (owner) {
     if (owner.summary.isDeleted !== 1) {

@@ -1,4 +1,4 @@
-import type { ContributionRegistry } from '@/library/workbench/contributions/ContributionRegistry';
+import type { ContributionRegistry } from '@hamsterbase/workbench';
 import { KeybindingContribution } from './KeybindingContribution';
 import { LibrarySessionContribution } from './LibrarySessionContribution';
 

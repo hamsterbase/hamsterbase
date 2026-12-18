@@ -3,7 +3,7 @@ import { settingsStyles } from '@/library/view/shared/styles/settingsStyles';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { useService } from '@/base/react/useService';
 import { languageOptions } from '@/base/locales/common/locale';
-import { SettingsGroup } from '@hamsterbase/ui';
+import { SettingsGroup } from '@hamsterbase-modules/ui';
 
 export function LanguagePage() {
   const preferences = useService(IPreferencesService);

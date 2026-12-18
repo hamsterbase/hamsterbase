@@ -1,8 +1,11 @@
-import { Divider, Segmented } from '@hamsterbase/ui';
+import type {
+  AnnotationGroupBy,
+  AnnotationSort,
+  WebpageAnnotationColor,
+} from '@hamsterbase/domain';
+import { Divider, Segmented } from '@hamsterbase-modules/ui';
 import { Clock, FileText } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
-import type { WebpageAnnotationColor } from '@/base/webpage-annotations/webpageAnnotations';
-import type { AnnotationGroupBy, AnnotationSort } from '@/core/annotationSort';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { annotationSummaryStyles } from '../../styles/annotationSummaryStyles';
 import { AnnotationDisplayPopover } from '../AnnotationDisplayPopover/AnnotationDisplayPopover';

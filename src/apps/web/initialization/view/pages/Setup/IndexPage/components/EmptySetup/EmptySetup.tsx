@@ -1,6 +1,6 @@
-import { Divider, SettingsGroup, Spinner } from '@hamsterbase/ui';
+import { Divider, SettingsGroup, Spinner } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { CloudDownload, Compass, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';

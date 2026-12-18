@@ -1,5 +1,5 @@
 import { IWebImportHost } from '@/platform/web-import/common/webImportHost';
-import { SettingsGroup, type SettingsItem } from '@hamsterbase/ui/mobile';
+import { SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui-mobile';
 import { Link } from 'react-router';
 import { isBrowserThemePreference } from '@/base/browser/browserPreferences';
 import { languageOptions } from '@/base/locales/common/locale';
@@ -7,13 +7,12 @@ import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
-import { IAccountService } from '@/services/account/common/accountService';
+import { IAccountService } from '@hamsterbase/account';
 import { ILibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import { IMobileLaunch } from '@/mobile/services/launch/mobileLaunch';
 import {
   MOBILE_SETTINGS_ABOUT_PATH,
   MOBILE_SETTINGS_ACCOUNT_PATH,
-  MOBILE_SETTINGS_IMPORT_PATH,
   MOBILE_SETTINGS_LIBRARY_PATH,
   MOBILE_SETTINGS_READING_PATH,
   MOBILE_TRANSLATION_PATH,
@@ -56,14 +55,6 @@ export function SettingsPage() {
       title: localize('settings.reading'),
       href: MOBILE_SETTINGS_READING_PATH,
       'data-testid': 'mobile-settings-reading',
-    });
-  if (imports.native?.readClipboard)
-    featureItems.push({
-      id: 'import',
-      type: 'link',
-      title: localize('import.section'),
-      href: MOBILE_SETTINGS_IMPORT_PATH,
-      'data-testid': 'mobile-settings-import',
     });
   if (!imports.native?.hideTranslationEntries)
     featureItems.push({
@@ -129,6 +120,18 @@ export function SettingsPage() {
                 if (option) preferences.setLocale(option.value);
               },
             },
+            ...(imports.native?.readClipboard
+              ? [
+                  {
+                    id: 'clipboard',
+                    type: 'switch',
+                    title: localize('import.clipboardSetting'),
+                    checked: imports.enabled,
+                    'data-testid': 'clipboard-enabled',
+                    onChange: (checked) => imports.setEnabled(checked),
+                  } satisfies SettingsItem,
+                ]
+              : []),
           ]}
         />
       </section>

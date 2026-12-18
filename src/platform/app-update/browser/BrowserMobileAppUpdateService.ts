@@ -1,7 +1,7 @@
 import { Emitter, type Event } from '@hamsterbase/foundation/event';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import type {
   MobileAppUpdateNative,
   MobileAppUpdateService,

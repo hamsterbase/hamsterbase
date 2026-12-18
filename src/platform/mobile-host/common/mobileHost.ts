@@ -1,8 +1,8 @@
 import type { BrowserTheme } from '@/base/browser/browserPreferences';
-import type { SearchIndexRequest, SearchIndexRows } from '@/core/localSearchStorage';
+import type { SearchIndexRequest, SearchIndexRows } from '@hamsterbase/library';
 import type { MobileAppUpdateNative } from '@/platform/app-update/common/mobileAppUpdateService';
 import type { WebImportNative } from '@/platform/web-import/common/webImportHost';
-import type { FsLike } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
+import type { FsLike } from '@hamsterbase-modules/synapse/providers/local-backend/fs';
 import type { Event } from '@hamsterbase/foundation/event';
 
 export interface MobileFiles extends FsLike {
@@ -59,6 +59,8 @@ export interface MobileVolumeKeyControl {
 export interface MobileHost {
   searchIndex?(libraryId: string, request: SearchIndexRequest): Promise<SearchIndexRows>;
   readonly platform: 'android' | 'ios' | 'harmony';
+  /** 设备电量百分比，系统无法提供时为空。 */
+  readBatteryLevel?(): Promise<number | undefined>;
   readonly isIPad: boolean;
   readonly version?: string;
   readonly appUpdate?: MobileAppUpdateNative;
@@ -70,7 +72,7 @@ export interface MobileHost {
   request(input: MobileHttpRequest): Promise<MobileHttpResponse>;
   openExternal(url: string): Promise<void>;
   /** 覆盖当前界面的背景深浅（如阅读器纸张主题），为空时恢复跟随应用主题，不改写启动主题偏好。 */
-  setSurfaceTheme?(theme: BrowserTheme | undefined): void;
+  setSurfaceTheme?(theme: BrowserTheme | undefined, hideStatusBar?: boolean): void;
   /** 仅 Android 原生宿主提供，在阅读器内拦截硬件音量键翻页。 */
   readonly volumeKey?: MobileVolumeKeyControl;
   readonly onActiveChange: Event<boolean>;

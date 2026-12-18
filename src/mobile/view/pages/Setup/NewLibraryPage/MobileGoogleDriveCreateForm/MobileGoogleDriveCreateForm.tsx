@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { z } from 'zod';
 import { localize } from '@/base/locales/nls';
-import { googleDriveCreateFormSchema } from '@/core/googleDriveFormSchema';
+import { googleDriveCreateFormSchema } from '@hamsterbase/library';
 
 /** 移动端 Google Drive 新建资料库表单：仅需输入资料库名称，系统自动生成唯一标识。 */
 export function MobileGoogleDriveCreateForm({

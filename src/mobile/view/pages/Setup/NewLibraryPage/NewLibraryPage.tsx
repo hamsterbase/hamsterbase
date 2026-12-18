@@ -3,9 +3,12 @@ import { useCallback, useId, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import { errorMessage } from '@/base/utils/error';
-import { GoogleOAuthCancelledError, type GoogleDriveTokens } from '@/core/googleDrive';
-import { generateGoogleDriveRootId } from '@/core/googleDriveFormSchema';
+import { errorMessage } from '@hamsterbase/base';
+import {
+  GoogleOAuthCancelledError,
+  type GoogleDriveTokens,
+  generateGoogleDriveRootId,
+} from '@hamsterbase/library';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import {
   MOBILE_SETUP_NEW_GOOGLE_DRIVE_PATH,

@@ -1,4 +1,4 @@
-import { createIndexedDbBackend } from '@hamsterbase-vendor/synapse/providers/local-backend/indexeddb';
+import { createIndexedDbBackend } from '@hamsterbase-modules/synapse/providers/local-backend/indexeddb';
 import { LocalSynapseService } from '@/services/synapse/common/LocalSynapseService';
 import type { OpenSynapseRequest } from '@/services/synapse/common/synapseService';
 import { estimateIndexedDbBytes } from './estimateIndexedDbBytes';
@@ -25,8 +25,8 @@ export class BrowserSynapseService extends LocalSynapseService {
   protected local(libraryScope: string) {
     return createIndexedDbBackend({ name: localDatabaseName(libraryScope) });
   }
-  protected override googleDriveTokenProvider(libraryScope: string) {
-    return createBrowserGoogleDriveTokenProvider(libraryScope);
+  protected override googleDriveTokenProvider(libraryScope: string, signal?: () => AbortSignal) {
+    return createBrowserGoogleDriveTokenProvider(libraryScope, { signal });
   }
   override async open(request: OpenSynapseRequest) {
     const session = await super.open(request);

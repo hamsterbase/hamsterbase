@@ -1,0 +1,70 @@
+.hb-ebook-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-ebook-toc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px 7px calc(10px + var(--hb-toc-depth, 0) * 14px);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hb-body);
+  font-family: var(--hb-font-ui);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.hb-ebook-toc-page {
+  flex: none;
+  color: var(--hb-muted);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .hb-ebook-toc-item:hover {
+    background: var(--hb-soft);
+    color: var(--hb-ink);
+  }
+}
+
+.hb-ebook-toc-item:active {
+  background: var(--hb-soft);
+  color: var(--hb-ink);
+}
+
+.hb-ebook-toc-item:focus-visible {
+  outline: 1px solid var(--hb-accent);
+  outline-offset: -1px;
+}
+
+.hb-ebook-toc-item[aria-current='true'] {
+  background: var(--hb-selected);
+  color: var(--hb-ink);
+  font-weight: 500;
+}
+
+.hb-ebook-panel-empty {
+  margin: 0;
+  padding: 32px 16px;
+  color: var(--hb-muted);
+  font-family: var(--hb-font-ui);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}

@@ -3,7 +3,7 @@ import { useService } from '@/base/react/useService';
 import { ILibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import { ConfiguredFooter } from '@/apps/web/initialization/view/pages/Setup/IndexPage/components/ConfiguredFooter/ConfiguredFooter';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { LocaleThemeControls } from '@/initialization/view/shared/components/LocaleThemeControls/LocaleThemeControls';
@@ -15,7 +15,7 @@ import {
   DESKTOP_SETUP_RESTORE_PATH,
 } from '@/apps/web/initialization/view/shared/initializationRoutes';
 import { libraryManagementStyles } from '@/initialization/view/shared/styles/libraryManagementStyles';
-import { formatStorageProviderLabel } from '@/core/storageConnection';
+import { formatStorageProviderLabel } from '@hamsterbase/library';
 import { desktopInitializationTestIds } from '@/initialization/view/shared/initializationTestIds';
 import type { useLibraryInitialization } from '@/apps/web/initialization/view/shared/hooks/useLibraryInitialization';
 import { LibraryItem } from '@/apps/web/initialization/view/pages/Setup/IndexPage/components/LibraryItem/LibraryItem';

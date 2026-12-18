@@ -7,7 +7,7 @@ import { BrowserClipboardService } from '@/platform/clipboard/browser/BrowserCli
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { BrowserPreferencesService } from '@/platform/preferences/browser/BrowserPreferencesService';
 import { BrowserAccountService } from '@/services/account/browser/BrowserAccountService';
-import { IAccountService } from '@/services/account/common/accountService';
+import { IAccountService } from '@hamsterbase/account';
 import { IPreferencesService } from '@/platform/preferences/common/preferencesService';
 import { ILibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import { IMobileSetupService } from '@/mobile/services/setup/mobileSetupService';

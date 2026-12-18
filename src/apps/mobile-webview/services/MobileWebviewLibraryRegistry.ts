@@ -1,19 +1,19 @@
 import { ExistingMobileLibraryError } from '@/mobile/services/setup/mobileSetupService';
 import { z } from 'zod';
-import { deriveLibraryScope } from '@hamsterbase-vendor/synapse';
+import { deriveLibraryScope } from '@hamsterbase/domain';
 import { localize } from '@/base/locales/nls';
-import { randomUuid } from '@/base/utils/randomUuid';
-import type { FolderCreation } from '@/core/folderLibrary';
-import type { MobileFiles } from '@/platform/mobile-host/common/mobileHost';
-import { findGoogleDriveLibraryManifest } from '@/services/synapse/common/createGoogleDriveRemote';
-import { createStaticGoogleDriveTokenProvider } from '@/services/synapse/common/googleDriveOAuth';
+import { randomUuid } from '@hamsterbase/base';
 import {
+  type FolderCreation,
+  findGoogleDriveLibraryManifest,
+  createStaticGoogleDriveTokenProvider,
   inspectFolderLibrary,
   initializeFolderLibrary,
   libraryName,
-} from '@/services/synapse/common/folderLibraryConfig';
-import { writeFolderJson } from '@/services/synapse/common/folderReplicaStorage';
-import type { S3Transport } from '@/services/synapse/common/createS3Remote';
+  writeFolderJson,
+  type S3Transport,
+} from '@hamsterbase/library';
+import type { MobileFiles } from '@/platform/mobile-host/common/mobileHost';
 
 import type { PrivateLibraryRegistry } from './privateLibraryRegistry';
 

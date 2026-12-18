@@ -1,10 +1,14 @@
+import type {
+  CatalogEntry,
+  SmartView,
+  ViewMatches,
+  ViewStatus,
+  WebpageId,
+  WebpageListScope,
+  WebpageSort,
+} from '@hamsterbase/domain';
 import type { Event } from '@hamsterbase/foundation/event';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
-import type { CatalogEntry } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
-import type { ViewMatches, ViewStatus } from '@/core/filter/evaluateSmartView';
-import type { SmartView } from '@/core/smartViewModels';
-import type { WebpageListScope, WebpageSort } from '@/core/webpageSort';
 import type { MobileCollectionId } from '../routes/mobileRoutes';
 
 export interface MobileCollectionCounts {

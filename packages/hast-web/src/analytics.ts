@@ -1,4 +1,4 @@
-import type { SnapshotFormat } from '@hamsterbase-vendor/snapshot-to-html';
+import type { SnapshotFormat } from '@hamsterbase-modules/snapshot-parser';
 import type { FaqId } from './components/InfoSections';
 import type { OutputViewMode } from './components/OutputStage';
 import type { PaperTheme } from './converter/readerDocumentHtml';
@@ -21,6 +21,7 @@ type AnalyticsEvents = {
   'switch-view': { readonly view: OutputViewMode };
   'copy-markdown': { readonly frontmatter: boolean };
   'download-markdown': { readonly frontmatter: boolean };
+  'download-zip': { readonly frontmatter: boolean; readonly images: number };
   'export-png': ExportSettings;
   'export-pdf': ExportSettings;
   'change-locale': { readonly locale: SupportedLocale };
@@ -46,11 +47,11 @@ declare global {
 }
 
 function isProductionHost(hostname: string): boolean {
-  return hostname === 'hamsterbase.com' || hostname.endsWith('.hamsterbase.com');
+  return hostname.toLowerCase() === 'snapshot.hamsterbase.com';
 }
 
 export function loadAnalytics(): void {
-  if (!isProductionHost(window.location.hostname)) return;
+  if (window.location.protocol !== 'https:' || !isProductionHost(window.location.hostname)) return;
   const script = document.createElement('script');
   script.defer = true;
   script.src = UMAMI_SCRIPT_URL;

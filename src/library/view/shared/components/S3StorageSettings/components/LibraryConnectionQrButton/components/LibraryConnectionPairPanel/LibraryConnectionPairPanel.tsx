@@ -1,16 +1,16 @@
-import { Button, Input, Spinner } from '@hamsterbase/ui';
+import { Button, Input, Spinner } from '@hamsterbase-modules/ui';
 import { CircleAlert, CircleCheck, RefreshCw } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import type { LibraryConnection } from '@/core/libraryConnectionQr';
-import { IAnalyticsService } from '@/platform/analytics/common/analytics';
-import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import {
+  type LibraryConnection,
   startSenderPairing,
   type SenderPairingController,
   type SenderPairingState,
-} from '@/services/synapse/common/libraryConnectionPairing';
+} from '@hamsterbase/pairing';
+import { IAnalyticsService } from '@/platform/analytics/common/analytics';
+import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { libraryConnectionQrStyles as styles } from '../../styles/libraryConnectionQrStyles';
 
 function formatSixDigitCode(code: string): string {

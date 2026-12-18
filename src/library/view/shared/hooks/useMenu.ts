@@ -1,11 +1,11 @@
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
-import { errorMessage } from '@/base/utils/error';
-import type { MenuItem } from '@hamsterbase/ui';
+import { errorMessage } from '@hamsterbase/base';
+import type { MenuItem } from '@hamsterbase-modules/ui';
 import { IInstantiationService } from '@hamsterbase/foundation/instantiation';
 import type { ReactNode } from 'react';
-import { IMenuService, type MenuId } from '@/library/workbench/actions/menuService';
+import { IMenuService, type MenuId } from '@hamsterbase/workbench';
 import { useService } from '@/base/react/useService';
 
 /** 把菜单中已注册的 Action 转成 Menu 组件的菜单项。 */

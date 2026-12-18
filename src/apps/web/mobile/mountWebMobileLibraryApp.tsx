@@ -1,5 +1,5 @@
 import { localize } from '@/base/locales/nls';
-import { encodeLibraryConnectionQr } from '@/core/libraryConnectionQr';
+import { encodeLibraryConnectionQr } from '@hamsterbase/pairing';
 import { BrowserClipboardService } from '@/platform/clipboard/browser/BrowserClipboardService';
 import type { LibraryNavigationService } from '@/services/library-navigation/common/libraryNavigationService';
 import { MemorySynapseService } from '@/services/synapse/common/MemorySynapseService';
@@ -18,7 +18,7 @@ export function mountWebMobileLibraryApp(
   const launch: MobileLaunch =
     target.mode === 'normal' ? { mode: 'normal', library: target.library } : { mode: 'experience' };
   const synapse =
-    target.mode === 'normal' ? new BrowserSynapseService() : new MemorySynapseService();
+    target.mode === 'normal' ? new BrowserSynapseService(true) : new MemorySynapseService(true);
   const s3Library =
     target.mode === 'normal' && target.library.storage.kind === 's3'
       ? { library: target.library, storage: target.library.storage }

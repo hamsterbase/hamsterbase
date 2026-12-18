@@ -1,19 +1,17 @@
-import { Menu, Popover, type MenuItem } from '@hamsterbase/ui';
+import {
+  displayAnnotationColor,
+  webpageAnnotationColors,
+  type CatalogEntry,
+  type WebpageAnnotation,
+  type WebpageAnnotationChanges,
+  type WebpageAnnotationColor,
+} from '@hamsterbase/domain';
+import { Menu, Popover, type MenuItem } from '@hamsterbase-modules/ui';
 import { ArrowUpRight, Copy, Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { cx } from '@/base/styles/cx';
-import { errorMessage } from '@/base/utils/error';
-import {
-  displayAnnotationColor,
-  webpageAnnotationColors,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
-import type {
-  CatalogEntry,
-  WebpageAnnotation,
-  WebpageAnnotationChanges,
-} from '@/core/documentModels';
+import { errorMessage } from '@hamsterbase/base';
 import { DesktopAnnotationColorPicker } from '@/library/view/shared/components/DesktopAnnotationColorPicker/DesktopAnnotationColorPicker';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import { annotationStyles } from '@/library/view/shared/styles/annotationStyles';

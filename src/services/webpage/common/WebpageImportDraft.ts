@@ -1,9 +1,12 @@
+import {
+  extractWebpageLink,
+  parseHttpUrl,
+  snapshotFormat,
+  type WebpageId,
+} from '@hamsterbase/domain';
 import { Emitter } from '@hamsterbase/foundation/event';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { localize } from '@/base/locales/nls';
-import { extractWebpageLink, parseHttpUrl } from '@/core/webpageUrl';
-import { snapshotFormat } from '@/core/snapshotFileName';
-import type { WebpageId } from '@/core/domainTypes';
 import type { AnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import type { ClipboardLink, WebImportHost } from '@/platform/web-import/common/webImportHost';

@@ -1,5 +1,4 @@
-import type { FolderCreation } from '@/core/folderLibrary';
-import type { S3Transport } from '@/services/synapse/common/createS3Remote';
+import type { FolderCreation, S3Transport } from '@hamsterbase/library';
 
 export interface PrivateLibraryEntry {
   readonly libraryId: string;

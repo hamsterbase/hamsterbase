@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { pasteboard } from '@kit.BasicServicesKit';
+import { batteryInfo, pasteboard } from '@kit.BasicServicesKit';
 import { NativeHttp, HttpOptions, validateHttpUrl } from './NativeHttp';
 import { PrivateFiles, FilePart } from './PrivateFiles';
 import { LocalSearch } from './LocalSearch';
@@ -62,6 +62,8 @@ export class HarmonyHost {
           return await this.capture(JSON.parse(payload) as CaptureOptions);
         case 'info':
           return JSON.stringify({ debug: this.context.applicationInfo.debug });
+        case 'readBatteryLevel':
+          return JSON.stringify({ percent: batteryInfo.batterySOC });
         case 'setStartupTheme':
           await this.setStartupTheme(args.themePreference, args.lightBackground);
           break;

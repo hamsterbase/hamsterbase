@@ -8,12 +8,22 @@ import {
   Input,
   Segmented,
   Spinner,
-} from '@hamsterbase/ui';
+} from '@hamsterbase-modules/ui';
 import { useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { getCurrentLocale } from '@/base/locales/common/locale';
 import { localize } from '@/base/locales/nls';
-import { Camera, Link2, Check, FileText, Pencil, TriangleAlert, Upload, X } from 'lucide-react';
+import {
+  BookOpen,
+  Camera,
+  Link2,
+  Check,
+  FileText,
+  Pencil,
+  TriangleAlert,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useService } from '@/base/react/useService';
 import { cx } from '@/base/styles/cx';
 import { utilityStyles } from '@/library/view/shared/styles/utilityStyles';
@@ -22,17 +32,22 @@ import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
 import {
   DESKTOP_UPLOAD_DIALOG_ID,
   DesktopUploadDialogController,
+  type DesktopUploadTab,
 } from '@/library/view/overlays/DesktopUploadDialog/components/DesktopUploadDialogController';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
+import { EbookUploadPanel } from '@/library/view/overlays/DesktopUploadDialog/components/EbookUploadPanel/EbookUploadPanel';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
 import { DESKTOP_SETTINGS_ACCOUNT_PATH } from '@/library/services/desktop-routes/desktopRoutes';
-import { FREE_WEBPAGE_LIMIT } from '@/services/webpage/common/webpageService';
+import { FREE_LIBRARY_LIMIT } from '@/services/library/common/freeLibraryLimit';
 
 import { LinkImportFields } from '@/base/react/webpage-import/LinkImportFields/LinkImportFields';
 import { IWebpageInteractionService } from '@/library/services/webpage-interaction/webpageInteractionService';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { ICommandService } from '@hamsterbase/foundation/commands';
-import { desktopWebpagePath } from '@/library/services/desktop-routes/desktopRoutes';
+import {
+  DESKTOP_EBOOKS_PATH,
+  desktopWebpagePath,
+} from '@/library/services/desktop-routes/desktopRoutes';
 
 export function DesktopUploadDialog() {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -49,6 +64,20 @@ export function DesktopUploadDialog() {
   if (!controller) return null;
   const draft = controller.link;
   const linkTab = controller.tab === 'link';
+  const ebookTab = controller.tab === 'ebook';
+  const importEbooks = async () => {
+    const imported = await controller.uploadEbooks();
+    if (imported === 0) return;
+    const view = () => void navigate(DESKTOP_EBOOKS_PATH);
+    void commands.executeCommand(SHOW_TOAST_COMMAND_ID, {
+      message: localize('ebook.imported', { count: imported }),
+      variant: 'success',
+      action: location.pathname.startsWith(DESKTOP_EBOOKS_PATH)
+        ? undefined
+        : { label: localize('import.view'), onClick: view },
+    });
+  };
+  const ebookCount = controller.ebookImportableCount;
   const snapshotAvailable =
     !!draft.host.native && (!draft.existing || draft.existing.fileType === 'url');
   const save = async (snapshot: boolean) => {
@@ -93,7 +122,22 @@ export function DesktopUploadDialog() {
           <Button disabled={controller.busy} variant="secondary" onClick={() => controller.close()}>
             {localize('common.cancel')}
           </Button>
-          {linkTab ? (
+          {ebookTab ? (
+            <Button
+              disabled={ebookCount === 0 || limitReached}
+              loading={controller.busy}
+              data-testid="ebook-upload-submit"
+              size="md"
+              icon={<Upload size={15} strokeWidth={1.8} />}
+              onClick={() => void importEbooks()}
+            >
+              {controller.busy
+                ? localize('ebook.importing')
+                : ebookCount === 0
+                  ? localize('upload.submit')
+                  : localize('ebook.importStart', { count: ebookCount })}
+            </Button>
+          ) : linkTab ? (
             <>
               <Button
                 variant={snapshotAvailable ? 'secondary' : 'primary'}
@@ -136,8 +180,8 @@ export function DesktopUploadDialog() {
     >
       {!draft.confirmation && (
         <div className={dialogStyles.Tabs}>
-          <Segmented<'files' | 'link'>
-            aria-label={localize('import.heading')}
+          <Segmented<DesktopUploadTab>
+            aria-label={localize(controller.ebooksAvailable ? 'import.section' : 'import.heading')}
             value={controller.tab}
             items={[
               {
@@ -145,6 +189,15 @@ export function DesktopUploadDialog() {
                 label: localize('import.filesTab'),
                 icon: <FileText aria-hidden size={13} strokeWidth={1.5} />,
               },
+              ...(controller.ebooksAvailable
+                ? [
+                    {
+                      value: 'ebook' as const,
+                      label: localize('ebook.importTab'),
+                      icon: <BookOpen aria-hidden size={13} strokeWidth={1.5} />,
+                    },
+                  ]
+                : []),
               {
                 value: 'link',
                 label: localize('import.linkTab'),
@@ -155,7 +208,34 @@ export function DesktopUploadDialog() {
           />
         </div>
       )}
-      {linkTab ? (
+      {!linkTab && limitReached ? (
+        <div className={dialogStyles.LimitBanner} role="status">
+          <div className={dialogStyles.LimitBannerBody}>
+            <TriangleAlert
+              aria-hidden
+              size={14}
+              strokeWidth={1.8}
+              className={dialogStyles.LimitBannerIcon}
+            />
+            <p className={dialogStyles.LimitBannerText}>
+              {localize('account.limitReached', { limit: FREE_LIBRARY_LIMIT })}
+            </p>
+          </div>
+          {!controller.busy && draft.host.native?.platform !== 'ios' ? (
+            <Link
+              className={dialogStyles.LimitBannerLink}
+              to={DESKTOP_SETTINGS_ACCOUNT_PATH}
+              state={{ returnTo: location.pathname + location.search }}
+              onClick={() => controller.close()}
+            >
+              {localize('upload.openAccount')}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      {ebookTab ? (
+        <EbookUploadPanel controller={controller} />
+      ) : linkTab ? (
         <>
           <LinkImportFields draft={draft} />
           {draft.confirmation && !draft.existing && (
@@ -170,31 +250,6 @@ export function DesktopUploadDialog() {
         </>
       ) : (
         <>
-          {limitReached ? (
-            <div className={dialogStyles.LimitBanner} role="status">
-              <div className={dialogStyles.LimitBannerBody}>
-                <TriangleAlert
-                  aria-hidden
-                  size={14}
-                  strokeWidth={1.8}
-                  className={dialogStyles.LimitBannerIcon}
-                />
-                <p className={dialogStyles.LimitBannerText}>
-                  {localize('account.limitReached', { limit: FREE_WEBPAGE_LIMIT })}
-                </p>
-              </div>
-              {!controller.busy && draft.host.native?.platform !== 'ios' ? (
-                <Link
-                  className={dialogStyles.LimitBannerLink}
-                  to={DESKTOP_SETTINGS_ACCOUNT_PATH}
-                  state={{ returnTo: location.pathname + location.search }}
-                  onClick={() => controller.close()}
-                >
-                  {localize('upload.openAccount')}
-                </Link>
-              ) : null}
-            </div>
-          ) : null}
           <div
             className={dialogStyles.ImportArea}
             onDragOver={(event) => event.preventDefault()}

@@ -1,15 +1,15 @@
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import {
   initialLegacyFolderImportState,
   type LegacyFolderImportState,
 } from '@/core/legacyFolderImport';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
 import {
+  DesktopOverlayController,
   IDesktopOverlayService,
   type DesktopOverlayInitOptions,
   type DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+} from '@hamsterbase/workbench';
 import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
 import {
   ANALYTICS_EVENTS,

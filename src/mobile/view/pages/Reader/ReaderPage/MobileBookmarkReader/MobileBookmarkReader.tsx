@@ -1,11 +1,9 @@
+import { snapshotFormat, webpageDomain, type CatalogEntry } from '@hamsterbase/domain';
 import { Camera, ExternalLink } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { BookmarkCard } from '@/base/react/webpage-import/BookmarkCard/BookmarkCard';
 import { useBookmarkCapture } from '@/base/react/webpage-import/BookmarkCard/useBookmarkCapture';
-import type { CatalogEntry } from '@/core/documentModels';
-import { webpageDomain } from '@/core/filter/webpageRules';
-import { snapshotFormat } from '@/core/snapshotFileName';
 import { IMobileBrowsingService } from '@/mobile/services/browsing/mobileBrowsingService';
 import { IMobileReaderService } from '@/mobile/services/reader/mobileReaderService';
 import { IMobileToastService } from '@/mobile/services/toast/mobileToastService';

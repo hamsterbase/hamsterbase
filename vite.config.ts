@@ -1,98 +1,89 @@
+import {
+  externalModuleRoots,
+  modulePackageAliases,
+  modulePackageNames,
+  modulePackages,
+  moduleUnoStylesPlugin,
+  sourcePackageAliases,
+  sourcePackages,
+} from './sourcePackages';
 import UnoCSS from 'unocss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
-import { realpathSync } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, mergeConfig, type Plugin } from 'vite';
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
-const uiRoot = realpathSync(path.join(appRoot, 'node_modules/@hamsterbase/ui'));
-const uiLinkedLocally = path.relative(appRoot, uiRoot).startsWith(`..${path.sep}`);
+const ebookLib = path.dirname(modulePackages['@hamsterbase-modules/ebook']!);
 
-export default defineConfig({
-  plugins: [react(), UnoCSS({ configFile: path.join(appRoot, 'uno.config.ts') })],
-  resolve: {
-    dedupe: ['react', 'react-dom'],
-    alias: {
-      '@': path.join(appRoot, 'src'),
-      '@hamsterbase-vendor/synapse-sync': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/synapse-sync/src',
-      ),
-      '@hamsterbase-vendor/synapse': path.join(appRoot, 'packages/hamsterbase-vendor/synapse/src'),
-      '@hamsterbase-vendor/snapshot-to-html/parse': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/snapshot-to-html/src/parse.ts',
-      ),
-      '@hamsterbase-vendor/snapshot-to-html/transform': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/snapshot-to-html/src/transform.ts',
-      ),
-      '@hamsterbase-vendor/snapshot-to-html': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/snapshot-to-html/src/index.ts',
-      ),
-      '@hamsterbase-vendor/hast': path.join(appRoot, 'packages/hamsterbase-vendor/hast/src'),
-      '@hamsterbase-vendor/mhtml2html': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/mhtml2html/src/index.ts',
-      ),
-      '@hamsterbase-vendor/node-bplist-parser': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/node-bplist-parser/src/index.ts',
-      ),
-      '@hamsterbase-vendor/quoted-printable': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/quoted-printable/src/index.ts',
-      ),
-      '@hamsterbase-vendor/highlighter': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/highlighter/src/index.ts',
-      ),
-      '@hamsterbase-vendor/marker': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/marker/src/index.ts',
-      ),
-      '@hamsterbase-vendor/reading-position': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/reading-position/src/index.ts',
-      ),
-      '@hamsterbase-vendor/translation-blocks': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/translation-blocks/src/index.ts',
-      ),
-      '@hamsterbase-vendor/local-cache': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/local-cache/src/index.ts',
-      ),
-      '@hamsterbase-vendor/runes': path.join(
-        appRoot,
-        'packages/hamsterbase-vendor/runes/src/index.ts',
-      ),
+/** 电子书 SDK 要求 worker 与 wasm 位于同一目录，按固定文件名加载。 */
+function ebookRuntimeAssets(): Plugin {
+  const files: Record<string, string> = {
+    'LICENSE.pdfium': 'text/plain',
+    'LICENSE.fflate': 'text/plain',
+    'LICENSE.embedpdf': 'text/plain',
+    'LICENSE.noble-hashes': 'text/plain',
+    'LICENSE.opencc': 'text/plain',
+    'ebook.worker.js': 'text/javascript',
+    'pdf.worker.js': 'text/javascript',
+    'pdfium.wasm': 'application/wasm',
+    'pdfium-range.wasm': 'application/wasm',
+  };
+  return {
+    name: 'ebook-runtime-assets',
+    configureServer(server) {
+      server.middlewares.use('/assets/ebook/', (request, response, next) => {
+        const name = (request.url ?? '').split('?')[0]!.replace(/^\//, '');
+        const type = Object.hasOwn(files, name) && files[name];
+        if (!type) return next();
+        response.setHeader('Content-Type', type);
+        createReadStream(path.join(ebookLib, name)).on('error', next).pipe(response);
+      });
     },
+    generateBundle() {
+      for (const name of Object.keys(files))
+        this.emitFile({
+          type: 'asset',
+          fileName: `assets/ebook/${name}`,
+          source: readFileSync(path.join(ebookLib, name)),
+        });
+    },
+  };
+}
+
+export const sharedConfig = defineConfig({
+  plugins: [
+    moduleUnoStylesPlugin(),
+    react(),
+    UnoCSS({ configFile: path.join(appRoot, 'uno.config.ts') }),
+  ],
+  resolve: {
+    dedupe: [
+      'react',
+      'react-dom',
+      'lucide-react',
+      'clsx',
+      '@dnd-kit/dom',
+      '@dnd-kit/react',
+      'loro-crdt',
+    ],
+    alias: [
+      { find: '@', replacement: path.join(appRoot, 'src') },
+      ...sourcePackageAliases,
+      ...modulePackageAliases,
+    ],
   },
   optimizeDeps: {
     // Loro 的 bundler 入口需要由 Vite 原生处理 .wasm 与顶层 await。
     // 预打包会把 wasm import 留成未初始化的 namespace，首次创建 LoroDoc
     // 时表现为 “Cannot read properties of undefined (reading 'memory')”。
-    exclude: [
-      // 本地链接的组件库重新构建后，开发服务器直接读取产物。
-      ...(uiLinkedLocally ? ['@hamsterbase/ui', '@hamsterbase/ui/mobile'] : []),
-      '@hamsterbase-vendor/synapse',
-      '@hamsterbase-vendor/synapse-sync',
-      '@hamsterbase-vendor/snapshot-to-html',
-      '@hamsterbase-vendor/highlighter',
-      '@hamsterbase-vendor/marker',
-      '@hamsterbase-vendor/reading-position',
-      '@hamsterbase-vendor/translation-blocks',
-      '@hamsterbase-vendor/local-cache',
-      'loro-crdt',
-    ],
+    exclude: [...Object.keys(sourcePackages), ...modulePackageNames, 'loro-crdt'],
   },
   server: {
     allowedHosts: ['hamsterbase-next.local'],
     fs: {
-      allow: [appRoot, uiRoot],
+      allow: [appRoot, ...externalModuleRoots],
       // 自定义 deny 会覆盖 Vite 默认规则，保留这些规则并加入公证凭据文件。
       deny: [
         '.env',
@@ -109,4 +100,9 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
   },
+});
+
+export default mergeConfig(sharedConfig, {
+  define: { 'import.meta.env.HB_EBOOKS': 'true' },
+  plugins: [ebookRuntimeAssets()],
 });

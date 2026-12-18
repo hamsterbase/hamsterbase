@@ -1,5 +1,5 @@
 import { getValidLocaleKey, type AppLocale } from '@/base/locales/common/locale';
-import { formatErrorText } from '@/base/utils/error';
+import { formatErrorText } from '@hamsterbase/base';
 
 const startupErrorMessages: Record<AppLocale, { readonly title: string; readonly reload: string }> =
   {

@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { Button, Divider, Select, Switch, type SelectOption } from '@hamsterbase/ui';
+import { Button, Divider, Select, Switch, type SelectOption } from '@hamsterbase-modules/ui';
 import { Lock, Sparkles, Upload } from 'lucide-react';
 import type { PaperTheme } from '../converter/readerDocumentHtml';
 import { SAMPLE_SNAPSHOTS, type SampleSnapshot, type SampleSnapshotId } from '../converter/samples';
@@ -119,7 +119,9 @@ export function InputPanel({
             {t('input.privacyNote')}
           </p>
           {fileName && (
-            <span className="hast-meta-item">{t('status.fileLoaded', { name: fileName })}</span>
+            <span className="hast-meta-item" title={fileName}>
+              {t('status.fileLoaded', { name: fileName })}
+            </span>
           )}
         </div>
       </section>

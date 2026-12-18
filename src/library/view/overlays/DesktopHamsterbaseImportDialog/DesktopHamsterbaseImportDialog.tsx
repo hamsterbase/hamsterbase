@@ -7,8 +7,8 @@ import {
 } from '@/library/view/overlays/DesktopHamsterbaseImportDialog/components/DesktopHamsterbaseImportController';
 import { hamsterbaseImportStyles as styles } from '@/library/view/overlays/DesktopHamsterbaseImportDialog/styles/hamsterbaseImportStyles';
 import { desktopTestIds } from '@/library/view/shared/desktopTestIds';
-import { IDesktopOverlayService } from '@/library/workbench/overlay/desktopOverlayService';
-import { Button, Dialog, Divider, Form, Spinner } from '@hamsterbase/ui';
+import { IDesktopOverlayService } from '@hamsterbase/workbench';
+import { Button, Dialog, Divider, Form, Spinner } from '@hamsterbase-modules/ui';
 import { useCallback, useId, useRef, type ReactNode } from 'react';
 
 export function DesktopHamsterbaseImportDialog() {

@@ -1,4 +1,4 @@
-import { SettingsGroup } from '@hamsterbase/ui';
+import { SettingsGroup } from '@hamsterbase-modules/ui';
 import { localize } from '@/base/locales/nls';
 
 export function ExperienceStorageSettings() {

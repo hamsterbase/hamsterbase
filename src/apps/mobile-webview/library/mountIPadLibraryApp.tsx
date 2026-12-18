@@ -1,7 +1,9 @@
 import { localize } from '@/base/locales/nls';
 import { mountLibraryWorkbench } from '@/library/mountLibraryWorkbench';
+import { DESKTOP_EBOOKS_PATH } from '@/library/services/desktop-routes/desktopRoutes';
+import { INavigationService } from '@hamsterbase/workbench';
 import type { MobileLibraryStorage } from '@/mobile/services/host/mobileHostService';
-import type { Event } from '@hamsterbase/foundation/event';
+import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
 import { IPadStorageSettings } from './view/IPadStorageSettings/IPadStorageSettings';
 import { IPadSyncButton } from './view/IPadSyncButton/IPadSyncButton';
@@ -11,7 +13,7 @@ export async function mountIPadLibraryApp(
   element: HTMLElement,
   services: IInstantiationService,
   storage: MobileLibraryStorage,
-  onActiveChange: Event<boolean>,
+  host: MobileHost,
 ) {
   await mountLibraryWorkbench(element, {
     services,
@@ -21,11 +23,15 @@ export async function mountIPadLibraryApp(
       storageSettings: <IPadStorageSettings storage={storage} />,
       cacheDescription: localize('folder.cache'),
     },
-    externalSync: {
-      onActiveChange,
-      onDocumentsChanged: storage.onDocumentsChanged,
-      sync: () => storage.sync(),
-    },
+    hostHandlesForeground: true,
   });
   element.classList.add('hb-ipad-workbench');
+  const navigation = services.invokeFunction((accessor) => accessor.get(INavigationService));
+  const syncStatusBar = () =>
+    host.setSurfaceTheme?.(
+      undefined,
+      navigation.location.pathname.startsWith(DESKTOP_EBOOKS_PATH + '/'),
+    );
+  navigation.onDidChangeLocation(syncStatusBar);
+  syncStatusBar();
 }

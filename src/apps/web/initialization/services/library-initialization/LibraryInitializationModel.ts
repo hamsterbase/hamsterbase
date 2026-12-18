@@ -1,8 +1,11 @@
 import { downloadRecoveryFile } from '@/base/browser/downloadRecoveryFile';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { Emitter } from '@hamsterbase/foundation/event';
-import type { GoogleDriveTokens } from '@/core/googleDrive';
-import type { S3StorageConnection } from '@/core/storageConnection';
+import {
+  type GoogleDriveTokens,
+  type S3StorageConnection,
+  authorizeGoogleDrive,
+} from '@hamsterbase/library';
 import type {
   CreateGoogleDriveLibraryRequest,
   CreateLibraryRequest,
@@ -12,7 +15,6 @@ import type {
 } from '@/apps/web/services/libraryConfiguration';
 import type { AnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
-import { authorizeGoogleDrive } from '@/services/synapse/common/googleDriveOAuth';
 
 import type { WebLibrarySetupService, LibraryInitializationState } from './webLibrarySetupService';
 

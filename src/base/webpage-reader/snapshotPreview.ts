@@ -1,17 +1,16 @@
+import {
+  collectReferencedPayloads,
+  type SnapshotInlinePayloads,
+} from '@hamsterbase-modules/webpage-reader';
 import { localize } from '@/base/locales/nls';
 import {
   SnapshotDocument,
   type ParsedSnapshot,
   type SnapshotFormat,
-} from '@hamsterbase-vendor/snapshot-to-html';
-import { transformSnapshot } from '@hamsterbase-vendor/snapshot-to-html/transform';
+} from '@hamsterbase-modules/snapshot-parser';
+import { transformSnapshot } from '@hamsterbase-modules/snapshot-parser/transform';
 
 const DIRECT_HTML_BYTE_LIMIT = 256 * 1024;
-
-export interface SnapshotInlinePayloads {
-  readonly prefix: string;
-  readonly payloads: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
-}
 
 export interface SnapshotPreviewResult {
   readonly safePreviewHtml: string;
@@ -95,34 +94,6 @@ function toStandaloneBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.slice().buffer;
 }
 
-const trustedPayloads = new WeakSet<SnapshotInlinePayloads>();
-
-function collectReferencedPayloads(
-  html: string,
-  prefix: string,
-  entries: readonly [string, Uint8Array<ArrayBuffer>][],
-): SnapshotInlinePayloads | undefined {
-  if (entries.length === 0 || !html.includes(prefix)) return undefined;
-  const source = new Map(entries);
-  const kept = new Map<string, Uint8Array<ArrayBuffer>>();
-  let searchFrom = html.indexOf(prefix);
-  while (searchFrom !== -1) {
-    const end = html.indexOf('__', searchFrom + prefix.length);
-    if (end === -1) break;
-    const token = html.slice(searchFrom, end + 2);
-    const payload = source.get(token);
-    if (payload && !kept.has(token)) {
-      kept.set(token, payload);
-    }
-    searchFrom = html.indexOf(prefix, end + 2);
-  }
-  if (kept.size === 0) return undefined;
-  const result: SnapshotInlinePayloads = { prefix, payloads: kept };
-  trustedPayloads.add(result);
-  return result;
-}
-
-/** 解析并清洗网页快照；大文件与复合快照放入后台 Worker 拆出超大内联资源，避免阻塞主线程。 */
 export async function renderSnapshotPreview(
   bytes: Uint8Array,
   format: SnapshotFormat,
@@ -160,36 +131,4 @@ export async function renderSnapshotPreview(
       ? collectReferencedPayloads(safePreviewHtml, response.prefix, response.entries)
       : undefined;
   return { safePreviewHtml, inlinePayloads };
-}
-
-/** 将模板 HTML 中的内联资源占位符按原始字节切片展开为 BlobPart，避免拼接超大字符串。 */
-export function expandSnapshotBlobParts(
-  html: string,
-  inlinePayloads?: SnapshotInlinePayloads,
-): BlobPart[] {
-  if (!inlinePayloads) return [html];
-  if (!trustedPayloads.has(inlinePayloads)) throw new Error(localize('library.webpageLoadFailed'));
-  const { prefix, payloads } = inlinePayloads;
-  let searchFrom = html.indexOf(prefix);
-  if (searchFrom === -1) return [html];
-
-  const parts: BlobPart[] = [];
-  let cursor = 0;
-  while (searchFrom !== -1) {
-    const end = html.indexOf('__', searchFrom + prefix.length);
-    if (end === -1) break;
-    const tokenEnd = end + 2;
-    const token = html.slice(searchFrom, tokenEnd);
-    const payload = payloads.get(token);
-    if (payload) {
-      if (searchFrom > cursor) parts.push(html.slice(cursor, searchFrom));
-      parts.push(payload);
-      cursor = tokenEnd;
-      searchFrom = html.indexOf(prefix, cursor);
-    } else {
-      searchFrom = html.indexOf(prefix, searchFrom + prefix.length);
-    }
-  }
-  if (cursor < html.length) parts.push(html.slice(cursor));
-  return parts;
 }

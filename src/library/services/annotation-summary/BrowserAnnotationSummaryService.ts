@@ -1,24 +1,24 @@
 import { Emitter } from '@hamsterbase/foundation/event';
 import { ICommandService } from '@hamsterbase/foundation/commands';
 import { Disposable } from '@hamsterbase/foundation/lifecycle';
-import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import {
-  displayAnnotationColor,
-  type WebpageAnnotationColor,
-} from '@/base/webpage-annotations/webpageAnnotations';
 import {
   DEFAULT_ANNOTATION_SORT,
+  displayAnnotationColor,
   groupGlobalAnnotationsByWebpage,
   normalizeAnnotationSort,
+  OperationQueue,
   sortGlobalAnnotations,
   type AnnotationGroupBy,
   type AnnotationSort,
+  type CatalogEntry,
   type GlobalAnnotationEntry,
+  type WebpageAnnotationChanges,
   type WebpageAnnotationCollection,
-} from '@/core/annotationSort';
-import type { CatalogEntry, WebpageAnnotationChanges } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
+  type WebpageAnnotationColor,
+  type WebpageId,
+} from '@hamsterbase/domain';
+import { localize } from '@/base/locales/nls';
+import { errorMessage } from '@hamsterbase/base';
 import {
   IClipboardService,
   type ClipboardService,
@@ -33,10 +33,7 @@ import {
   IWebpageInteractionService,
   type WebpageInteractionService,
 } from '@/library/services/webpage-interaction/webpageInteractionService';
-import {
-  INavigationService,
-  type NavigationService,
-} from '@/library/workbench/navigation/navigationService';
+import { INavigationService, type NavigationService } from '@hamsterbase/workbench';
 import {
   annotationEntryKey,
   type AnnotationSummaryPhase,
@@ -62,6 +59,8 @@ export class BrowserAnnotationSummaryService
   private expandedKey: string | undefined;
   private error: string | undefined;
   private loadVersion = 0;
+  private readonly reads = new OperationQueue();
+  private reading = false;
   private lastItemsSignature = '';
   private current: AnnotationSummaryState;
 
@@ -80,7 +79,7 @@ export class BrowserAnnotationSummaryService
         const changed = signature !== this.lastItemsSignature;
         if (changed) this.lastItemsSignature = signature;
         if (this.isOnAnnotationsRoute() && this.webpageService.getState().phase !== 'loading') {
-          if (!this.loaded || changed) void this.reload();
+          if (changed || (!this.loaded && !this.reading)) void this.reload();
         } else if (this.loaded && changed) {
           void this.reload();
         }
@@ -118,13 +117,22 @@ export class BrowserAnnotationSummaryService
     void this.reload();
   }
 
-  async reload(): Promise<void> {
-    const version = ++this.loadVersion;
-    if (!this.loaded) {
+  reload(): Promise<void> {
+    this.loadVersion++;
+    this.lastItemsSignature = this.itemsSignature();
+    const result = this.reads.refresh(() => this.readAnnotations());
+    // 冷读本身会触发同步状态变更。只有目录变化或明确要求刷新时才排下一轮。
+    if (!this.loaded && !this.reading) {
+      this.reading = true;
       this.phase = 'loading';
       this.error = undefined;
       this.emit();
     }
+    return result;
+  }
+
+  private async readAnnotations() {
+    const version = this.loadVersion;
     try {
       const collections = await this.webpageService.readAllAnnotations();
       if (version !== this.loadVersion) return;
@@ -140,6 +148,8 @@ export class BrowserAnnotationSummaryService
       this.phase = 'error';
       this.error = errorMessage(cause);
       this.emit();
+    } finally {
+      if (version === this.loadVersion) this.reading = false;
     }
   }
 

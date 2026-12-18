@@ -1,11 +1,12 @@
 import '@/base/compat/installWebViewCompat';
 import '@/base/locales/browser/config';
 import '@/base/styles/preflight.css';
+import '@hamsterbase-modules/ui/styles.css';
 import './app.css';
 import 'virtual:uno.css';
 import { initializeBrowserPreferences } from '@/base/browser/browserPreferences';
 import { localize } from '@/base/locales/nls';
-import { restrictReaderFrameNavigation } from '@/base/webpage-reader/readerFrame';
+import { restrictReaderFrameNavigation } from '@hamsterbase-modules/webpage-reader';
 import { ensureLoroReady } from '@/core/ensureLoroReady';
 import type { ElectronBridge } from '@/electron/common/electronBridge';
 import { reportStartupFailure } from '@/platform/analytics/browser/BrowserErrorReporter';
@@ -17,7 +18,10 @@ import { isChromeExtensionEnvironment } from '@/platform/chrome-extension/common
 import { capacitorMobilePlatform } from '@/platform/mobile-host/capacitor/capacitorMobilePlatform';
 import type { MobileHost } from '@/platform/mobile-host/common/mobileHost';
 import { getHarmonyBridge } from '@/platform/mobile-host/harmony/harmonyBridge';
-import { FREE_WEBPAGE_LIMIT, setFreeWebpageLimit } from '@/services/webpage/common/webpageService';
+import {
+  FREE_LIBRARY_LIMIT,
+  setFreeLibraryLimit,
+} from '@/services/library/common/freeLibraryLimit';
 import { createRoot } from 'react-dom/client';
 import { StartupError } from './StartupError/StartupError';
 
@@ -36,16 +40,16 @@ async function bootstrap(): Promise<void> {
 
     initializeBrowserPreferences();
     restrictReaderFrameNavigation();
-    // 仅允许测试注入更小的免费上限，避免在生产环境中绕过 200 篇限制。
-    const freeWebpageLimit = (window as Window & { hamsterbaseFreeWebpageLimit?: unknown })
+    // 仅允许测试注入更小的免费上限，避免在生产环境中绕过资料库限制。
+    const freeLibraryLimit = (window as Window & { hamsterbaseFreeWebpageLimit?: unknown })
       .hamsterbaseFreeWebpageLimit;
     if (
-      typeof freeWebpageLimit === 'number' &&
-      Number.isInteger(freeWebpageLimit) &&
-      freeWebpageLimit > 0 &&
-      freeWebpageLimit < FREE_WEBPAGE_LIMIT
+      typeof freeLibraryLimit === 'number' &&
+      Number.isInteger(freeLibraryLimit) &&
+      freeLibraryLimit > 0 &&
+      freeLibraryLimit < FREE_LIBRARY_LIMIT
     ) {
-      setFreeWebpageLimit(freeWebpageLimit);
+      setFreeLibraryLimit(freeLibraryLimit);
     }
     if (!element) throw new Error(localize('error.mountNodeMissing'));
 

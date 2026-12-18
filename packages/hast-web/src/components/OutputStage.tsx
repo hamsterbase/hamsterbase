@@ -1,11 +1,18 @@
 import { useMemo } from 'react';
-import { Button, EmptyState, Segmented, Spinner, type SegmentedItem } from '@hamsterbase/ui';
+import {
+  Button,
+  EmptyState,
+  Segmented,
+  Spinner,
+  type SegmentedItem,
+} from '@hamsterbase-modules/ui';
 import {
   Copy,
   Download,
   Eye,
   FileImage,
   FileText,
+  FolderArchive,
   Globe,
   MessageSquareWarning,
   Printer,
@@ -24,6 +31,7 @@ interface OutputStageProps {
   readonly markdown: string;
   readonly result: ConversionResult | null;
   readonly parsing: boolean;
+  readonly exportingZip: boolean;
   readonly exportingPng: boolean;
   readonly exportingPdf: boolean;
   readonly paperTheme: PaperTheme;
@@ -32,6 +40,7 @@ interface OutputStageProps {
   readonly onViewModeChange: (mode: OutputViewMode) => void;
   readonly onCopyMarkdown: () => void;
   readonly onDownloadMarkdown: () => void;
+  readonly onExportZip: () => void;
   readonly onExportPng: () => void;
   readonly onExportPdf: () => void;
   readonly onLoadDefaultSample: () => void;
@@ -45,6 +54,7 @@ export function OutputStage({
   markdown,
   result,
   parsing,
+  exportingZip,
   exportingPng,
   exportingPdf,
   paperTheme,
@@ -53,6 +63,7 @@ export function OutputStage({
   onViewModeChange,
   onCopyMarkdown,
   onDownloadMarkdown,
+  onExportZip,
   onExportPng,
   onExportPdf,
   onLoadDefaultSample,
@@ -118,6 +129,17 @@ export function OutputStage({
             onClick={onDownloadMarkdown}
           >
             {t('toolbar.downloadMarkdown')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            icon={<FolderArchive size={13} />}
+            title={t('toolbar.downloadZipTooltip')}
+            loading={exportingZip}
+            disabled={!result}
+            onClick={onExportZip}
+          >
+            {t('toolbar.downloadZip')}
           </Button>
           <Button
             variant="secondary"

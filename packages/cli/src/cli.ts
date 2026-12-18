@@ -1,6 +1,6 @@
 import { cac } from 'cac';
-import { configMessages } from '@/base/locales/common/messages';
-import { errorMessage } from '@/base/utils/error';
+import { configMessages } from '@hamsterbase/i18n/messages';
+import { errorMessage } from '@hamsterbase/base';
 import { registerExport } from './commands/export/export';
 import { registerImport } from './commands/import/import';
 import { registerList } from './commands/list/list';

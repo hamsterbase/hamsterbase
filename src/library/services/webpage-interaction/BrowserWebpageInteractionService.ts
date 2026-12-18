@@ -1,3 +1,4 @@
+import { configuredTranslationConnection, parseHttpUrl, type WebpageId } from '@hamsterbase/domain';
 import { IWebImportHost, type WebImportHost } from '@/platform/web-import/common/webImportHost';
 import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
@@ -9,14 +10,11 @@ import {
   IFileDownloadService,
   type FileDownloadService,
 } from '@/platform/file-download/common/fileDownloadService';
-import { configuredTranslationConnection } from '@/base/webpage-translation/translationConfig';
 import {
   ITranslationService,
   type TranslationService,
 } from '@/services/translation/common/translationService';
-import { errorMessage } from '@/base/utils/error';
-import type { WebpageId } from '@/core/domainTypes';
-import { parseHttpUrl } from '@/core/webpageUrl';
+import { errorMessage } from '@hamsterbase/base';
 import {
   OPEN_CONFIRM_DIALOG_COMMAND_ID,
   type ConfirmDialogOptions,
@@ -49,8 +47,9 @@ import {
 import {
   INavigationService,
   type NavigationService,
-} from '@/library/workbench/navigation/navigationService';
-import { IViewsService, type ViewsService } from '@/library/workbench/views/viewsService';
+  IViewsService,
+  type ViewsService,
+} from '@hamsterbase/workbench';
 import {
   AnnotationListViewId,
   ReaderModeAvailableContext,

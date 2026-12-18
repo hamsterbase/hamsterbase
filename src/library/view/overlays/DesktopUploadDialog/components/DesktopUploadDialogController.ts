@@ -1,5 +1,5 @@
+import { snapshotFormat } from '@hamsterbase/domain';
 import { WebpageImportDraft } from '@/services/webpage/common/WebpageImportDraft';
-import { snapshotFormat } from '@/core/snapshotFileName';
 import { IAnalyticsService, type AnalyticsService } from '@/platform/analytics/common/analytics';
 import {
   ANALYTICS_EVENTS,
@@ -11,21 +11,24 @@ import {
   type ClipboardLink,
 } from '@/platform/web-import/common/webImportHost';
 import { localize } from '@/base/locales/nls';
-import {
-  FREE_WEBPAGE_LIMIT,
-  IWebpageService,
-  type WebpageService,
-} from '@/services/webpage/common/webpageService';
-import { IAccountService, type AccountService } from '@/services/account/common/accountService';
+import { FREE_LIBRARY_LIMIT } from '@/services/library/common/freeLibraryLimit';
+import { IWebpageService, type WebpageService } from '@/services/webpage/common/webpageService';
+import { IAccountService, type AccountService } from '@hamsterbase/account';
 import type { WebpageImportItem } from '@/services/webpage/common/webpageService';
 import {
   IDesktopOverlayService,
   type DesktopOverlayInitOptions,
   type DesktopOverlayService,
-} from '@/library/workbench/overlay/desktopOverlayService';
+  DesktopOverlayController,
+} from '@hamsterbase/workbench';
 import type { IInstantiationService } from '@hamsterbase/foundation/instantiation';
-import { DesktopOverlayController } from '@/library/workbench/overlay/DesktopOverlayController';
-import { SnapshotDocument } from '@hamsterbase-vendor/snapshot-to-html';
+import { SnapshotDocument } from '@hamsterbase-modules/snapshot-parser';
+import { ebookMediaType } from '@/base/ebook-reader/ebookImport';
+import {
+  IEbookService,
+  type EbookImportItem,
+  type EbookService,
+} from '@/services/ebook/common/ebookService';
 import { Event } from '@hamsterbase/foundation/event';
 
 export const DESKTOP_UPLOAD_DIALOG_ID = 'desktop-upload-dialog';
@@ -52,20 +55,45 @@ interface Draft {
 
 export type DesktopUploadDraft = Readonly<Draft>;
 
+export type DesktopUploadTab = 'files' | 'ebook' | 'link';
+
+interface EbookDraft {
+  readonly key: string;
+  readonly file: File;
+  status: 'ready' | 'uploading' | EbookImportItem['status'];
+  error?: string;
+  retryable?: boolean;
+}
+
+export type DesktopEbookDraft = Readonly<EbookDraft>;
+
+function canImportEbook(draft: EbookDraft) {
+  return draft.status === 'ready' || (draft.status === 'error' && draft.retryable === true);
+}
+
 export class DesktopUploadDialogController extends DesktopOverlayController {
-  static create(instantiationService: IInstantiationService, clip?: ClipboardLink): void {
+  static create(
+    instantiationService: IInstantiationService,
+    clip?: ClipboardLink,
+    tab?: DesktopUploadTab,
+  ): void {
     const desktopOverlayService = instantiationService.invokeFunction((accessor) =>
       accessor.get(IDesktopOverlayService),
     );
     desktopOverlayService.createOverlay('dialog', DESKTOP_UPLOAD_DIALOG_ID, (options) =>
-      instantiationService.createInstance(DesktopUploadDialogController, options, clip),
+      instantiationService.createInstance(DesktopUploadDialogController, options, clip, tab),
     );
   }
 
-  tab: 'files' | 'link';
+  tab: DesktopUploadTab;
   readonly link: WebpageImportDraft;
+  private readonly ebookDraftsValue: EbookDraft[] = [];
 
-  setTab(tab: 'files' | 'link') {
+  get ebooksAvailable() {
+    return this.ebookService.available;
+  }
+
+  setTab(tab: DesktopUploadTab) {
     if (!this.busy) {
       this.tab = tab;
       this.emit();
@@ -84,16 +112,21 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
   constructor(
     options: DesktopOverlayInitOptions,
     clip: ClipboardLink | undefined,
+    tab: DesktopUploadTab | undefined,
     @IWebImportHost host: WebImportHost,
     @IDesktopOverlayService desktopOverlayService: DesktopOverlayService,
     @IWebpageService private readonly webpageService: WebpageService,
     @IAccountService private readonly accounts: AccountService,
     @IAnalyticsService private readonly analytics: AnalyticsService,
+    @IEbookService private readonly ebookService: EbookService,
   ) {
     super(options, desktopOverlayService);
     this.link = this._register(new WebpageImportDraft(host, webpageService, clip, analytics));
-    this.tab = clip ? 'link' : 'files';
-    this.openedOverLimit = webpageService.getState().items.length > FREE_WEBPAGE_LIMIT;
+    this.tab = clip ? 'link' : (tab ?? 'files');
+    // 打开时只检查一次，网页和电子书都允许在本次弹窗内完成整批导入。
+    this.openedOverLimit =
+      webpageService.getState().items.length + ebookService.getState().items.length >
+      FREE_LIBRARY_LIMIT;
     if (this.limitReached) {
       this.analytics.track(ANALYTICS_EVENTS.FREE_LIMIT_REACHED, { source: 'upload_dialog' });
     }
@@ -235,6 +268,85 @@ export class DesktopUploadDialogController extends DesktopOverlayController {
 
   close(): void {
     if (!this.busy) this.dispose();
+  }
+
+  get ebookDrafts(): readonly DesktopEbookDraft[] {
+    return this.ebookDraftsValue;
+  }
+
+  get ebookImportableCount(): number {
+    return this.ebookDraftsValue.filter(canImportEbook).length;
+  }
+
+  addEbookFiles(incoming: FileList | readonly File[]): void {
+    if (this.busyValue) return;
+    for (const file of Array.from(incoming)) {
+      const supported = ebookMediaType(file);
+      this.ebookDraftsValue.push({
+        key: `${file.name}:${this.nextDraftIdValue++}`,
+        file,
+        status: supported ? 'ready' : 'error',
+        error: supported ? undefined : localize('ebook.error.unsupported'),
+      });
+    }
+    this.errorValue = undefined;
+    this.noticeValue = undefined;
+    this.emit();
+  }
+
+  removeEbook(key: string): void {
+    if (this.busyValue) return;
+    const index = this.ebookDraftsValue.findIndex((draft) => draft.key === key);
+    if (index < 0) return;
+    this.ebookDraftsValue.splice(index, 1);
+    this.emit();
+  }
+
+  /** 逐本导入电子书，返回本次成功导入或恢复的数量。 */
+  async uploadEbooks(): Promise<number> {
+    if (this.busyValue || this.limitReached) return 0;
+    const candidates = this.ebookDraftsValue.filter(canImportEbook);
+    if (candidates.length === 0) return 0;
+    this.busyValue = true;
+    this.errorValue = undefined;
+    this.noticeValue = undefined;
+    for (const draft of candidates) {
+      draft.status = 'uploading';
+      draft.error = undefined;
+    }
+    this.emit();
+    let imported = 0;
+    try {
+      await this.ebookService.importFiles(
+        candidates.map((draft) => draft.file),
+        (index, result) => {
+          const draft = candidates[index];
+          if (!draft) return;
+          draft.status = result.status;
+          draft.retryable = result.retryable;
+          draft.error = result.error;
+          if (result.status === 'done' || result.status === 'restored') imported += 1;
+          this.emit();
+        },
+        'upload_dialog',
+      );
+      const ignored = candidates.filter((draft) => draft.status === 'ignored').length;
+      const failed = this.ebookDraftsValue.filter((draft) => draft.status === 'error').length;
+      if (ignored > 0) this.noticeValue = localize('upload.duplicatesIgnored', { count: ignored });
+      if (failed > 0) this.errorValue = localize('upload.failedCount', { count: failed });
+      if (!this.disposed && ignored === 0 && failed === 0 && this.ebookImportableCount === 0) {
+        this.busyValue = false;
+        this.dispose();
+      }
+      return imported;
+    } catch (error) {
+      for (const draft of candidates) if (draft.status === 'uploading') draft.status = 'ready';
+      this.errorValue = error instanceof Error ? error.message : localize('upload.failed');
+      return imported;
+    } finally {
+      this.busyValue = false;
+      if (!this.disposed) this.emit();
+    }
   }
 
   private async parseDraft(draft: Draft): Promise<void> {

@@ -1,8 +1,24 @@
-import { writePrivateFile } from './folderFiles';
+import { encodeLibraryConnectionQr } from '@hamsterbase/pairing';
+import {
+  listGoogleDriveFolderLibraries,
+  prepareS3Folder,
+  type LibraryDocuments,
+  type FolderCreation,
+  type FolderWindowTarget,
+  type RecentFolder,
+  type FolderLibrary,
+} from '@hamsterbase/library';
+import {
+  writePrivateFile,
+  createFolderLibrary,
+  inspectFolder,
+  validateEmptyFolder,
+  validateTargetFolder,
+} from '@hamsterbase/library/node';
+import { invokeDocument } from '@/electron/common/documentCommands';
 import { recoveryFileName, recoveryFileText } from '@/base/recoveryFile';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
-import type { LibraryDocuments } from '@/services/synapse/common/libraryDocuments';
+import { errorMessage } from '@hamsterbase/base';
 import { buildTrayMenu, refreshUpdateMenu, updateLibraryMenus } from './libraryMenus';
 import { AppUpdater } from './appUpdater';
 import { DesktopPreferences } from './desktopPreferences';
@@ -19,23 +35,14 @@ import {
 } from 'electron';
 import { once } from 'node:events';
 import path from 'node:path';
-import type { FolderCreation, FolderWindowTarget, RecentFolder } from '@/core/folderLibrary';
 import {
   ELECTRON_PACKAGED_ARGUMENT,
   ELECTRON_VERSION_ARGUMENT_PREFIX,
   type ElectronFolderCommands,
+  type ElectronEbookCommands,
   type DesktopChange,
   type ElectronBridge,
 } from '@/electron/common/electronBridge';
-import {
-  createFolderLibrary,
-  inspectFolder,
-  listGoogleDriveFolderLibraries,
-  prepareS3Folder,
-  validateEmptyFolder,
-  validateTargetFolder,
-} from './folderConfig';
-import type { FolderLibrary } from '@/services/synapse/common/FolderLibrary';
 import { openDesktopFolderLibrary } from './folderLibrary';
 import type { ChooseDirectory } from '@/platform/file-dialog/common/fileDialog';
 import { LibraryRegistry } from './libraryRegistry';
@@ -47,6 +54,7 @@ import { runLegacyHamsterbaseFolderImport } from './legacyHamsterbaseFolder';
 type Picker = Extract<FolderWindowTarget, { kind: 'picker' }>;
 const documentMethods = {
   entries: true,
+  ready: true,
   entry: true,
   searchIndex: true,
   localSnapshot: true,
@@ -65,6 +73,17 @@ const documentMethods = {
   views: true,
   editView: true,
 } satisfies Record<keyof LibraryDocuments, true>;
+const ebookMethods = {
+  entries: true,
+  ready: true,
+  readEbook: true,
+  readChunk: true,
+  readCover: true,
+  restoreEbook: true,
+  importEbook: true,
+  edit: true,
+  sync: true,
+} satisfies Record<keyof ElectronEbookCommands, true>;
 interface Session {
   window: BrowserWindow;
   target: FolderWindowTarget;
@@ -75,7 +94,7 @@ interface Session {
   legacyImportRun?: Promise<unknown>;
   closing?: Promise<void>;
   closed?: boolean;
-  syncPaused?: boolean;
+  syncPause?: ReturnType<FolderLibrary['acquireSyncPause']>;
 }
 
 export class LibraryWindows {
@@ -321,6 +340,17 @@ export class LibraryWindows {
     await this.picker();
   }
 
+  private async saveBeforeQuit({ window, library }: Session) {
+    if (!library || window.isDestroyed() || window.webContents.isLoadingMainFrame()) return;
+    // pagehide 时主进程可能已退出。先等资料库窗口写回进度，失去响应的窗口不能阻塞退出。
+    const contents = window.webContents;
+    const saved = once(contents.mainFrame.ipc, 'hb:before-quit-done', {
+      signal: AbortSignal.timeout(3000),
+    });
+    contents.send('hb:before-quit');
+    await saved;
+  }
+
   private async quitAfterSaving(install?: () => void) {
     if (this.quitting) return;
     this.quitting = true;
@@ -328,6 +358,11 @@ export class LibraryWindows {
     let closingLibraries = false;
     try {
       if (install) await this.opening.catch(() => undefined);
+      await Promise.all(
+        [...this.sessions.values()].map((session) =>
+          this.saveBeforeQuit(session).catch(console.error),
+        ),
+      );
       await this.registry.save().catch((error) => {
         if (install) throw error;
         console.error(error);
@@ -412,10 +447,10 @@ export class LibraryWindows {
     if (library) {
       this.activeLibraryFolder = library.folder;
       const releaseRendererSyncPause = () => {
-        if (!session.syncPaused) return;
-        session.syncPaused = false;
-        library.setSyncPaused(false);
-        library.schedule();
+        if (!session.syncPause) return;
+        const pause = session.syncPause;
+        session.syncPause = undefined;
+        void pause.resume(true).catch(console.error);
       };
       // 渲染页重载或崩溃时自动解除主进程同步暂停，避免资料库长期卡在暂停态。
       contents.on('did-navigate', () => {
@@ -577,9 +612,12 @@ export class LibraryWindows {
               this.notify(documents ? { documents } : 'sync', session);
             },
           );
+          library.ebooks?.onDidChange?.((initialSyncComplete = false) => {
+            const session = this.byFolder(source.folder);
+            if (session) this.notify({ ebooks: { initialSyncComplete } }, session);
+          });
           this.registry.register(library.info);
           await this.make({ kind: 'library', library: library.info }, library, hidden);
-          library.schedule();
         }
         this.failures.delete(source.folder);
         const picker = fromPicker ? this.pickerSession()?.window : undefined;
@@ -699,7 +737,7 @@ export class LibraryWindows {
           : library().folder;
         if (folder) shell.showItemInFolder(folder);
       },
-      setBackgroundDownload: (enabled) => library().setBackgroundDownload(enabled),
+      setBackgroundDownload: (kind, enabled) => library().setBackgroundDownload(kind, enabled),
       rename: async (name) => {
         const lib = library();
         await lib.renameLocal(name);
@@ -716,14 +754,19 @@ export class LibraryWindows {
       syncState: async () => library().syncState,
       sync: () => library().sync(),
       syncCloud: () => library().syncCloud(),
-      setSyncPaused: async (paused) => {
-        const lib = library();
-        s.syncPaused = paused;
-        lib.setSyncPaused(paused);
+      networkChanged: async (state) => library().networkChanged(state),
+      requestSync: async (reason) => library().requestSync(reason),
+      setSyncPaused: async (paused, syncOnResume) => {
+        if (paused) s.syncPause ??= library().acquireSyncPause();
+        else {
+          const pause = s.syncPause;
+          s.syncPause = undefined;
+          await pause?.resume(syncOnResume);
+        }
       },
       cacheBytes: () => library().cacheBytes(),
       connection: async () => library().connectionDetails(),
-      connectionQr: async () => library().connectionQr(),
+      connectionQr: async () => encodeLibraryConnectionQr(library().connectionDetails()),
     };
   }
 
@@ -790,13 +833,11 @@ export class LibraryWindows {
         const folder = typeof args[0] === 'string' ? args[0] : '';
         const controller = new AbortController();
         session.legacyImportAbort = controller;
-        const run = runLegacyHamsterbaseFolderImport(
-          session.library,
-          folder,
-          controller.signal,
-          (state) => {
+        const library = session.library;
+        const run = library.batch(() =>
+          runLegacyHamsterbaseFolderImport(library, folder, controller.signal, (state) => {
             if (!session.closed) this.notify({ legacyFolderImport: state }, session);
-          },
+          }),
         );
         session.legacyImportRun = run;
         try {
@@ -836,6 +877,13 @@ export class LibraryWindows {
         throw new Error(localize('folder.error.unknownOperation'));
       return Reflect.apply(operations[method as keyof ElectronFolderCommands], operations, args);
     });
+    ipcMain.handle('hb:ebooks', (event, method: string, ...args: unknown[]) => {
+      const operations = this.sender(event).library?.ebooks;
+      if (!operations || !Object.hasOwn(ebookMethods, method))
+        throw new Error(localize('folder.error.documentDenied'));
+      const operation = operations[method as keyof ElectronEbookCommands];
+      return invokeDocument(() => Reflect.apply(operation, operations, args));
+    });
     ipcMain.handle('hb:documents', (event, method: string, ...args: unknown[]) => {
       const session = this.sender(event);
       const operations = session.library?.documents;
@@ -843,7 +891,7 @@ export class LibraryWindows {
         throw new Error(localize('folder.error.documentDenied'));
       const operation = operations[method as keyof typeof operations];
       if (!operation) throw new Error(localize('folder.error.documentDenied'));
-      return Reflect.apply(operation, operations, args);
+      return invokeDocument(() => Reflect.apply(operation, operations, args));
     });
     app.on('before-quit', (event) => {
       if (this.quitReady) return;

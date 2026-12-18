@@ -1,0 +1,150 @@
+/* 与首页底栏同一套胶囊外观；居中不用 transform，否则展开时的全屏遮罩会被限制在工具栏内。 */
+.m-reader-tools {
+  --m-reader-tools-ellipsis: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E");
+  position: absolute;
+  right: 0;
+  bottom: var(--m-tabbar-bottom);
+  left: 0;
+  z-index: 15;
+  width: min(calc(var(--m-reader-tools-columns) * 51px + 9px), calc(100% - var(--m-gutter) * 2));
+  margin-inline: auto;
+  transition:
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+/* 常驻项少时胶囊随之变窄，展开列表需要足够宽度放下文字。 */
+.m-reader-tools[data-expanded] {
+  width: min(264px, calc(100% - var(--m-gutter) * 2));
+}
+
+.m-reader-tools[hidden] {
+  display: none;
+}
+
+.m-reader-tools.is-hidden {
+  opacity: 0;
+  transform: translateY(calc(100% + 24px));
+  pointer-events: none;
+}
+
+/* 展开时不压暗正文，只保留透明层接住外部点击来收起菜单，避免误触翻页或切换工具栏。 */
+.m-reader-tools-backdrop {
+  position: fixed;
+  inset: 0;
+}
+
+.m-reader-tools-surface {
+  position: relative;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 0.5px solid var(--hb-line);
+  border-radius: var(--m-tabbar-radius);
+  background: rgba(var(--hb-surface-rgb), 0.92);
+  color: var(--hb-ink);
+  box-shadow: var(--m-float-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+:root[data-theme='eink'] .m-reader-tools-surface {
+  border: 1px solid #000000;
+  background: #ffffff;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.m-reader-tools button {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 阅读工具收起的是操作而不是页面，沿用全应用「更多操作」的 ⋯；组件库的展开图标固定为上下箭头，只能隐藏后用遮罩绘制。 */
+.m-reader-tools-chevron {
+  display: none;
+}
+
+.m-reader-tools-more::before {
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  content: '';
+  -webkit-mask: var(--m-reader-tools-ellipsis) center / contain no-repeat;
+  mask: var(--m-reader-tools-ellipsis) center / contain no-repeat;
+}
+
+/* 各图标视觉尺寸不同，展开列表里固定图标宽度让文字对齐。 */
+.m-reader-tools [role='dialog'] .m-tab-icon {
+  width: 22px;
+}
+
+.m-reader-tools .m-tab[aria-pressed='true'] {
+  background: var(--hb-selected);
+  color: var(--hb-ink);
+}
+
+.m-reader-tools button:disabled {
+  opacity: 0.4;
+}
+
+.m-reader-tools .is-danger {
+  color: var(--hb-danger);
+}
+
+/* 配置入口排在操作之后并弱化，不和真正的操作抢注意力。 */
+.m-reader-tools .is-customize {
+  color: var(--hb-muted);
+}
+
+.m-reader-tools-sheet .m-nav-list {
+  padding: 0;
+}
+
+.m-reader-tools-sheet .m-view-edit-item:not([data-dnd-dragging]) {
+  background: transparent;
+}
+
+.m-reader-tools-divider {
+  min-height: 44px;
+}
+
+.m-reader-tools-divider .m-view-drag-handle {
+  height: 44px;
+}
+
+.m-reader-tools-divider-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-inline: 8px 4px;
+  color: var(--hb-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.m-reader-tools-divider-label::before,
+.m-reader-tools-divider-label::after {
+  flex: 1;
+  min-width: 12px;
+  border-top: 1px dashed var(--hb-line);
+  content: '';
+}
+
+.m-reader-tools-sheet .m-field-hint {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-reader-tools {
+    transition: none;
+  }
+}

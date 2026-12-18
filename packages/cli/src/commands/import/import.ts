@@ -2,11 +2,15 @@ import { readFile, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import type { CAC } from 'cac';
 import { DomUtils, parseDocument } from 'htmlparser2';
-import { contentHash } from '@hamsterbase-vendor/synapse/internal/crypto/hash';
-import { errorMessage } from '@/base/utils/error';
-import { fallbackTitle, mediaTypeForExtension, snapshotFormat } from '@/core/snapshotFileName';
+import {
+  collectAssetOwners,
+  contentHash,
+  fallbackTitle,
+  mediaTypeForExtension,
+  snapshotFormat,
+} from '@hamsterbase/domain';
+import { errorMessage } from '@hamsterbase/base';
 import type { LocalFolderDocuments } from '../../folder/LocalFolderDocuments';
-import { collectAssetOwners } from '@/services/webpage/common/collectAssetOwners';
 import { downloadMessage, runWithLibrary, type LibraryOptions } from '../../library';
 import { snapshotHtml } from '../../snapshotHtml';
 
@@ -62,21 +66,25 @@ export function registerImport(cli: CAC) {
     .command('import <...文件>', '导入一个或多个本地网页快照')
     .example('  hamsterbase import ./article.mhtml ./inbox/*.html')
     .action((paths: string[], options: LibraryOptions) =>
-      runWithLibrary(options, async (documents) => {
-        await documents.sync();
-        const owners = collectAssetOwners(await documents.entries());
-        const results = [];
-        for (const path of paths) {
-          try {
-            results.push(await importFile(path, documents, owners, options));
-          } catch (error) {
-            const message = errorMessage(error);
-            results.push({ path, status: 'error', error: message });
-            console.error(`${path}：${message}`);
-            process.exitCode = 1;
+      runWithLibrary(
+        options,
+        async (documents) => {
+          await documents.sync();
+          const owners = collectAssetOwners(await documents.entries());
+          const results = [];
+          for (const path of paths) {
+            try {
+              results.push(await importFile(path, documents, owners, options));
+            } catch (error) {
+              const message = errorMessage(error);
+              results.push({ path, status: 'error', error: message });
+              console.error(`${path}：${message}`);
+              process.exitCode = 1;
+            }
           }
-        }
-        return results;
-      }),
+          return results;
+        },
+        'write',
+      ),
     );
 }

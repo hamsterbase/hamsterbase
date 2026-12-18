@@ -3,8 +3,6 @@ import { RawContextKey } from '@hamsterbase/foundation/contextkey';
 import { createDecorator } from '@hamsterbase/foundation/instantiation';
 
 export const WebpageListFocus = new RawContextKey<boolean>('webpageListFocus', false);
-export const WebpageListHasNext = new RawContextKey<boolean>('webpageListHasNext', false);
-export const WebpageListHasPrevious = new RawContextKey<boolean>('webpageListHasPrevious', false);
 export const WebpageListHasCurrent = new RawContextKey<boolean>('webpageListHasCurrent', false);
 
 export interface WebpageListNavigationState {

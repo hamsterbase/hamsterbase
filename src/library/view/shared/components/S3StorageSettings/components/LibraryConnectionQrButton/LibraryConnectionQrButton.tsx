@@ -1,9 +1,9 @@
-import { Button, Dialog, Segmented, Spinner } from '@hamsterbase/ui';
+import { Button, Dialog, Segmented, Spinner } from '@hamsterbase-modules/ui';
 import { CircleAlert, QrCode, ShieldAlert } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
+import type { LibraryConnection, LibraryConnectionQr } from '@hamsterbase/pairing';
 import { IAnalyticsService } from '@/platform/analytics/common/analytics';
 import { ANALYTICS_EVENTS } from '@/platform/analytics/common/analyticsEvents';
 import { LibraryConnectionPairPanel } from './components/LibraryConnectionPairPanel/LibraryConnectionPairPanel';

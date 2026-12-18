@@ -53,12 +53,12 @@
 
 /* 墨水屏下关闭毛玻璃、阴影与过渡动效，悬浮栏和卡片改用纯白底与实线黑框。 */
 :root[data-theme='eink'] {
-  --m-control-shadow: none;
+  --m-control-shadow: 0 0 0 1px #000000;
   --m-modal-shadow: 0 0 0 1.5px #000000;
   --m-float-shadow: none;
   --m-float-shadow-strong: 0 0 0 1.5px #000000;
   --m-sheet-backdrop: rgb(255 255 255 / 72%);
-  --hbm-shadow-sm: none;
+  --hbm-shadow-sm: 0 0 0 1px #000000;
   --hbm-shadow-float: none;
   --hbm-shadow-modal: 0 0 0 1.5px #000000;
 }
@@ -115,6 +115,10 @@
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
   text-rendering: optimizeLegibility;
+}
+
+.m-app :focus:not(:focus-visible) {
+  outline: none;
 }
 
 .m-app.has-tabbar {
@@ -724,7 +728,7 @@
 }
 
 /* 搜索结果：标题下方先列出来源，再展示正文中的命中片段，命中的关键词高亮。 */
-.m-search-results > .m-article-item + .m-article-item::before {
+.m-search-results > .m-article-item[data-has-divider]::before {
   content: '';
   position: absolute;
   top: 0;
@@ -1307,9 +1311,16 @@
   line-height: 1.55;
 }
 
+.m-article-list {
+  position: relative;
+}
+
 /* 稍后读文章列表行：标题在上、元数据在下，无分割线 */
 .m-article-item {
-  position: relative;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
   overflow: hidden;
 }
 
@@ -1528,6 +1539,21 @@
     var(--m-control-shadow);
 }
 
+:root[data-theme='eink'] .m-segmented::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border: 1px solid #000000;
+  border-radius: 9999px;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+:root[data-theme='eink'] .m-segmented-thumb {
+  background: #000000;
+  box-shadow: none;
+}
+
 .m-segmented-item {
   position: relative;
   z-index: 1;
@@ -1547,8 +1573,25 @@
   transition: color 0.15s;
 }
 
+.m-segmented-item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--hb-accent);
+}
+
 .m-segmented-item[aria-pressed='true'] {
   color: var(--hb-ink);
+}
+
+:root[data-theme='eink'] .m-segmented-item {
+  color: #000000;
+}
+
+:root[data-theme='eink'] .m-segmented-item[aria-pressed='true'] {
+  color: #ffffff;
+}
+
+:root[data-theme='eink'] .m-segmented-item[aria-pressed='true']:focus-visible {
+  box-shadow: inset 0 0 0 1.5px #ffffff;
 }
 
 .m-segmented-item:disabled {
@@ -2103,7 +2146,56 @@
   justify-self: end;
 }
 
-.m-reader-page.is-snapshot .m-topbar.is-reader-bar::before {
+/*
+ * 顶栏下方正文渐隐：底色按缓动曲线淡出，模糊放在单独一层且更早淡出。
+ * 模糊层和底色同步淡出时，半模糊的文字会在边缘叠出一道灰影。
+ */
+.m-topbar.is-reader-bar::before,
+.m-topbar.is-reader-bar::after {
+  position: absolute;
+  inset: 0 0 -24px;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+}
+
+.m-topbar.is-reader-bar::before {
+  background: linear-gradient(
+    rgb(var(--hb-canvas-rgb)) calc(100% - 36px),
+    rgba(var(--hb-canvas-rgb), 0.94) calc(100% - 30px),
+    rgba(var(--hb-canvas-rgb), 0.78) calc(100% - 23px),
+    rgba(var(--hb-canvas-rgb), 0.52) calc(100% - 16px),
+    rgba(var(--hb-canvas-rgb), 0.26) calc(100% - 9px),
+    rgba(var(--hb-canvas-rgb), 0.08) calc(100% - 4px),
+    rgba(var(--hb-canvas-rgb), 0)
+  );
+}
+
+.m-topbar.is-reader-bar::after {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(black calc(100% - 34px), transparent calc(100% - 12px));
+  mask-image: linear-gradient(black calc(100% - 34px), transparent calc(100% - 12px));
+}
+
+/* 翻页时正文不会滚进顶栏下方，只在顶栏范围内铺纸色并留一道短柔边，避免压淡每页第一行。 */
+.m-topbar.is-reader-bar.is-paged::before {
+  bottom: -6px;
+  background: linear-gradient(
+    rgb(var(--hb-canvas-rgb)) calc(100% - 9px),
+    rgba(var(--hb-canvas-rgb), 0.7) calc(100% - 5px),
+    rgba(var(--hb-canvas-rgb), 0.25) calc(100% - 2px),
+    rgba(var(--hb-canvas-rgb), 0)
+  );
+}
+
+.m-topbar.is-reader-bar.is-paged::after,
+:root[data-theme='eink'] .m-topbar.is-reader-bar::after {
+  display: none;
+}
+
+.m-reader-page.is-snapshot .m-topbar.is-reader-bar::before,
+.m-reader-page.is-snapshot .m-topbar.is-reader-bar::after {
   display: none;
 }
 
@@ -2174,7 +2266,8 @@
 }
 
 /* 模态层关闭时同步恢复正文的触摸手势，避免 WebView 继续拦截 iframe 内的滑动。 */
-:root.hb-modal-open .m-reader-frame {
+:root.hb-modal-open .m-reader-frame,
+:root.hb-modal-open .m-book-stage iframe {
   touch-action: none;
 }
 
@@ -2206,46 +2299,6 @@
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
-}
-
-.m-reader-dock.is-hidden {
-  opacity: 0;
-  transform: translate(-50%, calc(100% + 24px));
-  pointer-events: none;
-}
-
-.m-reader-dock-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 44px;
-  height: 38px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--hb-muted);
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-.m-reader-dock-btn:active {
-  background: var(--hb-selected);
-  color: var(--hb-ink);
-}
-
-.m-reader-dock-btn.is-active {
-  background: var(--hb-selected);
-  color: var(--hb-ink);
-}
-
-.m-reader-dock-btn:disabled {
-  opacity: 0.4;
 }
 
 /* 设置页 Linear 风格无边框浅灰圆角分组 */

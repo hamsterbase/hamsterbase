@@ -1,13 +1,18 @@
-import { SettingsGroup } from '@hamsterbase/ui/mobile';
+import {
+  evaluateSmartView,
+  ruleStarters,
+  SMART_VIEW_SCHEMA_VERSION,
+  webpageDomain,
+  type SmartView,
+} from '@hamsterbase/domain';
+import { SettingsGroup } from '@hamsterbase-modules/ui-mobile';
 import { Check, FileText, Link2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
 import { useWatchEvent } from '@/base/react/useWatchEvent';
-import { errorMessage } from '@/base/utils/error';
-import { evaluateSmartView } from '@/core/filter/evaluateSmartView';
-import { ruleStarters, smartViewAiPrompt, webpageDomain } from '@/core/filter/webpageRules';
-import { SMART_VIEW_SCHEMA_VERSION, type SmartView } from '@/core/smartViewModels';
+import { errorMessage } from '@hamsterbase/base';
+import { smartViewAiPrompt } from '@/core/filter/webpageRules';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { ISmartViewService } from '@/services/smart-view/common/smartViewService';
 import { IWebpageService } from '@/services/webpage/common/webpageService';
@@ -65,6 +70,8 @@ export function MobileViewEditorForm({
       sortOrder: original?.sortOrder,
     },
     items,
+    Date.now(),
+    localize,
   );
   const ok = matches.status === 'ok';
   const invalid = matches.status === 'invalid-rule';

@@ -1,9 +1,9 @@
-import { Button } from '@hamsterbase/ui';
+import { Button } from '@hamsterbase-modules/ui';
 import { ShieldCheck } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { localize } from '@/base/locales/nls';
-import { errorMessage } from '@/base/utils/error';
+import { errorMessage } from '@hamsterbase/base';
 import { SetupStepIndicator } from '@/apps/web/initialization/view/shared/components/SetupStepIndicator/SetupStepIndicator';
 import { useLibraryInitialization } from '@/apps/web/initialization/view/shared/hooks/useLibraryInitialization';
 import {
@@ -14,7 +14,7 @@ import {
   GoogleOAuthCancelledError,
   type GoogleDriveRemoteLibrarySummary,
   type GoogleDriveTokens,
-} from '@/core/googleDrive';
+} from '@hamsterbase/library';
 import { GoogleDriveRestoreFlow } from '@/initialization/view/shared/components/GoogleDriveRestoreFlow/GoogleDriveRestoreFlow';
 import { SetupContainer } from '@/initialization/view/shared/components/SetupContainer/SetupContainer';
 import { SetupPageLayout } from '@/initialization/view/shared/components/SetupPageLayout/SetupPageLayout';

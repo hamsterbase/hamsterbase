@@ -22,34 +22,148 @@
     "types": ["vite/client"],
     "paths": {
       "@/*": ["./src/*"],
-      "@hamsterbase-vendor/synapse-sync": [
-        "./packages/hamsterbase-vendor/synapse-sync/src/index.ts"
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/*": ["./node_modules/@types/react-dom/*"],
+      "@hamsterbase-modules/search": [
+        "./packages/hamsterbase-modules/search/src/index.ts",
+        "../../modules/search/src/index.ts"
       ],
-      "@hamsterbase-vendor/synapse": ["./packages/hamsterbase-vendor/synapse/src/index.ts"],
-      "@hamsterbase-vendor/synapse/*": ["./packages/hamsterbase-vendor/synapse/src/*"],
-      "@hamsterbase-vendor/snapshot-to-html": [
-        "./packages/hamsterbase-vendor/snapshot-to-html/src/index.ts"
+      "@hamsterbase/library/node": ["./packages/library/src/node.ts"],
+      "@hamsterbase/i18n/messages": ["./src/base/locales/common/messages.ts"],
+      "@hamsterbase/i18n": ["./src/base/locales/nls.ts"],
+      "@hamsterbase/base": ["./packages/base/src/index.ts"],
+      "@hamsterbase/account": ["./packages/account/src/index.ts"],
+      "@hamsterbase/importers": ["./packages/importers/src/index.ts"],
+      "@hamsterbase/pairing": ["./packages/pairing/src/index.ts"],
+      "@hamsterbase/workbench": ["./packages/workbench/src/index.ts"],
+      "@hamsterbase/library": ["./packages/library/src/index.ts"],
+      "@hamsterbase/domain": ["./packages/domain/src/index.ts"],
+      "@hamsterbase-modules/synapse": [
+        "./packages/hamsterbase-modules/synapse/src/index.ts",
+        "../../modules/synapse/src/index.ts"
       ],
-      "@hamsterbase-vendor/snapshot-to-html/*": [
-        "./packages/hamsterbase-vendor/snapshot-to-html/src/*"
+      "@hamsterbase-modules/synapse/sync": [
+        "./packages/hamsterbase-modules/synapse/src/sync/index.ts",
+        "../../modules/synapse/src/sync/index.ts"
       ],
-      "@hamsterbase-vendor/hast/*": ["./packages/hamsterbase-vendor/hast/src/*"],
-      "@hamsterbase-vendor/mhtml2html": ["./packages/hamsterbase-vendor/mhtml2html/src/index.ts"],
-      "@hamsterbase-vendor/node-bplist-parser": [
-        "./packages/hamsterbase-vendor/node-bplist-parser/src/index.ts"
+      "@hamsterbase-modules/synapse/runtime": [
+        "./packages/hamsterbase-modules/synapse/src/runtime/index.ts",
+        "../../modules/synapse/src/runtime/index.ts"
       ],
-      "@hamsterbase-vendor/quoted-printable": [
-        "./packages/hamsterbase-vendor/quoted-printable/src/index.ts"
+      "@hamsterbase-modules/synapse/providers/local-backend/fs": [
+        "./packages/hamsterbase-modules/synapse/src/providers/local-backend/fs/index.ts",
+        "../../modules/synapse/src/providers/local-backend/fs/index.ts"
       ],
-      "@hamsterbase-vendor/reading-position": [
-        "./packages/hamsterbase-vendor/reading-position/src/index.ts"
+      "@hamsterbase-modules/synapse/providers/local-backend/indexeddb": [
+        "./packages/hamsterbase-modules/synapse/src/providers/local-backend/indexeddb/index.ts",
+        "../../modules/synapse/src/providers/local-backend/indexeddb/index.ts"
       ],
-      "@hamsterbase-vendor/translation-blocks": [
-        "./packages/hamsterbase-vendor/translation-blocks/src/index.ts"
+      "@hamsterbase-modules/synapse/providers/local-backend/memory": [
+        "./packages/hamsterbase-modules/synapse/src/providers/local-backend/memory/index.ts",
+        "../../modules/synapse/src/providers/local-backend/memory/index.ts"
       ],
-      "@hamsterbase-vendor/local-cache": ["./packages/hamsterbase-vendor/local-cache/src/index.ts"]
+      "@hamsterbase-modules/synapse/providers/object-storage/fs": [
+        "./packages/hamsterbase-modules/synapse/src/providers/object-storage/fs/index.ts",
+        "../../modules/synapse/src/providers/object-storage/fs/index.ts"
+      ],
+      "@hamsterbase-modules/synapse/providers/object-storage/google-drive": [
+        "./packages/hamsterbase-modules/synapse/src/providers/object-storage/google-drive/index.ts",
+        "../../modules/synapse/src/providers/object-storage/google-drive/index.ts"
+      ],
+      "@hamsterbase-modules/synapse/providers/object-storage/memory": [
+        "./packages/hamsterbase-modules/synapse/src/providers/object-storage/memory/index.ts",
+        "../../modules/synapse/src/providers/object-storage/memory/index.ts"
+      ],
+      "@hamsterbase-modules/synapse/providers/object-storage/s3": [
+        "./packages/hamsterbase-modules/synapse/src/providers/object-storage/s3/index.ts",
+        "../../modules/synapse/src/providers/object-storage/s3/index.ts"
+      ],
+      "@hamsterbase-modules/snapshot-parser": [
+        "./packages/hamsterbase-modules/snapshot-parser/src/index.ts",
+        "../../modules/snapshot-parser/src/index.ts"
+      ],
+      "@hamsterbase-modules/snapshot-parser/parse": [
+        "./packages/hamsterbase-modules/snapshot-parser/src/parse.ts",
+        "../../modules/snapshot-parser/src/parse.ts"
+      ],
+      "@hamsterbase-modules/snapshot-parser/transform": [
+        "./packages/hamsterbase-modules/snapshot-parser/src/transform.ts",
+        "../../modules/snapshot-parser/src/transform.ts"
+      ],
+      "@hamsterbase-modules/snapshot-parser/types": [
+        "./packages/hamsterbase-modules/snapshot-parser/src/types.ts",
+        "../../modules/snapshot-parser/src/types.ts"
+      ],
+      "@hamsterbase-modules/ui": [
+        "./packages/hamsterbase-modules/ui/src/index.ts",
+        "../../modules/ui/src/index.ts"
+      ],
+      "@hamsterbase-modules/ui/styles.css": [
+        "./packages/hamsterbase-modules/ui/src/styles/library.css",
+        "../../modules/ui/src/styles/library.css"
+      ],
+      "@hamsterbase-modules/ui/uno": [
+        "./packages/hamsterbase-modules/ui/src/unoConfig.ts",
+        "../../modules/ui/src/unoConfig.ts"
+      ],
+      "@hamsterbase-modules/ui-mobile": [
+        "./packages/hamsterbase-modules/ui-mobile/src/index.ts",
+        "../../modules/ui-mobile/src/index.ts"
+      ],
+      "@hamsterbase-modules/ui-mobile/styles.css": [
+        "./packages/hamsterbase-modules/ui-mobile/src/styles/library.css",
+        "../../modules/ui-mobile/src/styles/library.css"
+      ],
+      "@hamsterbase-modules/ui-mobile/uno": [
+        "./packages/hamsterbase-modules/ui-mobile/src/unoConfig.ts",
+        "../../modules/ui-mobile/src/unoConfig.ts"
+      ],
+      "@hamsterbase-modules/hast": [
+        "./packages/hamsterbase-modules/hast/lib/index.d.mts",
+        "../../modules/hast/lib/index.d.mts"
+      ],
+      "@hamsterbase-modules/hast/style.css": [
+        "./packages/hamsterbase-modules/hast/lib/style.css",
+        "../../modules/hast/lib/style.css"
+      ],
+      "@hamsterbase-modules/reading-position": [
+        "./packages/hamsterbase-modules/reading-position/src/index.ts",
+        "../../modules/reading-position/src/index.ts"
+      ],
+      "@hamsterbase-modules/webpage-reader": [
+        "./packages/hamsterbase-modules/webpage-reader/src/index.ts",
+        "../../modules/webpage-reader/src/index.ts"
+      ],
+      "@hamsterbase-modules/webpage-reader/translation-blocks": [
+        "./packages/hamsterbase-modules/webpage-reader/src/translation-blocks/index.ts",
+        "../../modules/webpage-reader/src/translation-blocks/index.ts"
+      ],
+      "@hamsterbase-modules/local-cache": [
+        "./packages/hamsterbase-modules/local-cache/src/index.ts",
+        "../../modules/local-cache/src/index.ts"
+      ],
+      "@hamsterbase-modules/ebook": [
+        "./packages/hamsterbase-modules/ebook/lib/index.d.ts",
+        "../../modules/ebook/lib/index.d.ts"
+      ]
     }
   },
-  "include": ["src", "packages/hamsterbase-vendor/synapse/src"],
-  "exclude": ["src/electron/main", "src/**/electron-main/**"]
+  "include": [
+    "src",
+    "packages/domain/src",
+    "packages/account/src",
+    "packages/base/src",
+    "packages/library/src",
+    "packages/pairing/src",
+    "packages/importers/src",
+    "packages/workbench/src"
+  ],
+  "exclude": [
+    "packages/library/src/node",
+    "packages/library/src/node.ts",
+    "src/electron/main",
+    "src/**/electron-main/**"
+  ]
 }

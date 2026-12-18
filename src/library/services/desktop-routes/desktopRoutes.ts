@@ -1,5 +1,4 @@
-import type { BuiltinWebpageFilter, WebpageListScope } from '@/core/webpageSort';
-
+import type { BuiltinWebpageFilter, WebpageListScope } from '@hamsterbase/domain';
 export const DESKTOP_SETTINGS_PATH = '/desktop/settings';
 export const DESKTOP_SETTINGS_ACCOUNT_PATH = '/desktop/settings/account';
 export const DESKTOP_SETTINGS_LANGUAGE_PATH = '/desktop/settings/language';
@@ -14,6 +13,12 @@ export const DESKTOP_WEBPAGES_PATH = '/desktop/webpages';
 export const DESKTOP_WEBPAGES_LIBRARY_PATH = '/desktop/webpages/library';
 export const DESKTOP_WEBPAGE_ROUTE = '/desktop/webpages/library/:webpageId?';
 export const DESKTOP_ANNOTATIONS_PATH = '/desktop/annotations';
+export const DESKTOP_EBOOKS_PATH = '/desktop/ebooks';
+export const DESKTOP_EBOOK_ROUTE = '/desktop/ebooks/:ebookId?';
+
+export function desktopEbookPath(ebookId: string): string {
+  return `${DESKTOP_EBOOKS_PATH}/${encodeURIComponent(ebookId)}`;
+}
 
 export type DesktopWebpageFilter = BuiltinWebpageFilter;
 export type DesktopWebpageScope = WebpageListScope;

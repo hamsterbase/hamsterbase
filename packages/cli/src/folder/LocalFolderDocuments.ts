@@ -1,92 +1,51 @@
-import type { Namespace } from '@hamsterbase-vendor/synapse';
-import { createMemoryLocalBackend } from '@hamsterbase-vendor/synapse/providers/local-backend/memory';
-import { localize } from '@/base/locales/nls';
-import { WebpageDocument } from '@/core/documentModels';
-import type { WebpageId } from '@/core/domainTypes';
-import { inspectFolder } from '@/electron/main/folderConfig';
-import { SynapseLibraryDocuments } from '@/services/synapse/common/SynapseLibraryDocuments';
-import {
-  catalogBookmark,
-  WebpageNotDownloadedError,
-  type LibraryDocumentEntry,
-} from '@/services/synapse/common/libraryDocuments';
-import { readCliCatalog } from './cliReplica';
-import { openWebpages, readFolderConnection } from './namespaces';
+import { userInfo } from 'node:os';
+import { basename, dirname } from 'node:path';
+import { createMemoryLocalBackend } from '@hamsterbase-modules/synapse/providers/local-backend/memory';
+import { openDomain, SNAPSHOT_GZIP_MEDIA_TYPES, type WebpageDomain } from '@hamsterbase/domain';
+import { localize } from '@hamsterbase/i18n';
+import { inspectFolder, folderFiles } from '@hamsterbase/library/node';
+import { cliReplicaDirectory, cliRuntimeConfiguration } from './cliReplica';
+import { readFolderConnection } from './namespaces';
 
-export class LocalFolderDocuments extends SynapseLibraryDocuments {
-  private catalog?: ReturnType<typeof readCliCatalog>;
-
-  constructor(
-    private readonly source: Awaited<ReturnType<typeof inspectFolder>>,
-    folder: Namespace,
-  ) {
-    super(folder, true);
-  }
-
-  private cachedCatalog() {
-    return (this.catalog ??= readCliCatalog(this.source));
-  }
-
-  override async entries(): Promise<LibraryDocumentEntry[]> {
-    const entries = new Map<string, LibraryDocumentEntry>();
-    for (const entry of await this.cachedCatalog())
-      entries.set(entry.id, { ...entry, remoteOnly: true });
-    for (const entry of await super.entries()) entries.set(entry.id, entry);
-    return [...entries.values()];
-  }
-
-  protected override async document(id: WebpageId) {
-    const item = await this.namespace.getItem(id);
-    if (item) return new WebpageDocument(item);
-    if ((await this.cachedCatalog()).some((entry) => entry.id === id))
-      throw new WebpageNotDownloadedError();
-    throw new Error(localize('error.webpageContentMissing', { webpageId: id }));
-  }
-
-  override async readWebpageInfo(id: WebpageId) {
-    try {
-      return await super.readWebpageInfo(id);
-    } catch (error) {
-      if (error instanceof WebpageNotDownloadedError) {
-        const bookmark = catalogBookmark(
-          (await this.cachedCatalog()).find((entry) => entry.id === id),
-        );
-        if (bookmark) return bookmark;
-      }
-      throw error;
-    }
-  }
-
-  override async snapshot(id: WebpageId, allowDeleted: boolean) {
-    try {
-      return await super.snapshot(id, allowDeleted);
-    } catch (error) {
-      if (error instanceof WebpageNotDownloadedError) {
-        const bookmark = catalogBookmark(
-          (await this.cachedCatalog()).find((entry) => entry.id === id),
-        );
-        if (bookmark && (allowDeleted || !bookmark.summary.isDeleted))
-          throw new Error(localize('import.noSnapshot'), { cause: error });
-      }
-      throw error;
-    }
-  }
-
-  async hasSyncTarget() {
-    return Boolean(await readFolderConnection(this.source));
-  }
-}
+export type LocalFolderDocuments = WebpageDomain & {
+  hasSyncTarget(): Promise<boolean>;
+};
 
 export async function withLocalFolderDocuments<T>(
   directory: string,
   run: (documents: LocalFolderDocuments) => Promise<T>,
+  readonly: boolean,
 ) {
   const source = await inspectFolder(directory);
-  const local = createMemoryLocalBackend();
+  // 离线命令只用连接信息定位可选的云端缓存。显式同步仍由 syncFolder 严格校验配置。
+  const connection = await readFolderConnection(source).catch(() => undefined);
+  const target = connection && cliReplicaDirectory(source, connection);
+  const domain = await openDomain({
+    ...cliRuntimeConfiguration,
+    offline: true,
+    readonly,
+    local: readonly ? undefined : createMemoryLocalBackend(),
+    fs: source.fs,
+    folder: source.folder,
+    cacheFs: target ? folderFiles(userInfo().homedir) : source.fs,
+    cacheDirectory: target ? dirname(target) : source.folder,
+    target: target && basename(target),
+    lazy: true,
+    ebooks: false,
+    offlineBookmarkFallback: true,
+    recoveryPhrase: source.config.recoveryPhrase,
+    gzipMediaTypes: SNAPSHOT_GZIP_MEDIA_TYPES,
+    translate: localize,
+  });
   try {
-    const namespace = await openWebpages(source, local);
-    return await run(new LocalFolderDocuments(source, namespace));
+    const documents: LocalFolderDocuments = Object.assign(
+      Object.create(domain.webpages) as WebpageDomain,
+      {
+        hasSyncTarget: async () => Boolean(target),
+      },
+    );
+    return await run(documents);
   } finally {
-    await local.dispose();
+    await domain.close();
   }
 }

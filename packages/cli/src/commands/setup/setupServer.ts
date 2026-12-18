@@ -1,16 +1,16 @@
+import { openOrCreateRemote as ensureCloud } from '@hamsterbase/domain';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { errorMessage } from '@/base/utils/error';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
-import { s3FormSchema } from '@/core/s3FormSchema';
+import { errorMessage } from '@hamsterbase/base';
 import {
-  ensureCloud,
+  type S3ConnectionConfig,
+  s3FormSchema,
   prepareS3Folder,
   remoteFor,
-} from '@/services/synapse/common/folderLibraryConfig';
-import { createFolderLibrary, validateEmptyFolder } from '@/electron/main/folderConfig';
+} from '@hamsterbase/library';
+import { createFolderLibrary, validateEmptyFolder } from '@hamsterbase/library/node';
 import { backupPage, connectionPage, messagePage } from './setupPage';
 
 async function readForm(request: IncomingMessage) {

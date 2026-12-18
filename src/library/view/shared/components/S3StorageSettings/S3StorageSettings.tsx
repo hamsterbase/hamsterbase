@@ -1,12 +1,12 @@
+import { parseHttpUrl } from '@hamsterbase/domain';
 import { ICommandService } from '@hamsterbase/foundation/commands';
-import { IconButton, SettingsGroup, type SettingsItem } from '@hamsterbase/ui';
+import { IconButton, SettingsGroup, type SettingsItem } from '@hamsterbase-modules/ui';
 import { Copy } from 'lucide-react';
 import { localize } from '@/base/locales/nls';
 import { useService } from '@/base/react/useService';
-import { errorMessage } from '@/base/utils/error';
-import type { LibraryConnection, LibraryConnectionQr } from '@/core/libraryConnectionQr';
-import type { S3ConnectionConfig } from '@/core/storageConnection';
-import { parseHttpUrl } from '@/core/webpageUrl';
+import { errorMessage } from '@hamsterbase/base';
+import type { LibraryConnection, LibraryConnectionQr } from '@hamsterbase/pairing';
+import type { S3ConnectionConfig } from '@hamsterbase/library';
 import { SHOW_TOAST_COMMAND_ID } from '@/library/services/toast/showToastCommand';
 import { IClipboardService } from '@/platform/clipboard/common/clipboardService';
 import { LibraryConnectionQrButton } from './components/LibraryConnectionQrButton/LibraryConnectionQrButton';

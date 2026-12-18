@@ -1,4 +1,4 @@
-import type { FsDirectoryEntry } from '@hamsterbase-vendor/synapse/providers/local-backend/fs';
+import type { FsDirectoryEntry } from '@hamsterbase-modules/synapse/providers/local-backend/fs';
 
 export interface ReadPart {
   readonly size?: number;

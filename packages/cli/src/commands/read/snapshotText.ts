@@ -1,7 +1,6 @@
+import type { StoredSnapshot } from '@hamsterbase/domain';
 import { convert } from 'html-to-text';
 import { snapshotHtml } from '../../snapshotHtml';
-import type { StoredSnapshot } from '@/services/synapse/common/libraryDocuments';
-
 export function snapshotText(snapshot: StoredSnapshot): string {
   const { html } = snapshotHtml(snapshot.bytes, snapshot.format);
   return convert(html, {

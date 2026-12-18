@@ -1,11 +1,8 @@
-import {
-  WebpageSyncTriggersContribution,
-  type ExternalLibrarySync,
-} from './services/webpage-sync/WebpageSyncTriggersContribution';
+import { WebpageSyncTriggersContribution } from './services/webpage-sync/WebpageSyncTriggersContribution';
 import { registerDesktopConfirmDialogContribution } from '@/library/view/overlays/DesktopConfirmDialog/registerDesktopConfirmDialogContribution';
 import { registerDesktopWebpageActionsContribution } from '@/library/view/modules/DesktopWebpageActions/registerDesktopWebpageActionsContribution';
 import { registerDesktopSmartViewDialogContribution } from '@/library/view/overlays/DesktopSmartViewDialog/registerDesktopSmartViewDialogContribution';
-import type { ContributionRegistry } from '@/library/workbench/contributions/ContributionRegistry';
+import type { ContributionRegistry } from '@hamsterbase/workbench';
 import { registerDesktopLayoutContribution } from '@/library/services/desktop-layout/registerDesktopLayoutContribution';
 import { registerStartupContribution } from '@/library/services/startup/registerStartupContribution';
 import { registerWebpageInteractionContribution } from '@/library/services/webpage-interaction/registerWebpageInteractionContribution';
@@ -21,7 +18,7 @@ import { registerDesktopSearchDialogContribution } from '@/library/view/overlays
 /** 本应用全部 contribution 的清单；顺序即同一阶段内的执行顺序。 */
 export function registerLibraryContributions(
   registry: ContributionRegistry,
-  externalSync?: ExternalLibrarySync,
+  hostHandlesForeground = false,
 ): void {
   registerStartupContribution(registry);
   registerDesktopLayoutContribution(registry);
@@ -37,7 +34,8 @@ export function registerLibraryContributions(
   registerDesktopConfirmDialogContribution();
   registerDesktopSmartViewDialogContribution();
   registerDesktopSearchDialogContribution();
-  registry.registerFactory('afterRestored', (services) =>
-    services.createInstance(WebpageSyncTriggersContribution, externalSync),
-  );
+  if (!hostHandlesForeground)
+    registry.registerFactory('afterRestored', (services) =>
+      services.createInstance(WebpageSyncTriggersContribution),
+    );
 }
